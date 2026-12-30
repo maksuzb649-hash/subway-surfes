@@ -93,6 +93,7 @@ b { font-weight: 900; }
 /* ---------- Panel va kartalar ---------- */
 .solid { background: var(--night) url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22 viewBox=%220 0 200 200%22%3E%3Cg fill=%22none%22 stroke=%22%23ffffff%22 stroke-opacity=%22.07%22 stroke-width=%223%22%3E%3Cpath d=%22M100 18l24 24h34v34l24 24-24 24v34h-34l-24 24-24-24H42v-34l-24-24 24-24V42h34z%22/%3E%3Cpath d=%22M100 56l13 18 22-5-5 22 18 9-18 9 5 22-22-5-13 18-13-18-22 5 5-22-18-9 18-9-5-22 22 5z%22/%3E%3Cpath d=%22M0 0l42 42M200 0l-42 42M0 200l42-42M200 200l-42-42M100 0v18M100 182v18M0 100h18M182 100h18%22/%3E%3C/g%3E%3C/svg%3E") center / 190px; display: flex; flex-direction: column; gap: 12px; }
 .veil { background: rgba(7, 24, 62, .62); display: grid; place-items: center; }
+#error { justify-content: center; align-items: center; }
 .veil.low { place-items: end center; background: linear-gradient(rgba(7, 24, 62, .05), rgba(7, 24, 62, .66) 60%); }
 .card { background: linear-gradient(#133f8c, #0f3478); border: 2px solid var(--line); padding: 16px; --cut: 20px; }
 .panel { width: min(100%, 420px); display: grid; gap: 14px; text-align: center; padding: 22px 18px 24px; }
