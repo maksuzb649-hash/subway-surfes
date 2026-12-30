@@ -1,0 +1,11 @@
+{
+  "name": "toshkent-runner",
+  "version": "1.0.0",
+  "description": "TOSHKENT RUNNER — Three.js asosidagi 3D cheksiz yugurish o'yini",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test"
+  }
+}

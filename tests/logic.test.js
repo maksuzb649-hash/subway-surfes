@@ -1,0 +1,269 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PHYS as P, KINDS, LANE_X, ROOF_Y, RAMP_LEN, CAR_LEN, speedAt, powerTime } from '../js/config.js';
+import { Run } from '../js/logic/run.js';
+import { Track } from '../js/logic/track.js';
+import { makeRng } from '../js/logic/rng.js';
+import { shiftOf } from '../js/logic/player.js';
+import { nextMetroStart, zoneAt } from '../js/logic/zones.js';
+import { Bot } from './bot.js';
+
+const DT = 1 / 60;
+
+/** Bo'sh yo'lda yugurish: to'siqlarni testning o'zi qo'yadi */
+function empty(place) {
+  const run = new Run({ seed: 1 });
+  run.track.obs.length = run.track.coins.length = run.track.picks.length = 0;
+  run.track.free = [0, 0, 0];
+  run.track.ensure = () => {};
+  run.mul = 1;
+  if (place) place(run.track, run);
+  return run;
+}
+function play(run, seconds, script = []) {
+  const ev = [];
+  for (let t = 0; t < seconds; t += DT) {
+    while (script.length && script[0][0] <= t) run.input(script.shift()[1]);
+    run.step(DT);
+    ev.push(...run.events.splice(0));
+  }
+  return ev;
+}
+const at = (run, s) => (s - run.s) / speedAt(0);   // s nuqtaga yetish vaqti (taxminan)
+
+test('yugurish: tezlik asta-sekin oshadi va chegaradan chiqmaydi', () => {
+  assert.equal(speedAt(0), P.speedStart);
+  let prev = 0;
+  for (let s = 0; s < 40000; s += 500) { const v = speedAt(s); assert.ok(v >= prev && v <= P.speedMax); prev = v; }
+});
+
+test('yo\'lak almashtirish: chapga, o\'ngga, chekkadan chiqmaydi', () => {
+  const run = empty();
+  play(run, 0.5, [[0, 'left']]);
+  assert.ok(Math.abs(run.player.x - LANE_X[0]) < 1e-6);
+  play(run, 0.5, [[0, 'left']]);
+  assert.ok(Math.abs(run.player.x - LANE_X[0]) < 1e-6, 'chekkada qoladi');
+  play(run, 0.8, [[0, 'right'], [0.1, 'right']]);
+  assert.ok(Math.abs(run.player.x - LANE_X[2]) < 1e-6);
+});
+
+test('sakrash balandligi va davomiyligi sozlamaga mos', () => {
+  const run = empty(); let top = 0, air = 0;
+  run.input('jump');
+  for (let i = 0; i < 90; i++) { run.step(DT); top = Math.max(top, run.player.y); if (!run.player.grounded) air += DT; }
+  assert.ok(Math.abs(top - P.jumpH) < 0.12, `balandlik ${top}`);
+  assert.ok(Math.abs(air - P.jumpT0) < 0.05, `vaqt ${air}`);
+  assert.ok(run.player.grounded);
+});
+
+test('erta bosilgan sakrash yo\'qolmaydi', () => {
+  const run = empty();
+  run.input('jump');
+  play(run, P.jumpT0 - 0.1);
+  run.input('jump');                       // hali havoda
+  const ev = play(run, 0.3);
+  assert.ok(ev.some((e) => e.type === 'jump'));
+});
+
+test('past to\'siq: to\'g\'ri yugursa urinadi, sakrasa o\'tadi', () => {
+  const put = (t) => t.add('low', 1, 40);
+  let run = empty(put);
+  play(run, 5);
+  assert.ok(run.over); assert.equal(run.crash.type, 'front');
+  assert.ok(Math.abs(run.s - 40) < 1, `to'siq oldida to'xtaydi: ${run.s}`);
+  run = empty(put);
+  play(run, 5, [[at(run, 40) - 0.3, 'jump']]);
+  assert.ok(!run.over);
+});
+
+test('baland to\'siq: sirpansa o\'tadi, sakrasa urinadi', () => {
+  const put = (t) => t.add('high', 1, 40);
+  let run = empty(put);
+  play(run, 5, [[at(run, 40) - 0.3, 'slide']]);
+  assert.ok(!run.over);
+  run = empty(put);
+  play(run, 5, [[at(run, 40) - 0.3, 'jump']]);
+  assert.ok(run.over);
+});
+
+test('o\'rta to\'siq: sakrasa ham, sirpansa ham bo\'ladi', () => {
+  for (const a of ['jump', 'slide']) {
+    const run = empty((t) => t.add('mid', 1, 40));
+    play(run, 5, [[at(run, 40) - 0.3, a]]);
+    assert.ok(!run.over, a);
+  }
+  const run = empty((t) => t.add('mid', 1, 40));
+  play(run, 5);
+  assert.ok(run.over);
+});
+
+test('uch yo\'lakli to\'siq chetlab o\'tilmaydi, faqat sirpanib', () => {
+  for (const lane of [[], ['left'], ['right']]) {
+    const run = empty((t) => t.add('gantry', -1, 40));
+    play(run, 5, lane.map((a) => [0.2, a]));
+    assert.ok(run.over);
+  }
+  const run = empty((t) => t.add('gantry', -1, 40));
+  play(run, 5, [[at(run, 40) - 0.3, 'slide']]);
+  assert.ok(!run.over);
+});
+
+test('blok va poyezd: sakrab o\'tib bo\'lmaydi, chetlab o\'tiladi', () => {
+  for (const kind of ['block', 'train']) {
+    let run = empty((t) => t.add(kind, 1, 40));
+    play(run, 5, [[at(run, 40) - 0.3, 'jump']]);
+    assert.ok(run.over, kind);
+    run = empty((t) => t.add(kind, 1, 40));
+    play(run, 6, [[1, 'left']]);
+    assert.ok(!run.over, kind);
+  }
+});
+
+test('poyezd yoniga urilish: birinchisida qaytadi, ikkinchisida o\'yin tugaydi', () => {
+  const run = empty((t) => t.train(0, 20, 6));
+  let ev = play(run, 2.6, [[2, 'left']]);
+  assert.ok(ev.some((e) => e.type === 'bump')); assert.ok(!run.over);
+  assert.ok(Math.abs(run.player.x) < 1e-6, 'o\'z yo\'lagiga qaytdi');
+  ev = play(run, 0.6, [[0, 'left']]);
+  assert.ok(run.over); assert.equal(run.crash.type, 'side');
+});
+
+test('rampa orqali tomga chiqadi, tomda yuguradi va oxirida tushadi', () => {
+  const run = empty((t) => t.train(1, 40, 2, true));
+  let roof = 0;
+  for (let i = 0; i < 60 * 8; i++) { run.step(DT); if (run.s > 40 + RAMP_LEN + 2 && run.s < 40 + RAMP_LEN + 2 * CAR_LEN - 2) { assert.ok(Math.abs(run.player.y - ROOF_Y) < 1e-6); roof++; } }
+  assert.ok(roof > 20); assert.ok(!run.over); assert.equal(run.player.y, 0);
+});
+
+test('rampa yonidan kirib bo\'lmaydi', () => {
+  const run = empty((t) => t.train(0, 40, 2, true));
+  const ev = play(run, 4, [[at(run, 40 + RAMP_LEN * 0.8), 'left']]);
+  assert.ok(ev.some((e) => e.type === 'bump'));
+});
+
+test('kelayotgan poyezd belgilangan nuqtada uchrashadi va urib yuboradi', () => {
+  const run = empty((t) => t.movingTrain(1, 60, 2, 0.6));
+  const o = run.track.obs[0];
+  assert.ok(o.s0 + shiftOf(o, -200) > o.s0 + 50, 'oldinda turadi');
+  play(run, 8);
+  assert.ok(run.over); assert.equal(run.crash.type, 'front');
+  assert.ok(Math.abs(run.s - 60) < 1.2, `uchrashuv ${run.s}`);
+});
+
+test('qalqon bir marta qutqaradi', () => {
+  const run = empty((t) => { t.add('block', 1, 40); t.add('block', 1, 90); });
+  run.take('shield');
+  let ev = play(run, 4);
+  assert.ok(ev.some((e) => e.type === 'shieldBreak')); assert.ok(!run.over);
+  play(run, 5);
+  assert.ok(run.over);
+});
+
+test('magnit yon yo\'lakdagi tangalarni ham tortadi, 2X ikki barobar beradi', () => {
+  const put = (t) => t.coinLine(0, 20, 60);
+  let run = empty(put); const n = run.track.coins.length;
+  play(run, 6); assert.equal(run.coins, 0, 'magnitsiz yetmaydi');
+  run = empty(put); run.take('magnet');
+  play(run, 6); assert.equal(run.coins, n);
+  run = empty(put); run.take('magnet'); run.take('double');
+  play(run, 6); assert.equal(run.coins, n * 2);
+});
+
+test('jetpak: ko\'taradi, vaqtida tushiradi, yerga eson-omon qo\'nadi', () => {
+  const run = empty((t) => { for (let s = 30; s < 400; s += 12) t.add('block', 1, s); });
+  run.take('jetpack');
+  play(run, 2);
+  assert.ok(run.player.flying && run.player.y > ROOF_Y + 1.5);
+  let landed = -1;
+  for (let i = 0; i < 60 * 8 && landed < 0; i++) { run.step(DT); if (run.player.grounded) landed = i; assert.ok(!run.over); }
+  assert.ok(landed > 0);
+  play(run, 0.6); assert.ok(!run.over, 'qo\'nganda oldi ochiq');
+});
+
+test('yurak: yiqilgandan keyin davom etadi', () => {
+  const run = empty((t) => { t.add('block', 1, 40); t.add('block', 1, 52); });
+  play(run, 4); assert.ok(run.over);
+  run.revive();
+  play(run, 3); assert.ok(!run.over); assert.ok(run.s > 60);
+});
+
+// ---------- Yo'l generatori ----------
+
+function longTrack(seed, len) {
+  const t = new Track(makeRng(seed)); const obs = [], coins = [], picks = [];
+  for (let s = 0; s < len; s += 100) {
+    t.ensure(s);
+    obs.push(...t.obs.splice(0)); coins.push(...t.coins.splice(0)); picks.push(...t.picks.splice(0));
+  }
+  return { obs, coins, picks };
+}
+
+test('generator: to\'siqlar bir-birining ichiga kirmaydi', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const { obs } = longTrack(seed, 9000);
+    const still = obs.filter((o) => !o.k);
+    for (let L = 0; L < 3; L++) {
+      const lane = still.filter((o) => o.lane === L || o.lane < 0).sort((a, b) => a.s0 - b.s0);
+      for (let i = 1; i < lane.length; i++) assert.ok(lane[i].s0 >= lane[i - 1].s1 - 1e-6, `seed ${seed}: ${lane[i - 1].kind}@${lane[i - 1].s1} / ${lane[i].kind}@${lane[i].s0}`);
+    }
+    // Kelayotgan poyezd yo'lida (o'yinchi oldida) boshqa to'siq bo'lmasin
+    for (const m of obs.filter((o) => o.k)) {
+      const far = m.s0 + m.k * m.act + (m.s1 - m.s0);
+      for (const o of obs) if (o !== m && (o.lane === m.lane || o.lane < 0)) assert.ok(o.s1 <= m.s0 + 1e-6 || o.s0 >= far, `seed ${seed}: poyezd yo'lida ${o.kind}`);
+    }
+  }
+});
+
+test('generator: tangalar to\'siq ichida qolib ketmaydi', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const { obs, coins } = longTrack(seed, 6000);
+    for (const c of coins) for (const o of obs) {
+      if (o.k || c.s < o.s0 - 0.1 || c.s > o.s1 + 0.1 || Math.abs(c.x - o.x) > o.hw) continue;
+      const top = o.ramp ? o.y1 * (c.s - o.s0) / (o.s1 - o.s0) : o.y1;
+      assert.ok(c.y > top + 0.2 || c.y < o.y0, `seed ${seed}: tanga ${o.kind} ichida (s=${c.s.toFixed(1)}, y=${c.y.toFixed(1)})`);
+    }
+  }
+});
+
+test('generator: jetpak metroga olib kirmaydi', () => {
+  let n = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const { picks } = longTrack(seed, 9000);
+    for (const p of picks.filter((x) => x.type === 'jetpack')) {
+      n++;
+      assert.notEqual(zoneAt(p.s).biome, 'metro');
+      const reach = speedAt(p.s + 300) * P.flyBoost * (powerTime('jetpack', 0) + 0.6);
+      assert.ok(p.s + reach < nextMetroStart(p.s));
+    }
+  }
+  assert.ok(n > 50, `jetpaklar soni ${n}`);
+});
+
+test('generator: hamma turdagi to\'siq va kuchaytirgich uchraydi', () => {
+  const kinds = new Set(), powers = new Set(); let moving = 0, ramps = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const { obs, picks } = longTrack(seed, 6000);
+    for (const o of obs) { kinds.add(o.kind); if (o.k) moving++; if (o.ramp) ramps++; }
+    for (const p of picks) powers.add(p.type);
+  }
+  assert.deepEqual([...kinds].sort(), Object.keys(KINDS).sort());
+  assert.equal(powers.size, 4);
+  assert.ok(moving > 30 && ramps > 30, `${moving} / ${ramps}`);
+});
+
+test('bot: yo\'lda har doim o\'tadigan joy bor', () => {
+  for (let k = 1; k <= 8; k++) {
+    const run = new Run({ seed: k * 7919 });
+    const bot = new Bot(run, makeRng(k));
+    while (!run.over && run.s < 4000) { bot.tick(DT); run.step(DT); run.events.length = 0; }
+    assert.ok(!run.over, `seed ${k}: ${Math.round(run.s)} m da ${JSON.stringify(run.crash)}`);
+  }
+});
+
+test('mashq (birinchi o\'yin) ham o\'tib bo\'ladigan', () => {
+  const run = new Run({ seed: 5, tutorial: true });
+  assert.equal(run.track.hints.length, 3);
+  const bot = new Bot(run, makeRng(3));
+  while (!run.over && run.s < 600) { bot.tick(DT); run.step(DT); run.events.length = 0; }
+  assert.ok(!run.over);
+});

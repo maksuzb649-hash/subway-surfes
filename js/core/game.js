@@ -1,0 +1,260 @@
+import { PHYS, BOOST_TIME, clamp, lerp } from '../config.js';
+import { Run } from '../logic/run.js';
+import { zoneAt } from '../logic/zones.js';
+import { U } from '../render/materials.js';
+import { POWER_TEXT, ZONE_TEXT, fmt } from '../ui/text.js';
+
+const TOUCH = () => matchMedia('(pointer: coarse)').matches;
+const MAX_REVIVES = 3;
+
+/** O'yin holatlari va hamma qismlarni birlashtiruvchi markaz */
+export class Game {
+  constructor(parts) {
+    Object.assign(this, parts);                   // stage, scenery, track, hero, effects, rig, save, audio, ui, input, material
+    this.state = 'loading'; this.from = 'menu'; this.run = null; this.t = 0; this.timer = 0; this.yaw = Math.PI; this.heroY = 0; this.stepPhase = 0;
+    this.perf = { n: 0, sum: 0, good: 0, prev: 0, lock: false, fails: 0 }; this.fpsT = 0; this.fpsN = 0; this.greetT = 2.5; this.act = null;
+    this.level = 'medium';
+  }
+
+  /** Ekran o'lchami yoki oyna almashganda qahramon turadigan joyni qayta hisoblaydi */
+  layout() { this.frames = { menu: this.ui.frame('menu'), heroes: this.ui.frame('heroes') }; }
+
+  // ---------- Holatlar ----------
+
+  freshRun() { const d = this.save.data; this.run = new Run({ upgrades: { ...d.upgrades }, tutorial: !d.tutorial, best: d.best }); this.revives = 0; this.heroY = 0; this.hintI = 0; this.dead = 0; }
+
+  menu(snap) {
+    this.applyPending(); this.freshRun(); this.state = 'menu'; this.input.enabled = false; this.yaw = Math.PI; this.act = null; this.greetT = 1.6;
+    this.hero.setHero(this.save.data.hero);
+    this.stage.setMood('day', true); this.ui.show('menu'); this.audio.setMode('menu'); this.wake(false);
+    this.layout(); if (snap) this.camera(0, true); else this.rig.gy = 0;
+  }
+
+  /** O'YNASH: menyudagi sahna to'g'ridan-to'g'ri o'yinga ulanadi */
+  play() {
+    if (this.state !== 'menu') this.freshRun();
+    if (this.state !== 'menu') { this.yaw = 0; }
+    this.begin();
+  }
+  restart() { this.applyPending(); this.freshRun(); this.yaw = 0; this.stage.setMood('day', true); this.begin(); this.camera(0, true); }
+
+  begin() {
+    const s = this.save;
+    this.audio.unlock(); this.goFull(); this.wake(true);
+    this.hero.setHero(s.data.hero); this.state = 'play'; this.input.enabled = true; this.input.last = null; this.ease = 0.35;
+    this.ui.hudReset(); this.ui.show('hud'); this.ui.hud(this.run); this.audio.setMode('play'); this.audio.play('go');
+    if (s.data.tutorial && s.useItem('boost')) { this.run.startJet(BOOST_TIME); this.ui.toast('TEZ START!', true); this.audio.play('power'); }
+    this.mark();
+  }
+
+  pause() {
+    if (this.state !== 'play' && this.state !== 'count') return;
+    this.state = 'pause'; this.input.enabled = false; this.ui.count(''); this.ui.show('pause'); this.audio.setMode('pause'); this.wake(false);
+  }
+  resume() { this.state = 'count'; this.countT = 0; this.countN = 4; this.ui.show('hud'); this.input.enabled = true; this.wake(true); }
+
+  open(name) { this.from = this.state; this.state = name; this.ui.show(name); this.mark(); }
+  back() {
+    if (this.state === 'settings' && this.from === 'pause') { this.state = 'pause'; this.ui.show('pause'); return; }
+    if (this.state === 'heroes') this.hero.setHero(this.save.data.hero);
+    this.state = 'menu'; this.act = null; this.ui.show('menu');
+  }
+
+  preview(id) { this.hero.setHero(id); this.act = { mode: 'wave', t: 1.2 }; }
+  heroPicked(id, isNew) { this.hero.setHero(id); this.act = { mode: 'cheer', t: isNew ? 1.8 : 1.0 }; if (isNew) this.effects.confetti(0, 0.4, 0, 70); }
+
+  finish() {
+    const r = this.run, d = this.save.data, done = d.tutorial || r.s > 200;
+    const isBest = this.save.finish(r.distance, r.coins, Date.now()); d.tutorial = done; this.save.write();
+    this.state = 'over'; this.ui.over(r.distance, r.coins, d.best, isBest); this.audio.setMode('over'); this.wake(false);
+    if (isBest && r.distance > 0) { this.audio.play('record'); this.effects.confetti(r.player.x, 0.8, -1.4, 90); }
+  }
+
+  revive(yes) {
+    if (this.state !== 'revive') return;
+    if (!yes || !this.save.useItem('heart')) { this.finish(); return; }
+    this.revives++; this.run.revive(); this.dead = 0; this.audio.play('power'); this.resume();
+  }
+
+  setting(k) {
+    const s = this.save.data.settings;
+    if (k === 'sound' || k === 'music') { this.audio.s = s; this.audio.volumes(); }
+    if (k === 'swipe') this.input.sens = s.swipe;
+    if (k === 'fps' && !s.fps) this.ui.fps('');
+    if (k === 'quality') this.applyQuality();
+  }
+  wiped() { this.freshRun(); this.hero.setHero(this.save.data.hero); }
+
+  // ---------- Sifat ----------
+
+  autoLevel() {
+    const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+    if (TOUCH()) return mem <= 3 || cores <= 4 ? 'low' : 'medium';      // telefon: sekinlashsa o'zi pasaytiradi
+    return cores >= 6 ? 'high' : 'medium';
+  }
+  applyQuality(level) {
+    const want = this.save.data.settings.quality, lv = level || (want === 'auto' ? this.level : want); this.pending = null;
+    this.stage.setQuality(lv); this.scenery.setShadows(this.stage.quality.envShadow); this.effects.amount = this.stage.quality.particles;
+    this.track.setShiny(this.stage.quality.shiny ? this.shiny : this.world); this.perf = { n: 0, sum: 0, good: 0, prev: 0, lock: false, fails: 0 };
+  }
+  applyPending() { if (this.pending) { this.level = this.pending; this.applyQuality(); } }
+
+  /** Kadrlar sekinlashsa, avval tasvir aniqligini, keyin (menyuda) sifat darajasini tushiradi */
+  monitor(ms) {
+    if (this.save.data.settings.fps) { this.fpsN++; this.fpsT += ms; if (this.fpsT > 500) { const i = this.stage.renderer.info.render; this.ui.fps(`${Math.round(this.fpsN * 1000 / this.fpsT)} FPS`); this.fpsInfo = `${i.calls} / ${i.triangles}`; this.fpsN = this.fpsT = 0; } }
+    if (this.save.data.settings.quality !== 'auto' || this.state !== 'play' || ms > 250) return;
+    const p = this.perf; p.n++; p.sum += ms; if (p.n < 70) return;
+    const avg = p.sum / p.n; p.n = p.sum = 0; if (p.lock) return;
+    const st = this.stage;
+    if (avg > 20.5) {
+      if (p.prev && avg > p.prev * 0.94) { if (++p.fails >= 2) { p.lock = true; st.setScale(1); if (avg > 30 && this.level !== 'low') this.pending = this.level === 'high' ? 'medium' : 'low'; return; } } else p.fails = 0;
+      p.prev = avg; p.good = 0;
+      if (st.scale <= 0.6) { if (this.level !== 'low') this.pending = this.level === 'high' ? 'medium' : 'low'; } else st.setScale(st.scale - (avg > 28 ? 0.2 : 0.1));
+    } else { p.prev = 0; p.fails = 0; if (avg < 17.4 && st.scale < 1 && ++p.good >= 6) { p.good = 0; st.setScale(st.scale + 0.06); } }
+  }
+
+  // ---------- Qurilma ----------
+
+  goFull() { if (TOUCH() && document.fullscreenEnabled && !document.fullscreenElement && !this.noFull) this.fullscreen(true); }
+  async fullscreen(on) {
+    try { if (on) { this.noFull = false; await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } else { this.noFull = true; await document.exitFullscreen(); } } catch { /* brauzer ruxsat bermadi: oddiy oynada davom etadi */ }
+  }
+  async wake(on) { try { if (on) this.lock ??= await navigator.wakeLock?.request('screen'); else { await this.lock?.release(); this.lock = null; } } catch { this.lock = null; } }
+  /** Telefonning "orqaga" tugmasi o'yindan chiqarib yubormasin */
+  mark() { try { if (!history.state?.tr) history.pushState({ tr: 1 }, ''); } catch { /* muhim emas */ } }
+  deviceBack() {
+    const s = this.state;
+    if (this.ui.confirming) this.ui.closeConfirm();
+    else if (s === 'play' || s === 'count') this.pause();
+    else if (s === 'pause') this.resume();
+    else if (s === 'revive') this.finish();
+    else if (s === 'over') this.menu(true);
+    else if (s !== 'menu' && s !== 'dying' && s !== 'loading') this.back();
+    if (this.state !== 'menu') this.mark();
+  }
+  hidden(h) { if (h) this.pause(); this.audio.suspend(h); }
+
+  key(e) {
+    const c = e.code;
+    if (this.ui.confirming) { if (c === 'Escape') this.ui.closeConfirm(); return; }
+    if (c === 'Escape' || c === 'KeyP') { if (this.state === 'play' || this.state === 'count') this.pause(); else if (this.state === 'pause') this.resume(); else if (!['menu', 'over', 'revive', 'dying', 'loading'].includes(this.state)) this.back(); }
+    if (this.state === 'heroes' && !e.repeat) { if (c === 'ArrowLeft') this.ui.heroMove(-1); if (c === 'ArrowRight') this.ui.heroMove(1); }
+    if ((c === 'Enter' || c === 'Space') && !e.repeat && document.activeElement === document.body) { if (this.state === 'menu') this.play(); else if (this.state === 'over') this.restart(); }
+  }
+
+  action(a) {
+    if (this.state !== 'play') return;
+    const h = this.hint(); if (h) { const ok = h.type === 'side' ? a === 'left' || a === 'right' : h.type === a; if (ok) h.done = true; }
+    this.run.input(a);
+  }
+
+  /** Mashq: hozir ko'rsatilishi kerak bo'lgan maslahat */
+  hint() {
+    const r = this.run;
+    for (const h of r.track.hints) {
+      if (h.done || r.s < h.from || r.s >= h.s) continue;
+      if (h.type === 'side' && r.player.lane !== 1) { h.done = true; continue; }        // allaqachon yo'lakdan chiqqan
+      if (h.type === 'jump' && !r.player.grounded) { h.done = true; continue; }
+      if (h.type === 'slide' && r.player.slide > 0) { h.done = true; continue; }
+      return h;
+    }
+    return null;
+  }
+
+  // ---------- Har kadr ----------
+
+  frame(ms) {
+    const dt = clamp(ms / 1000, 0, 0.05); this.t += dt;
+    if (this.state === 'pause' || (this.state === 'settings' && this.from === 'pause')) { this.idle = (this.idle || 0) + 1; if (this.idle % 6 === 0) this.stage.render(); return; }
+    const run = this.run; let move = 0;
+    if (this.state === 'play' || this.state === 'dying') {
+      let k = 1; const h = this.state === 'play' ? this.hint() : null;
+      this.ui.hint(h ? h.type : null, TOUCH());
+      if (h) { const left = h.s - run.s; if (left < 11) k = clamp((left - 3.2) / 7.8, 0.07, 1); }       // mashqda vaqt sekinlashadi
+      const s0 = run.s; run.step(dt * k); move = run.s - s0; this.events(run); this.ui.hud(run);
+      if (run.over && this.state === 'play') { this.state = 'dying'; this.timer = 0; this.input.enabled = false; this.ui.hint(null); }
+    }
+    if (this.state === 'dying') { this.timer += dt; if (this.timer > 1.25) { const n = this.save.data.items.heart; if (n > 0 && this.revives < MAX_REVIVES && run.s > 60) { this.state = 'revive'; this.timer = 0; this.ui.revive(n); this.audio.setMode('pause'); } else this.finish(); } }
+    else if (this.state === 'revive') { this.timer += dt; const k = 1 - this.timer / 6; this.ui.reviveTime(Math.max(0, k)); if (k <= 0) this.finish(); }
+    else if (this.state === 'count') { this.countT -= dt; if (this.countT <= 0) { this.countN--; if (this.countN === 0) { this.state = 'play'; this.ui.count(''); this.audio.setMode('play'); this.audio.play('go'); } else { this.ui.count(String(this.countN)); this.audio.play('count'); this.countT = 0.62; } } }
+    this.draw(dt, move);
+    this.monitor(ms);
+  }
+
+  events(run) {
+    const E = this.effects, A = this.audio, p = run.player;
+    for (const e of run.events) {
+      switch (e.type) {
+        case 'coin': E.coin(e.pulled ? p.x : e.x, e.pulled ? p.y + 1 : e.y, e.pulled ? 0 : -(e.s - run.s)); A.coin(); break;
+        case 'jump': A.play('jump'); this.hero.onJump(lerp(PHYS.jumpT0, PHYS.jumpT1, run.diff), p.y > 2 || p.jumps % 5 === 0); E.dust(p.x, p.y, 0.1, 5); break;
+        case 'land': if (e.impact > 6) { A.play('land'); E.dust(p.x, p.y, 0, 7, 1.2); this.rig.kick(Math.min(0.12, e.impact / 190)); } break;
+        case 'slide': A.play('slide'); this.hero.mirror = -this.hero.mirror; break;
+        case 'dive': A.play('dive'); break;
+        case 'lane': A.play('lane'); break;
+        case 'bump': A.play('bump'); this.hero.onBump(e.dir); this.rig.kick(0.5); E.burst(p.x + e.dir * 0.4, p.y + 1, 0, [[1, 0.9, 0.5], [1, 1, 1]], 9, 4); break;
+        case 'crash': A.play('crash'); A.setMode('over'); this.rig.kick(1.1); E.crash(p.x, p.y + 1, -0.5); break;
+        case 'power': A.play('power'); this.ui.toast(POWER_TEXT[e.power].take, true); E.burst(p.x, p.y + 1.1, 0, [[1, 0.8, 0.3], [0.3, 0.85, 0.8], [1, 1, 1]], 20, 5); break;
+        case 'powerEnd': A.play('powerEnd'); break;
+        case 'shieldBreak': A.play('shieldBreak'); this.rig.kick(0.6); E.burst(p.x, p.y + 1, -0.3, [[0.3, 0.8, 1], [1, 1, 1], [0.5, 1, 0.95]], 30, 8); break;
+        case 'smash': A.play('smash'); E.smash(e.x, e.y * 0.6 + 0.4, -(e.s - run.s)); break;
+        case 'shockwave': A.play('shock'); E.shock(p.x, p.y, 0); this.rig.kick(0.4); break;
+        case 'horn': A.play('horn'); break;
+        case 'zone': this.ui.toast(ZONE_TEXT[e.biome]); break;
+        case 'milestone': this.ui.toast(`${fmt(e.m)} m!`); A.play('mile'); break;
+        case 'record': this.ui.toast('YANGI REKORD!', true); A.play('record'); E.confetti(p.x, p.y + 0.6, -3, 60); break;
+        case 'revive': E.shock(p.x, 0, 0); break;
+      }
+    }
+    run.events.length = 0;
+  }
+
+  /** Shu nuqtadagi kayfiyat: metroga kirgach va chiqishga yaqin qolganda almashadi */
+  mood(s) {
+    const z = zoneAt(s);
+    if (z.biome === 'metro') { if (s < z.start + 14 && z.start > 0) return [zoneAt(z.start - 1).mood, 1.2]; if (s > z.end - 34) return [zoneAt(z.end).mood, 1.7]; return [z.mood, 2.1]; }
+    return [z.mood, s < z.start + 40 && z.index && zoneAt(z.start - 1).biome === 'metro' ? 2.2 : 0.55];
+  }
+
+  draw(dt, move) {
+    const run = this.run, p = run.player, st = this.stage, hero = this.hero, play = ['play', 'dying', 'count', 'revive', 'over'].includes(this.state);
+    // Qahramon harakati
+    let mode = 'idle', lane = 0;
+    if (play) {
+      mode = run.over ? 'dead' : p.flying ? 'fly' : p.gliding ? 'glide' : !p.grounded && p.airT > 0.05 ? 'jump' : p.slide > 0 ? 'slide' : 'run';
+      if (this.state === 'count') mode = p.flying ? 'fly' : 'run'; if (p.laneT < 1) lane = p.vx * (1 - p.laneT * 0.6);
+      this.yaw += (0 - this.yaw) * (1 - Math.exp(-7 * dt));
+    } else {
+      if (this.act) { mode = this.act.mode; this.act.t -= dt; if (this.act.t <= 0) this.act = null; }
+      else if (this.state === 'menu') { this.greetT -= dt; if (this.greetT < 0) { mode = 'greet'; if (this.greetT < -2.2) this.greetT = 6; } }
+      const goal = Math.PI + (this.state === 'heroes' ? Math.sin(this.t * 0.6) * 0.75 : 0.28 + Math.sin(this.t * 0.4) * 0.12);
+      this.yaw += (goal - this.yaw) * (1 - Math.exp(-5 * dt));
+    }
+    const k = clamp(run.diff, 0, 1), hold = this.state === 'count';
+    this.heroY = p.grounded && Math.abs(p.y - this.heroY) < 0.7 ? this.heroY + (p.y - this.heroY) * (1 - Math.exp(-26 * dt)) : p.y;
+    hero.update(hold ? dt * 0.35 : dt, { mode, k, vy: p.vy, lane, rate: (1.5 + 0.75 * k) * clamp(run.mul, 0.55, 1) });
+    hero.group.position.set(p.x, this.heroY, 0); hero.group.rotation.y = this.yaw;
+    hero.jet.visible = p.flying; hero.magnet.visible = run.power.magnet > 0;
+    this.material.userData.flash.value = run.invuln > 0 && !run.over ? 0.3 * (0.5 + 0.5 * Math.sin(this.t * 26)) : 0;
+    if (mode === 'run' && this.state === 'play') { const f = Math.floor(hero.phase / Math.PI); if (f !== this.stepPhase) { this.stepPhase = f; this.audio.play('step'); if (k > 0.1 || f) this.effects.dust(p.x, this.heroY, 0.25, 1, 0.5); } }
+    if (mode === 'slide' && this.state === 'play') this.effects.every('slide', 34, dt, () => this.effects.dust(p.x, this.heroY, -0.35, 1, 0.9));
+    if (p.flying && this.state === 'play') this.effects.jetFlame(dt, p.x, this.heroY + 0.72, 0.62);
+    this.audio.jet(p.flying && this.state === 'play'); if (this.state === 'play') this.audio.tempo(k);
+    if (run.over && this.state !== 'loading') { this.dead += dt; if (this.dead > 0.45) this.effects.dizzy(p.x, this.heroY + 0.55, 1.75, this.t); }
+
+    // Yer sharidek egilish va yengil burilishlar
+    const fly = p.flying ? 1 : 0; U.bend.value.x += ((play ? Math.sin(run.s * 0.0042) * 0.00045 : 0) - U.bend.value.x) * (1 - Math.exp(-1.4 * dt)); U.bend.value.y += (-0.0007 - fly * 0.00025 - U.bend.value.y) * (1 - Math.exp(-1.4 * dt));
+
+    const [m, rate] = play ? this.mood(run.s) : ['day', 4]; st.setMood(m);
+    this.scenery.update(run.s); this.track.update(dt, run);
+    const ground = p.grounded ? p.y : Math.min(p.y, p.flying || p.gliding ? 0 : p.support(run.s, p.x, p.y, run.track.obs));
+    const fast = p.flying ? 1 : clamp((run.speed - 20) / 10, 0, 0.75);
+    this.effects.update(dt, { move, hero: { x: p.x, y: this.heroY, ground }, low: p.slide > 0, shield: run.power.shield > 0 && !run.over, warn: run.power.shield < 2.5, magnet: run.power.magnet > 0 && this.state === 'play', double: run.power.double > 0 && this.state === 'play', fast: this.state === 'play' ? fast : 0, blob: st.quality.shadow ? 0.26 : 0.5 });
+    this.camera(dt, false, ground, fast); st.update(dt, run.s, rate); st.render();
+  }
+
+  camera(dt, snap, ground = 0, fast = 0) {
+    const p = this.run.player, play = ['play', 'dying', 'count', 'revive', 'over'].includes(this.state);
+    this.ease = Math.min(1, (this.ease ?? 1) + dt * 0.9);
+    this.rig.update(dt, { mode: play ? (this.run.over ? 'dead' : 'play') : this.state === 'heroes' ? 'heroes' : 'menu', frame: this.frames[this.state === 'heroes' ? 'heroes' : 'menu'], x: p.x, y: this.heroY, ground, fast: fast * 0.8 + this.run.diff * 0.3, fly: p.flying || p.gliding, slide: p.slide > 0 ? 1 : 0, baseFov: this.stage.baseFov, aspect: this.stage.aspect, ease: play ? this.ease : 1 }, snap);
+  }
+}

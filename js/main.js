@@ -1,0 +1,69 @@
+import { Stage, QUALITY } from './render/stage.js';
+import { U, worldMaterial, shinyMaterial, characterMaterial } from './render/materials.js';
+import { makeAtlas } from './render/textures.js';
+import { Scenery, TrackView } from './render/world.js';
+import { Hero } from './render/hero.js';
+import { Effects } from './render/effects.js';
+import { CameraRig } from './render/camera.js';
+import { Save, safeStore } from './core/storage.js';
+import { Audio } from './core/audio.js';
+import { Input } from './core/input.js';
+import { Game } from './core/game.js';
+import { UI } from './ui/ui.js';
+import { warmUp } from './render/warmup.js';
+
+const canvas = document.getElementById('game');
+const save = new Save(safeStore());
+const audio = new Audio(save.data.settings);
+let game = null;
+const ui = new UI(save, audio, {
+  play: () => game.play(), restart: () => game.restart(), pause: () => game.pause(), resume: () => game.resume(), menu: () => game.menu(true),
+  open: (n) => game.open(n), back: () => game.back(), preview: (id) => game.preview(id), heroPicked: (id, isNew) => game.heroPicked(id, isNew),
+  revive: (y) => game.revive(y), setting: (k) => game?.setting(k), wiped: () => game.wiped(), fullscreen: (v) => game.fullscreen(v),
+});
+
+const pause = () => new Promise((r) => setTimeout(r));
+
+async function boot() {
+  const probe = document.createElement('canvas').getContext('webgl2');
+  if (!probe) { ui.error("Brauzeringiz 3D grafikani (WebGL 2) ocholmadi. Chrome brauzerini yangilab, o'yinni qayta oching."); return; }
+  probe.getExtension('WEBGL_lose_context')?.loseContext();
+
+  await Promise.race([Promise.all([document.fonts.load('900 40px Kufam'), document.fonts.load('600 20px Kufam')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+  let last = performance.now(); const breathe = async () => { if (performance.now() - last > 24) { await pause(); last = performance.now(); } };
+
+  const stage = new Stage(canvas), rig = new CameraRig(stage.camera);
+  const world = worldMaterial(), shiny = shinyMaterial(), material = characterMaterial();
+  game = new Game({ stage, rig, save, audio, ui, world, shiny, material });
+  game.level = game.autoLevel();
+  const want = save.data.settings.quality, first = QUALITY[want === 'auto' ? game.level : want];
+
+  U.atlas.value = await makeAtlas(first.atlas, (p) => ui.progress(p * 0.3));
+  const scenery = new Scenery(stage.scene, world); await scenery.prepare(async (p) => { ui.progress(0.3 + p * 0.45); await breathe(); });
+  const track = new TrackView(stage.scene, world, shiny); await track.prepare(async (p) => { ui.progress(0.75 + p * 0.1); await breathe(); });
+  const hero = new Hero(material, shiny), effects = new Effects(stage.scene); stage.scene.add(hero.group);
+  const input = new Input(canvas, (a) => game.action(a), (e) => game.key(e)); input.sens = save.data.settings.swipe;
+  Object.assign(game, { scenery, track, hero, effects, input });
+  game.applyQuality();
+  rig.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  game.freshRun();
+  ui.progress(0.88); await pause();
+  await warmUp(game, (p) => ui.progress(0.88 + p * 0.12));
+
+  const fit = () => { stage.resize(); game.layout(); };
+  addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+  document.addEventListener('visibilitychange', () => game.hidden(document.hidden)); addEventListener('pagehide', () => game.hidden(true));
+  addEventListener('popstate', () => game.deviceBack()); addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('pointerdown', () => audio.unlock(), { passive: true });
+  document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault());
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); game.pause(); }); canvas.addEventListener('webglcontextrestored', () => location.reload());
+
+  game.menu(true);
+  if (new URLSearchParams(location.search).has('debug')) window.__game = game;
+  let prev = 0;
+  const loop = (now) => { requestAnimationFrame(loop); const ms = prev ? Math.max(0, now - prev) : 16; prev = now; if (document.hidden || window.__manual) return; game.frame(ms); };
+  requestAnimationFrame(loop);
+}
+
+boot().catch((e) => { console.error(e); ui.error("O'yinni yuklashda xatolik yuz berdi. Internetni tekshirib, qayta oching."); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

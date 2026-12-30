@@ -1,0 +1,74 @@
+# TOSHKENT RUNNER 🇺🇿
+
+Toshkent ko'chalari, metrosi va ko'priklari bo'ylab yuguriladigan 3D cheksiz yugurish o'yini. Brauzerda ishlaydi, Android telefonlar uchun moslangan.
+
+O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://maksuzb649-hash.github.io/subway-surfes/**
+
+## Boshqaruv
+
+| Harakat | Telefon | Kompyuter |
+|---|---|---|
+| Yo'lak almashtirish | Chapga / o'ngga surish | ← → yoki A / D |
+| Sakrash | Tepaga surish | ↑, W yoki Probel |
+| Sirpanish (havoda — tez tushish) | Pastga surish | ↓ yoki S |
+| Pauza | PAUZA tugmasi yoki telefonning "orqaga" tugmasi | Esc yoki P |
+
+## O'yinda nimalar bor
+
+- **3 yo'lak, cheksiz yo'l.** Yo'l har safar yangidan yasaladi, lekin doim o'tib bo'ladigan yo'l qoladi. Tezlik asta-sekin oshib boradi.
+- **5 xil muhit:** Eski shahar (peshtoqlar, gumbazlar, bozor), metro (koshinli bekatlar va tunnellar), yangi shahar, Anhor ko'prigi va bog'. Kun vaqti ham almashadi: tong, kunduz, shom, tun.
+- **To'siqlar:** kelayotgan va turgan poyezdlar, tomga chiqadigan rampalar, to'siqlar, tandir va yashiklar, osma lavhalar, uch yo'lakli darvoza.
+- **Kuchaytirgichlar:** magnit, jetpak, qalqon, 2X tanga. Do'konda ularning davomiyligini oshirish mumkin.
+- **6 ta qahramon:** Jasur, Nilufar, Sardor, Polvon, Zuhra va Temirjon.
+- **Do'kon, rekordlar, sozlamalar:** ovoz, musiqa, tebranish, tasvir sifati, surish sezgirligi. Yutuqlar telefon xotirasida saqlanadi.
+- Birinchi o'yinda qisqa mashq bor.
+- Hamma modellar, naqshlar, musiqa va ovozlar kodning o'zida yasaladi: rasm yoki audio fayllar yuklanmaydi.
+
+## GitHub Pages'da ochish (telefonda o'ynash uchun)
+
+1. Repozitoriyada **Settings → Pages** bo'limini oching.
+2. **Source** — *Deploy from a branch*, **Branch** — `main`, papka — `/ (root)` ni tanlab, **Save** ni bosing.
+3. 1–2 daqiqadan keyin o'yin yuqoridagi manzilda ochiladi. Telefonda Chrome menyusidan **"Bosh ekranga qo'shish"** ni tanlasangiz, o'yin ilova kabi to'liq ekranda ochiladi.
+
+## Kompyuterda ishga tushirish
+
+[Node.js](https://nodejs.org) 18 yoki yangisi kerak.
+
+```bash
+npm start
+```
+
+Keyin brauzerda `http://localhost:8080` ni oching. Telefon bilan kompyuter bitta Wi-Fi tarmog'ida bo'lsa, terminalda ko'rsatilgan manzil orqali telefonda ham sinab ko'rsa bo'ladi.
+
+`index.html` faylini to'g'ridan-to'g'ri ikki marta bosib ochib bo'lmaydi: brauzer modullarni faqat server orqali yuklaydi.
+
+## Testlar
+
+```bash
+npm test
+```
+
+Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan urilish, kuchaytirgichlar) tekshiradi. Bundan tashqari, sinov boti yo'l generatori yasagan bir necha ming metr yo'lni o'tadi: shu bilan yo'lda har doim chiqish borligi tekshiriladi.
+
+## Tuzilma
+
+```
+index.html            barcha ekranlar (o'zbek tilida)
+css/style.css         interfeys ko'rinishi
+js/config.js          o'lchamlar, tezlik, narxlar, qahramonlar ro'yxati
+js/logic/             o'yin mantig'i: yugurish, fizika, to'qnashuv, yo'l generatori
+js/render/            3D: muhitlar, poyezdlar, qahramonlar, effektlar, kamera, osmon
+js/core/              o'yin holatlari, boshqaruv, ovoz va musiqa, saqlash
+js/ui/                menyular, do'kon, sozlamalar, rekordlar
+tests/                avtomatik testlar va sinov boti
+vendor/three/         Three.js kutubxonasi
+assets/               shrift va ilova belgilari
+```
+
+O'yin mantig'i (`js/logic/`) grafikadan alohida yozilgan, shuning uchun uni Node.js'da sinab ko'rish mumkin.
+
+## Mualliflik
+
+- Grafika: [Three.js](https://threejs.org) r187, MIT litsenziyasi (`vendor/three/LICENSE`).
+- Shrift: [Kufam](https://github.com/originaltype/kufam), SIL Open Font License (`assets/fonts/OFL.txt`).
+- Qahramonlar, muhitlar, musiqa va ovozlar shu loyiha uchun yangidan yaratilgan.
