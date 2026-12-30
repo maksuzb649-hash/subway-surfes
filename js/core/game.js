@@ -231,22 +231,26 @@ export class Game {
     }
     const k = clamp(run.diff, 0, 1), hold = this.state === 'count';
     this.heroY = p.grounded && Math.abs(p.y - this.heroY) < 0.7 ? this.heroY + (p.y - this.heroY) * (1 - Math.exp(-26 * dt)) : p.y;
-    hero.update(hold ? dt * 0.35 : dt, { mode, k, vy: p.vy, lane, rate: (1.5 + 0.75 * k) * clamp(run.mul, 0.55, 1) });
+    const ground = p.grounded ? p.y : Math.min(p.y, p.flying || p.gliding ? 0 : p.support(run.s, p.x, p.y, run.track.obs));
+    hero.update(hold ? dt * 0.35 : dt, {
+      mode, k, lane, rate: (1.5 + 0.75 * k) * clamp(run.mul, 0.55, 1),
+      // Bola animatsiyalari fizikaga bog'langan: tezlik, balandlik, sirg'alish ulushi
+      speed: play ? run.speed : 0, y: p.y, vy: p.vy, vy0: Math.sqrt(2 * p.g * PHYS.jumpH), ground, grounded: p.grounded, airT: p.airT, slide: p.slideP,
+    });
     hero.group.position.set(p.x, this.heroY, 0); hero.group.rotation.y = this.yaw;
     hero.jet.visible = p.flying; hero.magnet.visible = run.power.magnet > 0;
-    this.material.userData.flash.value = run.invuln > 0 && !run.over ? 0.3 * (0.5 + 0.5 * Math.sin(this.t * 26)) : 0;
+    hero.flash(run.invuln > 0 && !run.over ? 0.3 * (0.5 + 0.5 * Math.sin(this.t * 26)) : 0);
     if (mode === 'run' && this.state === 'play') { const f = Math.floor(hero.phase / Math.PI); if (f !== this.stepPhase) { this.stepPhase = f; this.audio.play('step'); if (k > 0.1 || f) this.effects.dust(p.x, this.heroY, 0.25, 1, 0.5); } }
     if (mode === 'slide' && this.state === 'play') this.effects.every('slide', 34, dt, () => this.effects.dust(p.x, this.heroY, -0.35, 1, 0.9));
     if (p.flying && this.state === 'play') this.effects.jetFlame(dt, p.x, this.heroY + 0.72, 0.62);
     this.audio.jet(p.flying && this.state === 'play'); if (this.state === 'play') this.audio.tempo(k);
-    if (run.over && this.state !== 'loading') { this.dead += dt; if (this.dead > 0.45) this.effects.dizzy(p.x, this.heroY + 0.55, 1.75, this.t); }
+    if (run.over && this.state !== 'loading') { this.dead += dt; if (this.dead > 0.45) { const h = hero.head(); this.effects.dizzy(h.x, h.y + 0.32, h.z, this.t); } }
 
     // Yer sharidek egilish va yengil burilishlar
     const fly = p.flying ? 1 : 0; U.bend.value.x += ((play ? Math.sin(run.s * 0.0042) * 0.00045 : 0) - U.bend.value.x) * (1 - Math.exp(-1.4 * dt)); U.bend.value.y += (-0.0007 - fly * 0.00025 - U.bend.value.y) * (1 - Math.exp(-1.4 * dt));
 
     const [m, rate] = play ? this.mood(run.s) : ['day', 4]; st.setMood(m);
     this.scenery.update(run.s); this.track.update(dt, run);
-    const ground = p.grounded ? p.y : Math.min(p.y, p.flying || p.gliding ? 0 : p.support(run.s, p.x, p.y, run.track.obs));
     const fast = p.flying ? 1 : clamp((run.speed - 20) / 10, 0, 0.75);
     this.effects.update(dt, { move, hero: { x: p.x, y: this.heroY, ground }, low: p.slide > 0, shield: run.power.shield > 0 && !run.over, warn: run.power.shield < 2.5, magnet: run.power.magnet > 0 && this.state === 'play', double: run.power.double > 0 && this.state === 'play', fast: this.state === 'play' ? fast : 0, blob: st.quality.shadow ? 0.26 : 0.5 });
     this.camera(dt, false, ground, fast); st.update(dt, run.s, rate); st.render();

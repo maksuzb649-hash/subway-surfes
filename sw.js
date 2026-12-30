@@ -1,5 +1,5 @@
 // Oflayn ishlash: internet bo'lsa yangisini oladi, bo'lmasa saqlab qo'yilganini ochadi.
-const CACHE = 'toshkent-runner-1.0.0';
+const CACHE = 'toshkent-runner-1.1.0';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {

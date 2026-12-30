@@ -3,6 +3,7 @@ import { U, worldMaterial, shinyMaterial, characterMaterial } from './render/mat
 import { makeAtlas } from './render/textures.js';
 import { Scenery, TrackView } from './render/world.js';
 import { Hero } from './render/hero.js';
+import { loadBola } from './render/bola.js';
 import { Effects } from './render/effects.js';
 import { CameraRig } from './render/camera.js';
 import { Save, safeStore } from './core/storage.js';
@@ -30,6 +31,10 @@ async function boot() {
   if (!probe) { ui.error("Brauzeringiz 3D grafikani (WebGL 2) ocholmadi. Chrome brauzerini yangilab, o'yinni qayta oching."); return; }
   probe.getExtension('WEBGL_lose_context')?.loseContext();
 
+  // Bola modeli (≈3,4 MB) dunyo qurilayotgan paytda parallel yuklanadi
+  const load = { work: 0, model: 0 }, paint = () => ui.progress(load.work * 0.85 + load.model * 0.15);
+  const bolaP = loadBola((p) => { load.model = p; paint(); }).catch((e) => { console.warn("Bola modeli yuklanmadi, koddan yasalgan qahramonlar bilan davom etiladi:", e); return null; });
+
   await Promise.race([Promise.all([document.fonts.load('900 40px Kufam'), document.fonts.load('600 20px Kufam')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
   let last = performance.now(); const breathe = async () => { if (performance.now() - last > 24) { await pause(); last = performance.now(); } };
 
@@ -39,17 +44,19 @@ async function boot() {
   game.level = game.autoLevel();
   const want = save.data.settings.quality, first = QUALITY[want === 'auto' ? game.level : want];
 
-  U.atlas.value = await makeAtlas(first.atlas, (p) => ui.progress(p * 0.3));
-  const scenery = new Scenery(stage.scene, world); await scenery.prepare(async (p) => { ui.progress(0.3 + p * 0.45); await breathe(); });
-  const track = new TrackView(stage.scene, world, shiny); await track.prepare(async (p) => { ui.progress(0.75 + p * 0.1); await breathe(); });
+  U.atlas.value = await makeAtlas(first.atlas, (p) => { load.work = p * 0.3; paint(); });
+  const scenery = new Scenery(stage.scene, world); await scenery.prepare(async (p) => { load.work = 0.3 + p * 0.45; paint(); await breathe(); });
+  const track = new TrackView(stage.scene, world, shiny); await track.prepare(async (p) => { load.work = 0.75 + p * 0.1; paint(); await breathe(); });
   const hero = new Hero(material, shiny), effects = new Effects(stage.scene); stage.scene.add(hero.group);
+  const bola = await bolaP;
+  if (bola) hero.addBola(bola); else ui.hasBola = false;
   const input = new Input(canvas, (a) => game.action(a), (e) => game.key(e)); input.sens = save.data.settings.swipe;
   Object.assign(game, { scenery, track, hero, effects, input });
   game.applyQuality();
   rig.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   game.freshRun();
-  ui.progress(0.88); await pause();
-  await warmUp(game, (p) => ui.progress(0.88 + p * 0.12));
+  load.work = 0.88; paint(); await pause();
+  await warmUp(game, (p) => { load.work = 0.88 + p * 0.12; paint(); });
 
   const fit = () => { stage.resize(); game.layout(); };
   addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));

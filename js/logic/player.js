@@ -1,4 +1,4 @@
-import { PHYS as P, LANE_X, clamp, lerp } from '../config.js';
+import { PHYS as P, LANE_X, SLIDE, clamp, lerp, slideHeight } from '../config.js';
 
 // O'yinchi fizikasi. Three.js'ga bog'liq emas — shu sabab testlarda ham aynan shu kod ishlaydi.
 
@@ -39,7 +39,10 @@ export class Player {
 
   clone() { return Object.assign(Object.create(Player.prototype), this); }
 
-  get height() { return this.slide > 0 ? P.slideH : P.standH; }
+  /** Sirg'alish ulushi 0..1 (sirg'almayotgan bo'lsa -1) */
+  get slideP() { return this.slide > 0 ? 1 - this.slide / this.slideDur : -1; }
+  /** To'qnashuv qutisining balandligi: sirg'alishda animatsiya bilan birga pasayib-ko'tariladi */
+  get height() { return this.slide > 0 ? slideHeight(this.slideP) : P.standH; }
   get vx() { return this.laneT < 1 ? Math.sign(LANE_X[this.lane] - this.fromX) : 0; }
 
   /** a: 'left' | 'right' | 'jump' | 'slide'. Nima sodir bo'lganini qaytaradi. */
@@ -78,9 +81,16 @@ export class Player {
   }
 
   startSlide(diff) {
+    this.slideBuf = false;
+    if (this.slide > 0) {
+      // Sirg'alayotganda yana pastga sursa — boshidan boshlanmaydi (aks holda gavda bir zum tik turib qolardi):
+      // eng past holat uzayadi, quti hech qachon yuqoriga sakramaydi
+      const hold = SLIDE.warp[1][0];
+      if (this.slideP > hold) this.slide = this.slideDur * (1 - hold);
+      return;
+    }
     this.slideDur = lerp(P.slideT0, P.slideT1, diff);
     this.slide = this.slideDur;
-    this.slideBuf = false;
   }
 
   /** Oyoq ostidagi eng baland yuza */

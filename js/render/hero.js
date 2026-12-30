@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import { heroGeometry, makeSkeleton, B } from './characters.js';
 import { Builder } from './builder.js';
 import { jetpackShape, MODELS } from './models.js';
+import { BolaRig } from './bola.js';
 import { clamp, lerp, smooth } from '../config.js';
 
 const PIVOT = 0.85, TAU = Math.PI * 2, N = 20;
 const { sin, cos, max, abs, exp, PI } = Math;
 
-/** Qahramon: ko'rinishi va hamma harakatlari. Harakatlar formulalar bilan hisoblanadi. */
-export class Hero {
-  constructor(material, gear) {
+/** Koddan yasalgan qahramonlar (Jasur, Nilufar va boshqalar): harakatlari formulalar bilan hisoblanadi. */
+class ToonRig {
+  constructor(material) {
     this.group = new THREE.Group();
     this.pivot = new THREE.Group(); this.pivot.position.y = PIVOT;
     const shift = new THREE.Group(); shift.position.y = -PIVOT + 0.02;
@@ -24,12 +25,6 @@ export class Hero {
     shift.add(this.mesh); this.pivot.add(shift); this.group.add(this.pivot);
     this.material = material;
 
-    const jb = new Builder(); jetpackShape(jb, 0.9);
-    this.jet = new THREE.Mesh(jb.build(), gear); this.jet.castShadow = true; this.jet.position.set(0, 0.02, 0.12); this.jet.visible = false;
-    this.bones[B.pack].add(this.jet);
-    this.magnet = new THREE.Mesh(MODELS['pick:magnet'](), gear); this.magnet.scale.setScalar(0.34); this.magnet.position.set(0, -0.1, -0.02); this.magnet.rotation.x = PI; this.magnet.visible = false;
-    this.bones[B.handL].add(this.magnet);
-
     this.cur = new Float32Array(N * 3); this.tar = new Float32Array(N * 3);
     this.root = { y: 0, z: 0, pitch: 0, roll: 0, yaw: 0 }; this.rootT = { ...this.root };
     this.phase = 0; this.time = 0; this.mode = 'idle'; this.modeT = 0; this.flip = 0; this.flipDur = 0; this.mirror = 1;
@@ -37,6 +32,14 @@ export class Hero {
   }
 
   setHero(id) { if (id !== this.id) { this.id = id; this.mesh.geometry = heroGeometry(id); } }
+
+  attach(jet, magnet) {
+    jet.removeFromParent(); this.bones[B.pack].add(jet); jet.position.set(0, 0.02, 0.12); jet.rotation.set(0, 0, 0); jet.scale.setScalar(1);
+    magnet.removeFromParent(); this.bones[B.handL].add(magnet); magnet.position.set(0, -0.1, -0.02); magnet.rotation.set(PI, 0, 0); magnet.scale.setScalar(0.34);
+  }
+  reset() { this.mode = 'idle'; this.flip = 0; this.bump = 0; }
+  flash(v) { this.material.userData.flash.value = v; }
+  head(out) { return this.bones[B.head].getWorldPosition(out); }
 
   set(b, x = 0, y = 0, z = 0) { const i = b * 3; this.tar[i] = x; this.tar[i + 1] = y; this.tar[i + 2] = z; }
 
@@ -201,4 +204,50 @@ export class Hero {
     this.set(B.tail1, -0.7 * h); this.rootT.y = 0.34 * h - 0.05 * (1 - h); this.bob = 0;
     return 18;
   }
+}
+
+/**
+ * O'yindagi qahramon: Bola (asl 3D model, GLB) yoki koddan yasalganlardan biri.
+ * Ikkalasi bir xil buyruqlarni oladi; jetpak va magnit faol qahramonga ko'chirib bog'lanadi.
+ */
+export class Hero {
+  constructor(material, gear) {
+    this.group = new THREE.Group();
+    this.toon = new ToonRig(material); this.group.add(this.toon.group);
+    const jb = new Builder(); jetpackShape(jb, 0.9);
+    this.jet = new THREE.Mesh(jb.build(), gear); this.jet.castShadow = true; this.jet.visible = false;
+    this.magnet = new THREE.Mesh(MODELS['pick:magnet'](), gear); this.magnet.visible = false;
+    this.bola = null; this.rig = this.toon; this.id = ''; this.headV = new THREE.Vector3();
+    this.toon.attach(this.jet, this.magnet);
+  }
+
+  /** Yuklangan Bola modelini qo'shadi (bir marta) */
+  addBola(asset) {
+    this.bola = new BolaRig(asset); this.bola.group.visible = false; this.group.add(this.bola.group);
+    this.id = '';
+  }
+
+  setHero(id) {
+    if (id === this.id) return;
+    this.id = id;
+    const rig = id === 'bola' && this.bola ? this.bola : this.toon;
+    if (rig === this.toon) this.toon.setHero(id === 'bola' ? 'jasur' : id);     // model yuklanmagan bo'lsa — Jasur
+    if (rig !== this.rig || !rig.group.visible) {
+      this.rig.group.visible = false; rig.group.visible = true; this.rig = rig;
+      rig.reset(); rig.attach(this.jet, this.magnet);
+    }
+  }
+
+  update(dt, st) { this.rig.update(dt, st); }
+  onJump(air, flip) { this.rig.onJump(air, flip); }
+  onBump(dir) { this.rig.onBump(dir); }
+  flash(v) { this.toon.flash(v); this.bola?.flash(v); }
+  /** Boshning dunyodagi o'rni (yiqilganda boshi atrofida yulduzchalar aylanadi) */
+  head() { return this.rig.head(this.headV); }
+  get phase() { return this.rig.phase; }
+  get mode() { return this.rig.mode; }
+  get mirror() { return this.rig.mirror; }
+  set mirror(v) { this.rig.mirror = v; }
+  /** Hamma qahramonni bir vaqtda ko'rsatadi: shaderlarni oldindan tayyorlash uchun */
+  showAll(on) { this.toon.group.visible = on || this.rig === this.toon; if (this.bola) this.bola.group.visible = on || this.rig === this.bola; }
 }

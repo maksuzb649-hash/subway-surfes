@@ -1,8 +1,10 @@
 import { MAX_UPGRADE, POWER_TYPES, UPGRADE_COST, ITEMS, HEROES } from '../config.js';
 
 const KEY = 'toshkent-runner-v1';
+const SAVE_V = 2;                                   // 2: Bola qo'shildi
+const FREE = HEROES.filter((h) => h.cost === 0).map((h) => h.id);
 const fresh = () => ({
-  coins: 0, best: 0, hero: 'jasur', heroes: ['jasur'],
+  v: SAVE_V, coins: 0, best: 0, hero: 'bola', heroes: [...FREE],
   upgrades: { magnet: 0, shield: 0, double: 0, jetpack: 0 },
   items: { heart: 1, boost: 0 },
   records: [], stats: { runs: 0, meters: 0, coins: 0 },
@@ -24,11 +26,12 @@ export class Save {
     const f = fresh(), o = d && typeof d === 'object' ? d : {};
     f.coins = Math.floor(num(o.coins, 0)); f.best = Math.floor(num(o.best, 0)); f.tutorial = o.tutorial === true;
     const ids = HEROES.map((h) => h.id);
-    if (Array.isArray(o.heroes)) f.heroes = [...new Set(['jasur', ...o.heroes.filter((h) => ids.includes(h))])];
-    if (f.heroes.includes(o.hero)) f.hero = o.hero;
+    if (Array.isArray(o.heroes)) f.heroes = [...new Set([...FREE, ...o.heroes.filter((h) => ids.includes(h))])];
+    // Eski saqlanganlarda (v < 2) Bola bir marta tanlab qo'yiladi; keyin o'yinchi tanlagani qoladi
+    if (f.heroes.includes(o.hero) && (o.v ?? 1) >= SAVE_V) f.hero = o.hero;
     for (const k of POWER_TYPES) f.upgrades[k] = Math.floor(num(o.upgrades?.[k], 0, 0, MAX_UPGRADE));
     for (const k in ITEMS) f.items[k] = Math.floor(num(o.items?.[k], f.items[k], 0, ITEMS[k].max));
-    if (Array.isArray(o.records)) f.records = o.records.filter((r) => r && Number.isFinite(r.m)).map((r) => ({ m: Math.floor(num(r.m, 0)), c: Math.floor(num(r.c, 0)), t: num(r.t, 0, 0, 9e15), h: ids.includes(r.h) ? r.h : 'jasur' })).sort((a, b) => b.m - a.m).slice(0, 10);
+    if (Array.isArray(o.records)) f.records = o.records.filter((r) => r && Number.isFinite(r.m)).map((r) => ({ m: Math.floor(num(r.m, 0)), c: Math.floor(num(r.c, 0)), t: num(r.t, 0, 0, 9e15), h: ids.includes(r.h) ? r.h : 'bola' })).sort((a, b) => b.m - a.m).slice(0, 10);
     for (const k of ['runs', 'meters', 'coins']) f.stats[k] = Math.floor(num(o.stats?.[k], 0));
     const s = o.settings || {}; f.settings.sound = num(s.sound, 0.8, 0, 1); f.settings.music = num(s.music, 0.6, 0, 1); f.settings.swipe = num(s.swipe, 1, 0.5, 2);
     f.settings.vibrate = s.vibrate !== false; f.settings.fps = s.fps === true; if (['auto', 'low', 'medium', 'high'].includes(s.quality)) f.settings.quality = s.quality;

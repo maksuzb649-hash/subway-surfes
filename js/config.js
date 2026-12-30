@@ -1,6 +1,6 @@
 // O'yinning barcha sozlamalari shu yerda: o'lchamlar metrda, vaqt soniyada.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
 // --- Yo'l o'lchamlari ---
 export const LANE_W = 2.6;
@@ -20,7 +20,7 @@ export const PHYS = {
   jumpT0: 0.74, jumpT1: 0.60,      // havoda turish vaqti (sekin / tez paytda)
   slideT0: 0.74, slideT1: 0.60,
   laneT0: 0.20, laneT1: 0.15,
-  standH: 1.7, slideH: 0.8,
+  standH: 1.7,                     // tik turgandagi bo'y (Bola modeli o'yinda 1,70 m)
   halfW: 0.32, halfD: 0.28,        // o'yinchi "qutisi"ning yarmi
   step: 0.42,                      // shu balandlikkacha oyoq o'zi chiqib ketadi
   diveV: 24,                       // havoda pastga surilganda tushish tezligi
@@ -36,6 +36,42 @@ export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (t) => t * t * (3 - 2 * t);
 
+// --- Bola: o'yinchining 3D modeli (assets/models/bola.glb) ---
+export const BOLA = {
+  url: 'assets/models/bola.glb',
+  bytes: 3432524,            // server hajmini aytmasa, yuklanish chizig'i shunga qarab yuradi
+  scale: 1.09,               // asl bo'yi 1,56 m → o'yinda 1,70 m (PHYS.standH bilan bir xil)
+  fps: 30,
+  // Yugurish: QOLLANMA bo'yicha 1x tezlik ≈ 2,9 m/s. O'yin tezlashgan sari animatsiya ham tezlashadi,
+  // lekin sekinroq (darajasi 0,3) — aks holda 13–29 m/s da oyoqlar ko'rinmay qoladi.
+  runRef: 2.9, runPow: 0.3,
+  // Sakrash kadrlari: 0–4 — o'tirib olish (o'yinda sakrash darhol boshlanadi, shu sabab tashlab ketiladi),
+  // 5 — yerdan uzilish, 21 — yerga tegish, 26 — oxiri (Yugurishning 8-kadri bilan bir xil holat)
+  jump: { from: 5, land: 21, end: 26 },
+  runAfter: 8,               // Sakrash va Sirgalish Yugurishning 8-kadri holatida tugaydi
+};
+
+// --- Sirg'alish: animatsiya va to'qnashuv qutisi bitta jadvaldan oladi ---
+export const SLIDE = {
+  frames: 30,
+  // [sirg'alish vaqtining ulushi, Sirgalish kadri]: tez cho'kadi, eng past holatda (10–20-kadr) turadi, keyin turadi
+  warp: [[0, 0], [0.12, 10], [0.84, 20], [1, 30]],
+  // Har kadrdagi bo'y, m (o'yin masshtabida). bola.glb dan o'lchangan; model almashsa: tools/measure_bola.html
+  height: [1.658, 1.61, 1.546, 1.5, 1.439, 1.358, 1.246, 1.124, 1.044, 0.973, 0.93, 0.926, 0.926, 0.925, 0.925, 0.924,
+    0.924, 0.925, 0.925, 0.926, 0.926, 0.947, 1.126, 1.267, 1.343, 1.379, 1.434, 1.492, 1.545, 1.551, 1.658],
+};
+/** Sirg'alish ulushi (0..1) → Sirgalish animatsiyasining kadri (0..30) */
+export function slideFrame(p) {
+  const w = SLIDE.warp; p = clamp(p, 0, 1);
+  for (let i = 1; i < w.length; i++) if (p <= w[i][0]) return lerp(w[i - 1][1], w[i][1], (p - w[i - 1][0]) / (w[i][0] - w[i - 1][0]));
+  return w[w.length - 1][1];
+}
+/** Sirg'alish ulushi → to'qnashuv qutisining balandligi: animatsiyadagi bo'y bilan aynan bir xil */
+export function slideHeight(p) {
+  const f = slideFrame(p), h = SLIDE.height, i = Math.min(SLIDE.frames - 1, Math.floor(f));
+  return Math.min(PHYS.standH, lerp(h[i], h[i + 1], f - i));
+}
+
 /** Masofaga qarab yugurish tezligi: asta-sekin oshib, chegaraga yaqinlashadi. */
 export function speedAt(s) {
   return PHYS.speedStart + (PHYS.speedMax - PHYS.speedStart) * (1 - Math.exp(-Math.max(0, s) / PHYS.speedRamp));
@@ -50,7 +86,7 @@ export const KINDS = {
   low:    { hw: 1.05, depth: 0.5, y0: 0,    y1: 0.95, walk: true },   // ustidan sakraladi
   cart:   { hw: 0.95, depth: 2.4, y0: 0,    y1: 1.0,  walk: true },   // uzunroq, ustidan sakraladi
   high:   { hw: 1.12, depth: 0.5, y0: 1.15, y1: 3.0,  walk: false },  // tagidan sirpanib o'tiladi
-  mid:    { hw: 1.15, depth: 0.3, y0: 1.0,  y1: 1.3,  walk: true },   // sakrasa ham, sirpansa ham bo'ladi
+  mid:    { hw: 1.15, depth: 0.3, y0: 1.05, y1: 1.35, walk: true },   // sakrasa ham, sirpansa ham bo'ladi (osti ≥ 1,035 m: QOLLANMA)
   block:  { hw: 0.98, depth: 1.5, y0: 0,    y1: 2.6,  walk: true },   // faqat chetlab o'tiladi
   gantry: { hw: 4.3,  depth: 0.6, y0: 1.15, y1: 3.2,  walk: false },  // uch yo'lakni ham to'sadi
   train:  { hw: 1.08, depth: CAR_LEN, y0: 0, y1: ROOF_Y, walk: true },
@@ -104,6 +140,7 @@ export const BOOST_TIME = 7;
 
 // --- Qahramonlar ---
 export const HEROES = [
+  { id: 'bola',     name: 'Bola',     cost: 0,    note: "Do'ppi kiygan, sport kiyimli toshkentlik bola", model: true },
   { id: 'jasur',    name: 'Jasur',    cost: 0,    note: "Chorsu ko'chalarining eng chaqqon yuguruvchisi" },
   { id: 'nilufar',  name: 'Nilufar',  cost: 500,  note: "Atlas ko'ylak kiygan, shamoldan tez qiz" },
   { id: 'sardor',   name: 'Sardor',   cost: 1200, note: 'Mahalla jamoasining futbolchisi' },

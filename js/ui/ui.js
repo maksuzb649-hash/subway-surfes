@@ -54,17 +54,19 @@ export class UI {
   menu() { this.coins(); $('menuBest').querySelector('b').textContent = `${fmt(this.save.data.best)} m`; }
 
   // ---------- Qahramonlar ----------
-  heroes() { this.coins(); this.hero = HEROES.findIndex((h) => h.id === this.save.data.hero); $('heroDots').replaceChildren(...HEROES.map(() => el('i'))); this.heroCard(); }
-  heroMove(d) { this.hero = (this.hero + d + HEROES.length) % HEROES.length; this.heroCard(); this.on.preview(HEROES[this.hero].id); }
+  /** Bola modeli yuklanmasa, u ro'yxatda ko'rinmaydi */
+  get list() { return HEROES.filter((h) => !h.model || this.hasBola !== false); }
+  heroes() { this.coins(); const L = this.list; this.hero = Math.max(0, L.findIndex((h) => h.id === this.save.data.hero)); $('heroDots').replaceChildren(...L.map(() => el('i'))); this.heroCard(); }
+  heroMove(d) { const L = this.list; this.hero = (this.hero + d + L.length) % L.length; this.heroCard(); this.on.preview(L[this.hero].id); }
   heroCard() {
-    const h = HEROES[this.hero], d = this.save.data, own = d.heroes.includes(h.id), cur = d.hero === h.id, b = $('heroAct');
+    const L = this.list, h = L[this.hero], d = this.save.data, own = d.heroes.includes(h.id), cur = d.hero === h.id, b = $('heroAct');
     $('heroName').textContent = h.name; $('heroNote').textContent = h.note;
-    [...$('heroDots').children].forEach((e, i) => { e.className = `${d.heroes.includes(HEROES[i].id) ? 'own ' : ''}${i === this.hero ? 'cur' : ''}`; });
+    [...$('heroDots').children].forEach((e, i) => { e.className = `${d.heroes.includes(L[i].id) ? 'own ' : ''}${i === this.hero ? 'cur' : ''}`; });
     b.className = `btn wide ${cur ? 'on' : own ? '' : 'buy'}`; b.disabled = cur;
     if (cur) b.replaceChildren('TANLANGAN'); else if (own) b.replaceChildren('TANLASH'); else b.replaceChildren('SOTIB OLISH', icon('coin'), fmt(h.cost));
   }
   heroAct() {
-    const h = HEROES[this.hero], d = this.save.data;
+    const h = this.list[this.hero], d = this.save.data;
     if (d.heroes.includes(h.id)) { this.save.selectHero(h.id); this.audio.play('click'); this.on.heroPicked(h.id); }
     else if (this.save.buyHero(h.id)) { this.audio.play('buy'); this.on.heroPicked(h.id, true); }
     else { this.audio.play('deny'); this.toast(`Yana ${fmt(h.cost - d.coins)} tanga kerak`); }

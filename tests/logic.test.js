@@ -267,3 +267,54 @@ test('mashq (birinchi o\'yin) ham o\'tib bo\'ladigan', () => {
   while (!run.over && run.s < 600) { bot.tick(DT); run.step(DT); run.events.length = 0; }
   assert.ok(!run.over);
 });
+
+// ---------- Bola modeli bilan bog'liq qoidalar ----------
+import { SLIDE, slideFrame, slideHeight, BOLA, HEROES } from '../js/config.js';
+
+test('sirg\'alish: to\'qnashuv qutisi animatsiya kadri bilan birga o\'zgaradi', () => {
+  assert.equal(SLIDE.height.length, SLIDE.frames + 1);
+  assert.equal(slideFrame(0), 0); assert.equal(slideFrame(1), SLIDE.frames);
+  let prev = -1;
+  for (let p = 0; p <= 1.0001; p += 0.01) { const f = slideFrame(p); assert.ok(f >= prev - 1e-9, 'kadr faqat oldinga yuradi'); prev = f; }
+  // Qo'llanma: eng past holat 11–20-kadrlarda — shu oraliqda quti eng past
+  for (let f = 11; f <= 20; f++) assert.ok(SLIDE.height[f] < 0.95, `${f}-kadr: ${SLIDE.height[f]}`);
+  // Jadvaldagi kadrning bo'yi = quti balandligi
+  for (const p of [0.05, 0.3, 0.6, 0.9]) { const f = slideFrame(p), i = Math.floor(f); assert.ok(Math.abs(slideHeight(p) - (SLIDE.height[i] + (SLIDE.height[i + 1] - SLIDE.height[i]) * (f - i))) < 1e-9); }
+  const run = empty(); run.input('slide');
+  for (let i = 0; i < 12; i++) { run.step(DT); assert.ok(Math.abs(run.player.height - slideHeight(run.player.slideP)) < 1e-9); }
+  assert.ok(run.player.height < 1.0, 'cho\'kish 0,2 soniyada tugaydi');
+  play(run, 1); assert.equal(run.player.height, P.standH, 'sirg\'alish tugagach yana tik turadi');
+});
+
+test('past to\'siqlar ostidan o\'tish: Bolaning eng past holati to\'siq ostidan pastda (QOLLANMA: osti ≥ 0,95 m × masshtab)', () => {
+  const low = Math.min(...SLIDE.height);
+  for (const k of ['mid', 'high', 'gantry']) assert.ok(KINDS[k].y0 >= 0.95 * BOLA.scale - 1e-9 && KINDS[k].y0 > low + 0.05, `${k}: osti ${KINDS[k].y0} m`);
+  assert.ok(Math.abs(1.56 * BOLA.scale - P.standH) < 0.03, 'model bo\'yi to\'qnashuv qutisiga teng');
+});
+
+test('sakrab turganda sirg\'alish boshlanmaydi: avval yerga tushadi, keyin sirg\'aladi', () => {
+  const run = empty();
+  run.input('jump'); play(run, 0.2);
+  run.input('slide');
+  assert.equal(run.player.slide, 0, 'havoda sirg\'alish yo\'q');
+  let landedAt = -1;
+  for (let i = 0; i < 120 && run.player.slide === 0; i++) { run.step(DT); if (run.player.grounded && landedAt < 0) landedAt = i; }
+  assert.ok(run.player.grounded && run.player.slide > 0, 'yerga tushgach sirg\'aladi');
+});
+
+test('Bola — birinchi va bepul qahramon', () => {
+  assert.equal(HEROES[0].id, 'bola'); assert.equal(HEROES[0].cost, 0); assert.ok(HEROES[0].model);
+});
+
+test('sirg\'alayotganda yana pastga surish: quti yuqoriga sakramaydi, eng past holat uzayadi', () => {
+  const run = empty((t) => t.add('gantry', -1, 40));
+  run.input('slide');
+  let maxAfter = 0, low = 0;
+  for (let i = 0; i < 70; i++) {
+    run.step(DT);
+    if (i === 30) { const h0 = run.player.height; run.input('slide'); run.step(DT); assert.ok(run.player.height <= h0 + 0.01, 'qayta surilganda quti ko\'tarilmaydi'); }
+    if (i > 30) { maxAfter = Math.max(maxAfter, i < 40 ? run.player.height : 0); if (run.player.height < 1) low++; }
+  }
+  assert.ok(maxAfter < 1, 'past holatda qoladi');
+  assert.ok(low > 25, 'past holat uzaydi');
+});

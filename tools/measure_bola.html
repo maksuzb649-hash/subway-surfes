@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Bola o'lchovlari</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; padding: 16px; font: 15px/1.5 system-ui, sans-serif; background: #0b2a63; color: #f5fbff; }
+  pre { white-space: pre-wrap; background: #071c45; padding: 12px; border-radius: 8px; overflow-x: auto; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
+</head>
+<body>
+<h1>Bola modelining o'lchovlari</h1>
+<p>Modelni almashtirsangiz, shu sahifani <code>npm start</code> orqali oching (<code>/tools/measure_bola.html</code>). Natijadagi <code>height</code> qatorini <code>js/config.js</code> → <code>SLIDE.height</code> ga ko'chiring.</p>
+<pre id="out">O'lchanmoqda…</pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
+import { BOLA } from '../js/config.js';
+
+const out = document.getElementById('out');
+try {
+  const gltf = await new GLTFLoader().loadAsync('../' + BOLA.url);
+  const root = gltf.scene, meshes = [];
+  root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+  const mixer = new THREE.AnimationMixer(root), box = new THREE.Box3(), tmp = new THREE.Box3();
+  const measure = (clip) => {
+    mixer.stopAllAction();
+    const a = mixer.clipAction(clip); a.reset().play(); a.paused = true;
+    const rows = [];
+    for (let f = 0; f <= Math.round(clip.duration * BOLA.fps); f++) {
+      a.time = Math.min(f / BOLA.fps, clip.duration); mixer.update(0); root.updateMatrixWorld(true);
+      box.makeEmpty();
+      for (const m of meshes) { m.computeBoundingBox(); tmp.copy(m.boundingBox).applyMatrix4(m.matrixWorld); box.union(tmp); }
+      rows.push({ top: +(box.max.y * BOLA.scale).toFixed(3), feet: +(box.min.y * BOLA.scale).toFixed(3) });
+    }
+    return rows;
+  };
+  const lines = [];
+  for (const clip of gltf.animations) {
+    const rows = measure(clip);
+    lines.push(`${clip.name}: ${rows.length - 1} kadr, ${clip.duration.toFixed(3)} s`, `  height: [${rows.map((r) => r.top).join(', ')}]`, `  oyoq (min): ${Math.min(...rows.map((r) => r.feet))} m`, '');
+  }
+  out.textContent = `Masshtab ${BOLA.scale}, ${BOLA.fps} kadr/s\n\n` + lines.join('\n');
+} catch (e) {
+  out.textContent = "Model ochilmadi: " + e.message;
+}
+</script>
+</body>
+</html>
