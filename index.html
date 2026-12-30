@@ -184,6 +184,16 @@
   <symbol id="i-hand" viewBox="0 0 120 120"><path fill="#fff" stroke="#0b2a63" stroke-width="4" stroke-linejoin="round" d="M50 30c0-9 13-9 13 0v26l22 5c7 2 10 6 9 13l-3 20c-1 8-6 13-14 13H60c-6 0-10-2-13-7L31 76c-5-8 5-15 11-9l8 8z"/></symbol>
 </svg>
 
+<script>
+  // Fayllar yuklanmasa (internet uzilsa), cheksiz "Yuklanmoqda…" o'rniga tushunarli xabar chiqadi
+  addEventListener('error', function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== 'SCRIPT' || window.__booted) return;
+    document.getElementById('errorText').textContent = "O'yin fayllari yuklanmadi. Internet aloqasini tekshirib, qayta oching.";
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('show', s.id === 'error'); });
+  }, true);
+  document.getElementById('btnReload').addEventListener('click', function () { location.reload(); });
+</script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <script type="module" src="js/main.js"></script>
 </body>

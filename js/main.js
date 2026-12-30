@@ -25,6 +25,7 @@ const ui = new UI(save, audio, {
 const pause = () => new Promise((r) => setTimeout(r));
 
 async function boot() {
+  window.__booted = true;                 // modullar yuklandi: bundan keyingi xatolarni boot() o'zi ko'rsatadi
   const probe = document.createElement('canvas').getContext('webgl2');
   if (!probe) { ui.error("Brauzeringiz 3D grafikani (WebGL 2) ocholmadi. Chrome brauzerini yangilab, o'yinni qayta oching."); return; }
   probe.getExtension('WEBGL_lose_context')?.loseContext();

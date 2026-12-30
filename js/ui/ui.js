@@ -18,7 +18,6 @@ export class UI {
     click('btnAgain', () => on.restart()); click('btnMenu', () => on.menu()); click('btnRevive', () => on.revive(true), null); click('btnReviveNo', () => on.revive(false), 'back');
     click('heroPrev', () => this.heroMove(-1)); click('heroNext', () => this.heroMove(1)); click('heroAct', () => this.heroAct(), null);
     click('confirmNo', () => this.closeConfirm(), 'back'); click('confirmYes', () => { const f = this.confirmFn; this.closeConfirm(); f?.(); });
-    $('btnReload').addEventListener('click', () => location.reload());
     this.settingsRows();
   }
 
