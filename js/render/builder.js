@@ -21,7 +21,8 @@ export const archCurve = (a) => 0.8 * Math.sqrt(Math.max(0, 1 - a * a)) + 0.2 * 
 
 export class Builder {
   constructor(skinned = false) {
-    this.p = []; this.n = []; this.c = []; this.u = []; this.l = []; this.i = [];
+    this.p = []; this.n = []; this.c = []; this.u = []; this.l = []; this.f = []; this.i = [];
+    this.npcs = [];                  // shu bo'lakdagi odamlar (npc.js chizadi)
     this.skinned = skinned;
     if (skinned) { this.si = []; this.sw = []; }
     this.m = new Matrix4(); this.stack = [];
@@ -46,7 +47,10 @@ export class Builder {
     this.n.push(_n.x, _n.y, _n.z);
     this.c.push(c[0], c[1], c[2]);
     this.u.push(u, v);
-    this.l.push(o?.layer || 0, Math.round((o?.glow || 0) * 255), o?.paint ? 255 : 0, o?.flow ? 255 : 0);
+    this.l.push(o?.layer || 0, Math.round((o?.glow || 0) * 255), o?.paint && o.paint !== 2 ? 255 : 0, o?.flow || o?.paint === 2 ? 255 : 0);
+    // Shamol (0 — yo'q, 1 — daraxt, 2 — mato/bayroq, 3 — o't/qamish), yaltiroqlik, metall
+    const sw = typeof o?.sway === 'function' ? o.sway(x, y, z) : (o?.sway || 0);
+    this.f.push(Math.round(Math.max(0, Math.min(1, sw)) * 255), sw ? (o.swayType ?? 1) : 0, Math.round((o?.gloss || 0) * 255), Math.round((o?.metal || 0) * 255));
     if (this.skinned) {
       const [a, b, w] = this.bone;
       this.si.push(a, b, 0, 0); this.sw.push(w, 1 - w, 0, 0);
@@ -82,8 +86,9 @@ export class Builder {
     const skip = o.skip ?? 'b';
     const segs = o.seg ? Math.max(1, Math.round(d / o.seg)) : 1;
     const base = rgb(o.c ?? 0xffffff), topC = rgb(o.top ?? o.c ?? 0xffffff);
-    const side = { layer: o.layer, glow: o.glow, paint: o.paint };
-    const cap = { layer: o.topLayer ?? (o.layerAll ? o.layer : 0), glow: o.topGlow ?? (o.layerAll || !o.layer ? o.glow : 0), paint: o.paint };
+    const fx = { paint: o.paint, sway: o.sway, swayType: o.swayType, gloss: o.gloss, metal: o.metal, flow: o.flow };
+    const side = { layer: o.layer, glow: o.glow, ...fx };
+    const cap = { layer: o.topLayer ?? (o.layerAll ? o.layer : 0), glow: o.topGlow ?? (o.layerAll || !o.layer ? o.glow : 0), ...fx, gloss: o.topGloss ?? o.gloss };
     // Tagini qoraytirish: soya burchaklarda yig'ilgandek ko'rinadi
     const bands = [];
     if (o.ao) {
@@ -261,7 +266,7 @@ export class Builder {
     const N = o.n || 6, rise = Math.min(oh * 0.55, ow * 0.62), spring = oh - rise;
     const curve = [];
     for (let i = -N; i <= N; i++) { const a = Math.abs(i) / N, e = Math.sin(a * Math.PI / 2); curve.push([Math.sign(i) * e * ow / 2, spring + rise * archCurve(e)]); }
-    const F = { c: o.c, layer: o.layer, glow: o.glow }, t = o.tile || 1;
+    const F = { c: o.c, layer: o.layer, glow: o.glow, gloss: o.gloss }, t = o.tile || 1;
     const uv = (px, py) => [(px + w / 2) / t, py / (o.tileV || t)];
     const side = (zz, nz) => {
       const cc = rgb(o.c ?? 0xffffff), dk = cc.map((v) => v * (o.ao ? 1 - o.ao : 1));
@@ -281,7 +286,7 @@ export class Builder {
     const path = [[-ow / 2, 0], ...curve, [ow / 2, 0]];
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1], b = path[i];
-      this.quad([x + a[0], y + a[1], back], [x + b[0], y + b[1], back], [x + b[0], y + b[1], z + d / 2], [x + a[0], y + a[1], z + d / 2], { c: mixHex(inner ?? 0xffffff, 0x000000, 0.25) });
+      this.quad([x + a[0], y + a[1], back], [x + b[0], y + b[1], back], [x + b[0], y + b[1], z + d / 2], [x + a[0], y + a[1], z + d / 2], { c: mixHex(inner ?? 0xffffff, 0x000000, o.innerLayer ? 0.1 : 0.25), layer: o.innerLayer, tile: o.innerLayer ? (o.innerTile || 1.6) : undefined, gloss: o.gloss });
     }
     if (o.back !== undefined) {
       const c = rgb(o.back), B = { layer: o.backLayer, glow: o.backGlow }, bt = o.backTile || t;
@@ -321,6 +326,42 @@ export class Builder {
     return this;
   }
 
+  /**
+   * Bo'laklarga bo'lingan yupqa yuza (bayroq, mato, gilam). A→B pastki qirra, D→C ustki qirra.
+   * w(u, v) — shamol og'irligi (0 — mahkam, 1 — erkin uchi). uv: [u0, v0, u1, v1]
+   */
+  sheet(A, B, C, D, nu, nv, o = {}, w = null) {
+    const [u0, v0, u1, v1] = o.uv || [0, 0, 1, 1], ids = [];
+    const ab = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], ad = [D[0] - A[0], D[1] - A[1], D[2] - A[2]];
+    let nx = ab[1] * ad[2] - ab[2] * ad[1], ny = ab[2] * ad[0] - ab[0] * ad[2], nz = ab[0] * ad[1] - ab[1] * ad[0];
+    const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+    for (const side of o.two === false ? [1] : [1, -1]) {
+      const grid = [];
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+        const u = i / nu, v = j / nv, lo = [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u], hi = [D[0] + (C[0] - D[0]) * u, D[1] + (C[1] - D[1]) * u, D[2] + (C[2] - D[2]) * u];
+        const p = [lo[0] + (hi[0] - lo[0]) * v, lo[1] + (hi[1] - lo[1]) * v, lo[2] + (hi[2] - lo[2]) * v];
+        const c = rgb(v > 0.5 ? (o.top ?? o.c ?? 0xffffff) : (o.c ?? 0xffffff));
+        grid.push(this.vert(p[0], p[1], p[2], nx * side, ny * side, nz * side, c, u0 + (u1 - u0) * u, v0 + (v1 - v0) * v, { ...o, sway: w ? w(u, v) : 0, swayType: o.swayType ?? 2 }));
+      }
+      this._flip = this.flipCheck();
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+        const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 2, d = a + nu + 1;
+        if (side > 0) { this.tri(grid[a], grid[b], grid[c]); this.tri(grid[a], grid[c], grid[d]); } else { this.tri(grid[a], grid[c], grid[b]); this.tri(grid[a], grid[d], grid[c]); }
+      }
+      ids.push(grid);
+    }
+    return this;
+  }
+
+  /** Odam qo'yish: x, z — bo'lak ichidagi joy; o: { ry, mode, walk: [z0, z1], greet, outfit, y } */
+  npc(x, z, o = {}) {
+    const p = new Vector3(x, o.y ?? 0, z).applyMatrix4(this.m), e = this.m.elements, yaw = Math.atan2(e[8], e[10]);
+    let walk = null;
+    if (o.walk) { const q = new Vector3(x, o.y ?? 0, o.walk[1]).applyMatrix4(this.m); walk = [p.x, p.z, q.x, q.z]; }
+    this.npcs.push({ x: p.x, y: p.y, z: p.z, ry: yaw + (o.ry ?? 0), mode: o.mode ?? 0, walk, greet: !!o.greet, outfit: o.outfit ?? -1, seed: (((this.npcs.length * 0.618 + p.x * 0.131 - p.z * 0.073) % 1) + 1) % 1 });
+    return this;
+  }
+
   build() {
     const g = new THREE.BufferGeometry(), N = this.vc;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3));
@@ -336,13 +377,14 @@ export class Builder {
     g.setAttribute('color', new THREE.BufferAttribute(c, 4, true));
     g.setAttribute('aUv', new THREE.BufferAttribute(new Float32Array(this.u), 2));
     g.setAttribute('aLG', new THREE.BufferAttribute(new Uint8Array(this.l), 4));
+    g.setAttribute('aFx', new THREE.BufferAttribute(new Uint8Array(this.f), 4));
     if (this.skinned) {
       g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(this.si), 4));
       g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(this.sw), 4));
     }
     g.setIndex(new THREE.BufferAttribute(N > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1));
     g.computeBoundingSphere();
-    this.p = this.n = this.c = this.u = this.l = this.i = null;
+    this.p = this.n = this.c = this.u = this.l = this.f = this.i = null;
     return g;
   }
 }

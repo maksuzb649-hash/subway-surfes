@@ -14,8 +14,6 @@ function vault(w, y0, spring, apex, n = 12) {
 }
 
 function bed(b, c = 0x6d7178) {
-  P.ground(b, -4.9, 4.9, -0.07, L.GRAVEL, c, 3);
-  P.rails(b, { sc: 0x5c6067, st: 0x858a92 });
 }
 
 const THEMES = [

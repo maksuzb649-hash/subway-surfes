@@ -1,6 +1,6 @@
 import { HEROES, ITEMS, MAX_UPGRADE, POWER_TYPES, UPGRADE_COST, powerTime, VERSION } from '../config.js';
 import { logoSVG } from './logo.js';
-import { POWER_TEXT, ITEM_TEXT, HINTS, QUALITY_TEXT, fmt, fmtDate } from './text.js';
+import { POWER_TEXT, ITEM_TEXT, HINTS, QUALITY_TEXT, REGION_TEXT, fmt, fmtDate } from './text.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -37,6 +37,21 @@ export class UI {
   confirm(title, text, yes, fn) { $('confirmTitle').textContent = title; $('confirmText').textContent = text; $('confirmYes').textContent = yes; this.confirmFn = fn; $('confirm').classList.add('show'); $('confirmNo').focus({ preventScroll: true }); }
   closeConfirm() { $('confirm').classList.remove('show'); this.confirmFn = null; }
   get confirming() { return $('confirm').classList.contains('show'); }
+
+  /** Viloyat sarlavhasi: kind — 'welcome' (XUSH KELIBSIZ) yoki 'next' (KEYINGI MANZIL) */
+  region(key, kind, delay = 0) {
+    const t = REGION_TEXT[key]; if (!t) return;
+    const play = (el) => { el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); };
+    if (kind === 'next') {
+      const n = $('regionNext'); n.style.setProperty('--accent', t.color); n.querySelector('use').setAttribute('href', `#e-${key}`);
+      n.querySelector('span').textContent = `KEYINGI MANZIL: ${t.up}!`; play(n); return;
+    }
+    const el = $('region'); el.style.setProperty('--accent', t.color); el.style.setProperty('--delay', `${delay}s`);
+    el.querySelector('.medal use').setAttribute('href', `#e-${key}`); el.querySelector('b').textContent = `${t.up}!`; el.querySelector('em').textContent = t.tag;
+    el.setAttribute('aria-label', `Xush kelibsiz, ${t.name}!`); play(el); $('regionNext').classList.remove('go');
+    const c = $('regionChip'); c.style.setProperty('--accent', t.color); c.querySelector('use').setAttribute('href', `#e-${key}`); c.querySelector('span').textContent = t.name;
+    if (!delay) { const w = $('sweep'); w.style.setProperty('--accent', t.color); play(w); }
+  }
 
   toast(text, gold) { const t = $('toast'); t.textContent = text; t.className = `toast${gold ? ' gold' : ''}`; void t.offsetWidth; t.classList.add('go'); }
   count(text) { const c = $('count'); c.textContent = text; c.className = 'count'; void c.offsetWidth; if (text) c.classList.add('go'); }

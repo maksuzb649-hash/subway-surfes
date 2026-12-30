@@ -1,20 +1,24 @@
 import {
-  PHYS as P, BOOST_TIME, speedAt, diffAt, powerTime,
+  PHYS as P, BOOST_TIME, GEN_AHEAD, speedAt, diffAt, powerTime,
 } from '../config.js';
 import { makeRng } from './rng.js';
 import { Track } from './track.js';
 import { Player, shiftOf } from './player.js';
 import { zoneAt } from './zones.js';
+import { RegionClock } from './regions.js';
 
 /**
  * Bitta yugurish: o'yinchi, yo'l, tangalar, kuchaytirgichlar.
  * Tashqariga faqat holat va `events` ro'yxatini beradi — grafika va ovoz shundan foydalanadi.
  */
 export class Run {
-  constructor({ seed = (Math.random() * 2 ** 32) >>> 0, upgrades = {}, tutorial = false, boost = false, best = 0 } = {}) {
+  constructor({ seed = (Math.random() * 2 ** 32) >>> 0, upgrades = {}, tutorial = false, boost = false, best = 0, region = 0 } = {}) {
     this.seed = seed;
     this.upgrades = upgrades;
-    this.track = new Track(makeRng(seed), { tutorial, jetLevel: upgrades.jetpack || 0 });
+    // Viloyatlar: har 60 soniyada almashadi (faqat ko'rinish — yo'l va to'siqlar bunga bog'liq emas)
+    this.regions = new RegionClock(region); this.regions.plan(GEN_AHEAD + 60);
+    this.region = 0; this.nextShown = 0;
+    this.track = new Track(makeRng(seed), { tutorial, jetLevel: upgrades.jetpack || 0, regions: this.regions });
     this.player = new Player();
     this.s = 0;
     this.time = 0;
@@ -82,6 +86,7 @@ export class Run {
 
     this.timers(dt);
     this.collect(from, dt);
+    this.regions.sync(this.time, this.s); this.regions.plan(this.s + GEN_AHEAD + 60);
     this.track.ensure(this.s);
     this.track.prune(this.s);
     this.progress();
@@ -233,6 +238,9 @@ export class Run {
   progress() {
     const z = zoneAt(this.s);
     if (z !== this.zone) { this.zone = z; this.emit('zone', { biome: z.biome, mood: z.mood }); }
+    const R = this.regions, k = R.at(this.s), nb = R.start(k + 1);
+    if (k !== this.region) { this.region = k; this.emit('region', { k, key: R.key(k) }); }
+    if (nb !== undefined && this.nextShown <= k && nb - this.s < Math.max(60, this.speed * 5.5)) { this.nextShown = k + 1; this.emit('regionNext', { k: k + 1, key: R.key(k + 1), at: nb }); }
     if (!this.recordShown && this.s > this.best) { this.recordShown = true; this.emit('record'); }
     else if (this.s >= this.nextMile) { this.emit('milestone', { m: this.nextMile }); }
     if (this.s >= this.nextMile) this.nextMile += this.nextMile >= 2000 ? 1000 : 500;

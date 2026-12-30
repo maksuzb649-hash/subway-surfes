@@ -1,7 +1,13 @@
 // Oflayn ishlash: internet bo'lsa yangisini oladi, bo'lmasa saqlab qo'yilganini ochadi.
-const CACHE = 'toshkent-runner-1.1.0';
+const CACHE = 'toshkent-runner-1.2.0';
+// Viloyatlar o'yin davomida navbat bilan yuklanadi. Oflayn ham o'ynash uchun ular oldindan saqlab qo'yiladi (~110 KB).
+const REGIONS = ['samarqand', 'buxoro', 'xorazm', 'fargona', 'andijon', 'namangan', 'toshkent', 'jizzax', 'navoiy', 'qashqadaryo', 'surxondaryo', 'sirdaryo']
+  .map((k) => `./js/render/regions/${k}.js`);
 
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(REGIONS.map((u) => c.add(u).catch(() => {})))));
+});
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
   await self.clients.claim();

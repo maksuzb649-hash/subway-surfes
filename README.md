@@ -1,6 +1,6 @@
 # TOSHKENT RUNNER 🇺🇿
 
-Toshkent ko'chalari, metrosi va ko'priklari bo'ylab yuguriladigan 3D cheksiz yugurish o'yini. Brauzerda ishlaydi, Android telefonlar uchun moslangan.
+O'zbekistonning 12 viloyati bo'ylab yuguriladigan 3D cheksiz yugurish o'yini: Samarqanddan boshlab har daqiqada keyingi viloyatga o'tiladi. Brauzerda ishlaydi, Android telefonlar uchun moslangan.
 
 O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://maksuzb649-hash.github.io/subway-surfes/**
 
@@ -16,13 +16,45 @@ O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://mak
 ## O'yinda nimalar bor
 
 - **3 yo'lak, cheksiz yo'l.** Yo'l har safar yangidan yasaladi, lekin doim o'tib bo'ladigan yo'l qoladi. Tezlik asta-sekin oshib boradi.
-- **5 xil muhit:** Eski shahar (peshtoqlar, gumbazlar, bozor), metro (koshinli bekatlar va tunnellar), yangi shahar, Anhor ko'prigi va bog'. Kun vaqti ham almashadi: tong, kunduz, shom, tun.
+- **12 viloyat**, har biri o'z me'morchiligi, daraxtlari, ranglari, osmoni, odamlari va qushlari bilan (pastda batafsil). Viloyat har 60 soniyada almashadi.
+- **Yo'l qismlari:** eski shahar, tunnel, yangi shahar, ko'prik va bog'. Ular har bir viloyatda o'sha viloyat uslubida ko'rinadi (masalan, Farg'onada tunnel o'rniga tokzor ayvon, Sirdaryoda temir ko'prik).
 - **To'siqlar:** kelayotgan va turgan poyezdlar, tomga chiqadigan rampalar, to'siqlar, tandir va yashiklar, osma lavhalar, uch yo'lakli darvoza.
 - **Kuchaytirgichlar:** magnit, jetpak, qalqon, 2X tanga. Do'konda ularning davomiyligini oshirish mumkin.
 - **7 ta qahramon:** asosiy qahramon **Bola** (asl 3D model, `assets/models/bola.glb`), shuningdek Jasur, Nilufar, Sardor, Polvon, Zuhra va Temirjon.
 - **Do'kon, rekordlar, sozlamalar:** ovoz, musiqa, tebranish, tasvir sifati, surish sezgirligi. Yutuqlar telefon xotirasida saqlanadi.
 - Birinchi o'yinda qisqa mashq bor.
 - Muhit, to'siqlar, musiqa va ovozlar kodning o'zida yasaladi. Tashqi fayldan faqat Bola modeli yuklanadi.
+
+## 12 viloyat
+
+| Viloyat | Nimalar bor |
+|---|---|
+| Samarqand | Registon, Shohi Zinda maqbaralari, Siyob bozori va Bibixonim, Go'ri Amir, mahalla, hunarmandlar ko'chasi, atirgul bog'i |
+| Buxoro | Poi Kalon, savdo toqlari, Chor Minor, Labi Hovuz, Ark, Somoniylar bog'i, laylaklar |
+| Xorazm | Ichan qal'a devori va Kalta Minor, Islom Xo'ja, Tosh Hovli, Ota Darvoza, Dishan qal'a, qovun polizi |
+| Farg'ona | Atlas ustaxonalari, Rishton kulolchiligi, tokzor ayvonli mahalla, qorli tog'lar |
+| Andijon | Jahon bozori, darvozalar, Jome madrasasi, Asaka ko'chasi, Bobur bog'i |
+| Namangan | Gulli ko'chalar, Mulla Qirg'iz madrasasi, Chust do'ppilari va pichoqlari |
+| Toshkent | Asl o'yin muhitlari: eski shahar, metro, yangi shahar, Anhor, bog'; shom osmoni va chiroqlar |
+| Jizzax | Adirlar, tosh qishloq, archazor, o'tovlar va otlar |
+| Navoiy | Qumtepalar, Raboti Malik va Sardoba, tuyalar, karvon shaharcha |
+| Qashqadaryo | Oqsaroy peshtoqlari, Ko'k gumbaz, so'zana bozori, bog'lar |
+| Surxondaryo | Qizil tog'lar, zinapoya qishloq, bayram bezaklari, Termiz stupasi, Darband darasi |
+| Sirdaryo | Paxta va bug'doy dalalari, kanal, teraklar, tutzor, qishloq |
+
+**Viloyat qanday almashadi:**
+
+- O'yin vaqti har 60 soniyaga yetganda keyingi viloyat boshlanadi: Samarqand → Buxoro → … → Sirdaryo → yana Samarqand. Pauza vaqti hisoblanmaydi.
+- Chegara hech qachon tunnel ichiga tushmaydi: bunday paytda almashinuv tunneldan chiqqandan keyin bo'ladi.
+- Taxminan 5 soniya oldin ekranda "KEYINGI MANZIL" yozuvi chiqadi. Chegarada yo'l ustida "XUSH KELIBSIZ!" darvozasi turadi, viloyat gerbi va nomi ko'rsatiladi. Osmon, yorug'lik, tuman va uzoqdagi tog'lar ~80 metr davomida asta o'zgaradi. O'yin bu paytda to'xtamaydi.
+- Keyingi viloyat oldindan, har kadrda bir necha millisekunddan tayyorlanadi. Xotirada bir vaqtda ko'pi bilan 4 viloyat turadi, qolganlari o'chiriladi.
+- O'yin qoidalari o'zgarmagan: to'siqlar, tangalar va kuchaytirgichlar avvalgidek joylashadi, faqat to'siqlarning tashqi ko'rinishi viloyatga mos tanlanadi.
+
+**Odamlar va jonli muhit:** yo'lkalarda va bozorlarda milliy kiyimdagi erkak va ayollar yuradi, turib suhbatlashadi, ba'zilari Bolaga qo'l silkitadi yoki olqishlaydi. Ular hech qachon yo'laklarga chiqmaydi. Daraxt barglari, bayroqlar, atlas va gilamlar shamolda tebranadi; osmonda qushlar uchadi (Buxoroda laylaklar, Jizzaxda burgutlar); havoda viloyatga qarab gulbarglar, chang yoki paxta tolalari uchadi.
+
+**Tasvir sifati** (sozlamalarda): *past* sifatda materiallar soddaroq, odamlar kamroq va mayda bezaklar yaqinroqdan ko'rinadi. *O'rta* va *yuqori* sifatda yorug'lik va aks ettirish haqiqiyroq (PBR), soyalar va teksturalar aniqroq.
+
+Ishlab chiquvchi uchun: `http://localhost:8080/?debug&region=3` o'yinni to'g'ridan-to'g'ri 3-viloyatdan (Farg'ona) boshlaydi. Raqamlar 0 (Samarqand) dan 11 (Sirdaryo) gacha.
 
 ## Bola — asosiy qahramon
 
@@ -75,6 +107,8 @@ npm test
 
 Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan urilish, kuchaytirgichlar) va Bola animatsiyasi bilan to'qnashuv qutisining mosligini tekshiradi. Bundan tashqari, sinov boti yo'l generatori yasagan bir necha ming metr yo'lni o'tadi: shu bilan yo'lda har doim chiqish borligi tekshiriladi.
 
+Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~60 soniyada bo'lishini va tunnel ichiga tushmasligini, viloyatlar qo'shilgani bilan yo'l bir xil qolishini tekshiradi. Bundan tashqari, 12 viloyatning har bir bo'lagini quradi va hech bir bino, daraxt yoki odam yugurish yo'laklariga, sakrash va jetpak balandligiga kirmasligini tekshiradi.
+
 ## Tuzilma
 
 ```
@@ -84,6 +118,13 @@ js/config.js          o'lchamlar, tezlik, narxlar, qahramonlar ro'yxati
 js/logic/             o'yin mantig'i: yugurish, fizika, to'qnashuv, yo'l generatori
 js/render/            3D: muhitlar, poyezdlar, qahramonlar, effektlar, kamera, osmon
 js/render/bola.js     Bola modelini yuklash va animatsiyalari (AnimationMixer)
+js/logic/regions.js   viloyatlar navbati: 60 soniyani yo'ldagi masofaga aylantiradi
+js/render/regions/    12 viloyat: binolar, osmon, odamlar, qushlar, darvoza
+js/render/kit/        qurilish to'plami: gumbaz, minora, peshtoq, uylar, daraxtlar, bozor rastalari
+js/render/atmosphere.js  osmon, tuman, yorug'lik va uzoqdagi manzara
+js/render/npc.js      mahalliy odamlar: kiyimlar, yurish va qo'l silkitish harakatlari
+js/render/ambient.js  qushlar va havoda uchadigan gulbarg, chang, paxta
+js/render/trackbed.js temir yo'l: relslar, shpallar, shag'al
 js/core/              o'yin holatlari, boshqaruv, ovoz va musiqa, saqlash
 js/ui/                menyular, do'kon, sozlamalar, rekordlar
 tests/                avtomatik testlar va sinov boti

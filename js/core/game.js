@@ -1,8 +1,7 @@
 import { PHYS, BOOST_TIME, clamp, lerp } from '../config.js';
 import { Run } from '../logic/run.js';
-import { zoneAt } from '../logic/zones.js';
 import { U } from '../render/materials.js';
-import { POWER_TEXT, ZONE_TEXT, fmt } from '../ui/text.js';
+import { POWER_TEXT, fmt } from '../ui/text.js';
 
 const TOUCH = () => matchMedia('(pointer: coarse)').matches;
 const MAX_REVIVES = 3;
@@ -21,12 +20,12 @@ export class Game {
 
   // ---------- Holatlar ----------
 
-  freshRun() { const d = this.save.data; this.run = new Run({ upgrades: { ...d.upgrades }, tutorial: !d.tutorial, best: d.best }); this.revives = 0; this.heroY = 0; this.hintI = 0; this.dead = 0; }
+  freshRun() { const d = this.save.data; this.run = new Run({ upgrades: { ...d.upgrades }, tutorial: !d.tutorial, best: d.best, region: this.startRegion || 0 }); this.snap = true; this.revives = 0; this.heroY = 0; this.hintI = 0; this.dead = 0; }
 
   menu(snap) {
     this.applyPending(); this.freshRun(); this.state = 'menu'; this.input.enabled = false; this.yaw = Math.PI; this.act = null; this.greetT = 1.6;
     this.hero.setHero(this.save.data.hero);
-    this.stage.setMood('day', true); this.ui.show('menu'); this.audio.setMode('menu'); this.wake(false);
+    this.ui.show('menu'); this.audio.setMode('menu'); this.wake(false);
     this.layout(); if (snap) this.camera(0, true); else this.rig.gy = 0;
   }
 
@@ -36,13 +35,14 @@ export class Game {
     if (this.state !== 'menu') { this.yaw = 0; }
     this.begin();
   }
-  restart() { this.applyPending(); this.freshRun(); this.yaw = 0; this.stage.setMood('day', true); this.begin(); this.camera(0, true); }
+  restart() { this.applyPending(); this.freshRun(); this.yaw = 0; this.begin(); this.camera(0, true); }
 
   begin() {
     const s = this.save;
     this.audio.unlock(); this.goFull(); this.wake(true);
     this.hero.setHero(s.data.hero); this.state = 'play'; this.input.enabled = true; this.input.last = null; this.ease = 0.35;
     this.ui.hudReset(); this.ui.show('hud'); this.ui.hud(this.run); this.audio.setMode('play'); this.audio.play('go');
+    this.ui.region(this.run.regions.key(this.run.region), 'welcome', 0.6);
     if (s.data.tutorial && s.useItem('boost')) { this.run.startJet(BOOST_TIME); this.ui.toast('TEZ START!', true); this.audio.play('power'); }
     this.mark();
   }
@@ -94,7 +94,9 @@ export class Game {
   }
   applyQuality(level) {
     const want = this.save.data.settings.quality, lv = level || (want === 'auto' ? this.level : want); this.pending = null;
-    this.stage.setQuality(lv); this.scenery.setShadows(this.stage.quality.envShadow); this.effects.amount = this.stage.quality.particles;
+    this.stage.setQuality(lv); const q = this.stage.quality;
+    this.scenery.setMaterial(q.pbr ? this.worldStd : this.world); this.scenery.setShadows(q.envShadow); this.scenery.detail = q.detail;
+    this.effects.amount = q.particles; this.people.amount = q.npc; this.ambient.amount = q.particles;
     this.track.setShiny(this.stage.quality.shiny ? this.shiny : this.world); this.perf = { n: 0, sum: 0, good: 0, prev: 0, lock: false, fails: 0 };
   }
   applyPending() { if (this.pending) { this.level = this.pending; this.applyQuality(); } }
@@ -164,6 +166,7 @@ export class Game {
   // ---------- Har kadr ----------
 
   frame(ms) {
+    this.frameMs = ms;
     const dt = clamp(ms / 1000, 0, 0.05); this.t += dt;
     if (this.state === 'pause' || (this.state === 'settings' && this.from === 'pause')) { this.idle = (this.idle || 0) + 1; if (this.idle % 6 === 0) this.stage.render(); return; }
     const run = this.run; let move = 0;
@@ -199,20 +202,14 @@ export class Game {
         case 'smash': A.play('smash'); E.smash(e.x, e.y * 0.6 + 0.4, -(e.s - run.s)); break;
         case 'shockwave': A.play('shock'); E.shock(p.x, p.y, 0); this.rig.kick(0.4); break;
         case 'horn': A.play('horn'); break;
-        case 'zone': this.ui.toast(ZONE_TEXT[e.biome]); break;
+        case 'region': this.ui.region(e.key, 'welcome'); this.rig.kick(0.05); break;
+        case 'regionNext': this.ui.region(e.key, 'next'); break;
         case 'milestone': this.ui.toast(`${fmt(e.m)} m!`); A.play('mile'); break;
         case 'record': this.ui.toast('YANGI REKORD!', true); A.play('record'); E.confetti(p.x, p.y + 0.6, -3, 60); break;
         case 'revive': E.shock(p.x, 0, 0); break;
       }
     }
     run.events.length = 0;
-  }
-
-  /** Shu nuqtadagi kayfiyat: metroga kirgach va chiqishga yaqin qolganda almashadi */
-  mood(s) {
-    const z = zoneAt(s);
-    if (z.biome === 'metro') { if (s < z.start + 14 && z.start > 0) return [zoneAt(z.start - 1).mood, 1.2]; if (s > z.end - 34) return [zoneAt(z.end).mood, 1.7]; return [z.mood, 2.1]; }
-    return [z.mood, s < z.start + 40 && z.index && zoneAt(z.start - 1).biome === 'metro' ? 2.2 : 0.55];
   }
 
   draw(dt, move) {
@@ -249,11 +246,14 @@ export class Game {
     // Yer sharidek egilish va yengil burilishlar
     const fly = p.flying ? 1 : 0; U.bend.value.x += ((play ? Math.sin(run.s * 0.0042) * 0.00045 : 0) - U.bend.value.x) * (1 - Math.exp(-1.4 * dt)); U.bend.value.y += (-0.0007 - fly * 0.00025 - U.bend.value.y) * (1 - Math.exp(-1.4 * dt));
 
-    const [m, rate] = play ? this.mood(run.s) : ['day', 4]; st.setMood(m);
-    this.scenery.update(run.s); this.track.update(dt, run);
+    // Viloyat: bo'laklar, odamlar, osmon va yorug'lik (chegarada silliq almashadi)
+    const bl = this.scenery.update(run, dt, this.frameMs || 16), M = bl.w > 0.5 && bl.B ? bl.B : bl.A;
+    if (bl.A) { st.setAtmo(bl.A.pre, bl.B?.pre, bl.w, bl.T, bl.tw, this.snap); st.setSkyline(bl.A.sky, bl.B?.sky, bl.w); st.setEnv(M.env); this.snap = false; }
+    this.ambient.update(dt, run.s, move, 1 - bl.tw); this.ambient.mesh.visible &&= bl.tw < 0.5; for (const f of this.ambient.active) f.mesh.visible &&= bl.tw < 0.5;
+    this.track.update(dt, run);
     const fast = p.flying ? 1 : clamp((run.speed - 20) / 10, 0, 0.75);
     this.effects.update(dt, { move, hero: { x: p.x, y: this.heroY, ground }, low: p.slide > 0, shield: run.power.shield > 0 && !run.over, warn: run.power.shield < 2.5, magnet: run.power.magnet > 0 && this.state === 'play', double: run.power.double > 0 && this.state === 'play', fast: this.state === 'play' ? fast : 0, blob: st.quality.shadow ? 0.26 : 0.5 });
-    this.camera(dt, false, ground, fast); st.update(dt, run.s, rate); st.render();
+    this.camera(dt, false, ground, fast); st.update(dt, run.s, 5); st.render();
   }
 
   camera(dt, snap, ground = 0, fast = 0) {

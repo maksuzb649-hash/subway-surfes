@@ -6,8 +6,6 @@ const { side, PAL } = P;
 const BLOSSOM = [[0xe79ab4, 0xffe0ea], [0xf1d4dd, 0xffffff]];
 
 function base(b) {
-  P.ground(b, -4.5, 4.5, -0.07, L.GRAVEL, 0xc9bfa9, 3);
-  P.rails(b, { sc: 0x7a5a3c, st: 0xa98a61 });
   for (const s of [-1, 1]) {
     P.strip(b, s * 4.66, -0.1, 0.34, 0.36, { c: 0xd8d2c2, top: 0xf7f3e8, skip: 'bfk' });
     P.ground(b, s < 0 ? -6.2 : 4.83, s < 0 ? -4.83 : 6.2, 0.22, L.GRASS, 0x8cc152, 3);

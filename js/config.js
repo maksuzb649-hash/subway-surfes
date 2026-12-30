@@ -1,6 +1,6 @@
 // O'yinning barcha sozlamalari shu yerda: o'lchamlar metrda, vaqt soniyada.
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 
 // --- Yo'l o'lchamlari ---
 export const LANE_W = 2.6;
@@ -100,6 +100,22 @@ export const SKINS = {
   mid:   { any: ['gate'] },
   block: { old: ['crates', 'tandoor'], metro: ['kiosk', 'crates'], city: ['kiosk', 'concrete'], bridge: ['concrete', 'crates'], park: ['kiosk', 'tandoor'] },
   cart:  { old: ['arava'], metro: ['pallet'], city: ['pallet'], bridge: ['pallet'], park: ['arava'] },
+};
+
+// Viloyatlarda to'siqlarning ko'rinishi (o'lchami o'zgarmaydi). Toshkentda — yuqoridagi muhitlar bo'yicha.
+// Tunnel ichida doim metro ko'rinishlari ishlatiladi.
+export const REGION_SKINS = {
+  samarqand:   { low: ['pots', 'barrier', 'flowers'], high: ['carpet', 'board'], block: ['crates', 'kiosk'], cart: ['arava'] },
+  buxoro:      { low: ['pots', 'melons', 'barrier'], high: ['carpet', 'hanging'], block: ['tandoor', 'crates'], cart: ['arava'] },
+  xorazm:      { low: ['melons', 'pots', 'barrier'], high: ['carpet', 'vine'], block: ['tandoor', 'crates'], cart: ['arava'] },
+  fargona:     { low: ['flowers', 'pots', 'barrier'], high: ['vine', 'carpet'], block: ['kiosk', 'crates'], cart: ['arava'] },
+  andijon:     { low: ['melons', 'barrier', 'bench'], high: ['board', 'carpet'], block: ['kiosk', 'tandoor'], cart: ['arava', 'pallet'] },
+  namangan:    { low: ['flowers', 'bench', 'barrier'], high: ['vine', 'board'], block: ['kiosk', 'crates'], cart: ['arava'] },
+  jizzax:      { low: ['barrier', 'bench', 'pots'], high: ['board', 'vine'], block: ['crates', 'concrete'], cart: ['arava', 'pallet'] },
+  navoiy:      { low: ['pots', 'barrier', 'melons'], high: ['carpet', 'board'], block: ['crates', 'tandoor'], cart: ['arava'] },
+  qashqadaryo: { low: ['pots', 'flowers', 'barrier'], high: ['carpet', 'board'], block: ['tandoor', 'crates'], cart: ['arava'] },
+  surxondaryo: { low: ['pots', 'melons', 'barrier'], high: ['carpet', 'vine'], block: ['crates', 'tandoor'], cart: ['arava'] },
+  sirdaryo:    { low: ['melons', 'barrier', 'cones'], high: ['pipes', 'board'], block: ['crates', 'concrete'], cart: ['pallet', 'arava'] },
 };
 
 // --- Muhitlar navbati: har safar shu tartibda almashadi, oxirida boshidan (2-dan) aylanadi ---

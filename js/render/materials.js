@@ -10,6 +10,27 @@ export const U = {
   rim: { value: new THREE.Color(0xffffff) },
 };
 
+// Shamol: daraxt barglari tebranadi, bayroq va matolar hilpiraydi, qamishlar egiladi.
+// Bosqich bo'lakning o'z koordinatasidan olinadi — yo'l yugurganda tebranish "sakramaydi".
+const SWAY = /* glsl */`
+  float swW = aFx.x / 255.0;
+  if ( swW > 0.0 ) {
+    vec3 p0 = position;
+    if ( aFx.y < 1.5 ) {
+      float ph = uTime * 1.55 + p0.x * 0.31 + p0.z * 0.23;
+      transformed.x += swW * ( sin( ph ) * 0.075 + sin( uTime * 6.1 + p0.y * 2.3 + p0.x * 3.1 ) * 0.02 );
+      transformed.z += swW * cos( ph * 0.83 + 1.3 ) * 0.05;
+      transformed.y += swW * sin( uTime * 4.7 + p0.x * 2.7 + p0.z * 1.9 ) * 0.014;
+    } else if ( aFx.y < 2.5 ) {
+      float ph = uTime * 5.4 - swW * 6.8 + p0.x * 0.37 + p0.z * 0.29 + p0.y * 0.5;
+      transformed += objectNormal * swW * ( sin( ph ) * 0.2 + sin( ph * 2.2 + 1.0 ) * 0.05 );
+    } else {
+      transformed.x += swW * sin( uTime * 2.3 + p0.x * 1.7 + p0.z * 1.3 ) * 0.13;
+      transformed.z += swW * cos( uTime * 1.8 + p0.x * 1.1 + p0.z * 0.7 ) * 0.07;
+    }
+  }
+`;
+
 // Dunyoni ufqqa qarab egamiz: yo'l yer sharidek "dumalaydi", uzoqdagi narsalar silliq chiqib keladi
 const PROJECT = /* glsl */`
   vec4 mvPosition = vec4( transformed, 1.0 );
@@ -33,7 +54,7 @@ function worldShader(sh) {
   bendShader(sh);
   sh.uniforms.uAtlas = U.atlas; sh.uniforms.uNight = U.night; sh.uniforms.uLamp = U.lamp; sh.uniforms.uTime = U.time;
   sh.vertexShader = `
-    attribute vec2 aUv; attribute vec4 aLG; varying vec3 vTx; varying float vGlow; uniform float uTime;
+    attribute vec2 aUv; attribute vec4 aLG; attribute vec4 aFx; varying vec3 vTx; varying float vGlow; varying vec2 vFx; uniform float uTime;
   ` + sh.vertexShader
     .replace('#include <color_vertex>', `
       vColor = vec4( color.rgb, 1.0 );
@@ -42,11 +63,14 @@ function worldShader(sh) {
       #endif`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       vTx = vec3( aUv + ( aLG.w / 255.0 ) * vec2( uTime * 0.05, uTime * 0.11 ), aLG.x );
-      vGlow = aLG.y / 255.0;`);
+      vGlow = aLG.y / 255.0; vFx = aFx.zw / 255.0;
+      ${SWAY}`);
   sh.fragmentShader = `
     precision highp sampler2DArray;
-    uniform sampler2DArray uAtlas; uniform float uNight, uLamp; varying vec3 vTx; varying float vGlow;
+    uniform sampler2DArray uAtlas; uniform float uNight, uLamp; varying vec3 vTx; varying float vGlow; varying vec2 vFx;
   ` + sh.fragmentShader
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n      roughnessFactor = mix( roughnessFactor, 0.16, vFx.x );')
+    .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n      metalnessFactor = mix( metalnessFactor, 0.92, vFx.y );')
     .replace('#include <color_fragment>', `
       vec4 tx = texture( uAtlas, vec3( vTx.xy, floor( vTx.z + 0.5 ) ) );
       diffuseColor.rgb *= vColor.rgb * tx.rgb;`)
@@ -64,6 +88,13 @@ const key = (k) => () => k;
 export function worldMaterial() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = worldShader; m.customProgramCacheKey = key('world');
+  return m;
+}
+
+/** Yuqori sifat: fizik yorug'lik — koshinlar, gumbazlar, suv va relslar osmonni aks ettiradi */
+export function worldStdMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, envMapIntensity: 1 });
+  m.onBeforeCompile = worldShader; m.customProgramCacheKey = key('worldStd');
   return m;
 }
 

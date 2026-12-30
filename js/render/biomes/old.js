@@ -5,8 +5,6 @@ import * as P from '../props.js';
 const { side, PAL } = P;
 
 function base(b) {
-  P.ground(b, -4.5, 4.5, -0.07, L.GRAVEL, 0xcdb898, 3);
-  P.rails(b);
   for (const s of [-1, 1]) {
     P.strip(b, s * 4.66, -0.1, 0.34, 0.42, { c: 0xcbb591, top: 0xf0e0bf, skip: 'bfk' });
     P.ground(b, s < 0 ? -9 : 4.8, s < 0 ? -4.8 : 9, 0.3, L.PAVE, 0xecd9b8, 3.2);

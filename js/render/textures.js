@@ -13,6 +13,10 @@ const NAMES = [
   'WHITE', 'BRICK', 'PLASTER', 'STAR', 'BAND', 'WOOD', 'DOOR', 'PANJARA', 'FLATS', 'GLASS', 'MURAL', 'IKAT',
   'CARPET', 'MARBLE', 'CEIL', 'TRAIN', 'GRAVEL', 'ASPHALT', 'PAVE', 'GRASS', 'HAZARD', 'WATER', 'RIB',
   'SIGN0', 'SIGN1', 'SIGN2',
+  // Viloyatlar: koshin, g'isht, mato, tabiat
+  'GIRIH', 'MAJOLICA', 'KUFIC', 'BRICKPAT', 'ADOBE', 'STONE', 'ROCK', 'SAND', 'FIELD', 'SUZANI', 'ADRAS', 'STRIPES',
+  'ZARDOZI', 'FLORAL', 'CERAMIC', 'FLOWERS', 'CARVE', 'ROSETTE', 'MUQARNAS', 'FLAG', 'LEAVES', 'BRICKPAVE', 'SLABS',
+  'SIGN3', 'SIGN4',
 ];
 NAMES.forEach((n, i) => { L[n] = i; });
 
@@ -34,12 +38,18 @@ export const SIGNS = [
   ['GAZ SUV', '#d3222a', '#ffffff', 1], ['GULLAR', '#c23b83', '#ffffff', 1],
   ["YOSHLIK", '#153a7a', '#ffffff', 1], ["BO'STON", '#0d6b62', '#ffffff', 1],
   ['SHIRINLIKLAR', '#7c3aa8', '#fff0c9', 1], ['OLTIN KUZ', '#8a4b12', '#ffe3a1', 1],
+  // SIGN3 — viloyatlar
+  ['SAMARQAND', '#14549e', '#ffffff', 1], ['BUXORO', '#7a3e12', '#ffe7b0', 1], ['XORAZM', '#0f7f86', '#ffffff', 1], ["FARG'ONA", '#a8185f', '#ffffff', 1],
+  ['ANDIJON', '#b8322a', '#fff3d6', 1], ['NAMANGAN', '#c2185b', '#ffffff', 1], ['JIZZAX', '#2e6b3a', '#ffffff', 1], ['QASHQADARYO', '#183f8c', '#ffe9b8', 1],
+  // SIGN4
+  ['SURXONDARYO', '#9a3d1c', '#fff3d6', 1], ['SIRDARYO', '#1f6f9e', '#ffffff', 1], ['REGISTON', '#0e4c92', '#ffe9b8', 1], ["ICHAN QAL'A", '#8a5a2b', '#ffffff', 1],
+  ['ATLAS', '#c2185b', '#fff6c9', 1], ['MEVALAR', '#2f8f3a', '#ffffff', 0], ['KULOLCHILIK', '#0f7f86', '#ffffff', 1], ['SUZANI', '#8e1b2c', '#ffe7c4', 1],
 ];
 /** Yozuvning teksturadagi o'rni: {layer, uv} */
 export function sign(text) {
   const i = SIGNS.findIndex((s) => s[0] === text);
   const k = i % 8, col = k % 2, row = Math.floor(k / 2), e = 0.004;
-  return { layer: L.SIGN0 + Math.floor(i / 8), uv: [col / 2 + e, 1 - (row + 1) / 4 + e, (col + 1) / 2 - e, 1 - row / 4 - e] };
+  return { layer: L['SIGN' + Math.floor(i / 8)], uv: [col / 2 + e, 1 - (row + 1) / 4 + e, (col + 1) / 2 - e, 1 - row / 4 - e] };
 }
 
 const S = 512;
@@ -287,12 +297,18 @@ const draw = {
     c.fillStyle = 'rgba(20,40,60,.2)'; for (let i = 0; i < 9; i++) c.fillRect(196 + i * 32, 440, 18, 6);
   },
 
+  // Shag'al: qirrali toshlar, har birining yorug' va soya tomoni bor
   GRAVEL(c, g, r) {
-    c.fillStyle = gray(196); c.fillRect(0, 0, S, S);
-    for (let i = 0; i < 4200; i++) {
-      const v = r.int(176, 250), x = r.range(0, S), y = r.range(0, S), q = r.range(3, 7.5);
-      c.fillStyle = 'rgba(60,50,42,.28)'; c.beginPath(); c.ellipse(x + 1.5, y + 2.2, q, q * 0.75, r.range(0, 3), 0, 7); c.fill();
-      c.fillStyle = `rgb(${v},${v - 5},${v - 12})`; c.beginPath(); c.ellipse(x, y, q, q * 0.75, r.range(0, 3), 0, 7); c.fill();
+    c.fillStyle = gray(120); c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 5200; i++) {
+      const v = r.int(168, 250), x = r.range(0, S), y = r.range(0, S), q = r.range(3.5, 8), n = r.int(5, 7), a0 = r.range(0, 6.3), pts = [];
+      for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.283, rr2 = q * r.range(0.65, 1.1); pts.push([Math.cos(a) * rr2, Math.sin(a) * rr2 * 0.8]); }
+      for (const ox of x < 10 ? [0, S] : x > S - 10 ? [0, -S] : [0]) for (const oy of y < 10 ? [0, S] : y > S - 10 ? [0, -S] : [0]) {
+        const poly = (dx, dy) => { c.beginPath(); pts.forEach(([px, py], k) => (k ? c.lineTo : c.moveTo).call(c, x + ox + px + dx, y + oy + py + dy)); c.closePath(); };
+        c.fillStyle = 'rgba(40,34,30,.4)'; poly(1.4, 2); c.fill();
+        c.fillStyle = `rgb(${v},${v - 4},${v - 10})`; poly(0, 0); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(x + ox + pts[0][0], y + oy + pts[0][1]); for (let k = 1; k < n / 2; k++) c.lineTo(x + ox + pts[k][0] * 0.4, y + oy + pts[k][1] * 0.4 - 1); c.closePath(); c.fill();
+      }
     }
   },
 
@@ -335,7 +351,326 @@ const draw = {
   RIB(c) {
     for (let i = 0; i < 16; i++) { const x = i * S / 16, gr = c.createLinearGradient(x, 0, x + S / 16, 0); gr.addColorStop(0, gray(186)); gr.addColorStop(0.35, gray(255)); gr.addColorStop(1, gray(206)); c.fillStyle = gr; c.fillRect(x, 0, S / 16 + 1, S); }
   },
+
+  // ---------- Viloyat naqshlari ----------
+
+  // Girih: sakkiz qirrali yulduzlar va xochlar (Samarqand koshinlari)
+  GIRIH(c) {
+    c.fillStyle = '#e8d2a4'; c.fillRect(0, 0, S, S);
+    const q = 128;
+    for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) {
+      const x = i * q, y = j * q, cx = x + q / 2, cy = y + q / 2;
+      c.fillStyle = '#163d8e'; star(c, x, y, 62, 47, 8, Math.PI / 8); c.fill();
+      c.fillStyle = '#17a3a6'; star(c, x, y, 47, 33, 8, Math.PI / 8); c.fill();
+      c.fillStyle = '#f6f1e4'; star(c, x, y, 21, 12, 8, 0); c.fill();
+      c.fillStyle = '#163d8e'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill();
+      c.fillStyle = '#e9b53b'; star(c, cx, cy, 30, 13, 4, Math.PI / 4); c.fill();
+      c.fillStyle = '#f6f1e4'; star(c, cx, cy, 13, 6, 4, 0); c.fill();
+    }
+    c.lineJoin = 'round';
+    for (const [w, col] of [[6, '#f6f1e4'], [1.6, 'rgba(20,32,64,.55)']]) {
+      c.strokeStyle = col; c.lineWidth = w;
+      for (let j = 0; j <= 4; j++) for (let i = 0; i <= 4; i++) { star(c, i * q, j * q, 62, 47, 8, Math.PI / 8); c.stroke(); star(c, i * q + q / 2, j * q + q / 2, 30, 13, 4, Math.PI / 4); c.stroke(); }
+    }
+  },
+
+  // Xiva majolikasi: oq fonda ko'k novdalar
+  MAJOLICA(c) {
+    c.fillStyle = '#f5f3ee'; c.fillRect(0, 0, S, S);
+    const q = 128;
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+      c.save(); c.translate(i * q + q / 2, j * q + q / 2);
+      for (let k = 0; k < 4; k++) {
+        c.rotate(Math.PI / 2);
+        c.strokeStyle = '#1b3f93'; c.lineWidth = 5.5; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(9, 3); c.bezierCurveTo(34, -6, 30, 34, 64, 64); c.stroke();
+        c.beginPath(); c.moveTo(3, 9); c.bezierCurveTo(-6, 34, 34, 30, 64, 64); c.stroke();
+        c.fillStyle = '#1b3f93';
+        for (const [x, y, a] of [[34, 10, 0.5], [10, 34, 1.07], [46, 40, 0.8]]) { c.beginPath(); c.ellipse(x, y, 11, 4.5, a, 0, 7); c.fill(); }
+        c.fillStyle = '#17a2a8'; c.beginPath(); c.arc(40, 22, 4, 0, 7); c.arc(22, 40, 4, 0, 7); c.fill();
+        c.fillStyle = '#1b3f93'; c.beginPath(); c.arc(64, 64, 9, 0, 7); c.fill();
+      }
+      c.fillStyle = '#1b3f93'; star(c, 0, 0, 19, 10, 8); c.fill(); c.fillStyle = '#17a2a8'; c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fill();
+      c.restore();
+      c.strokeStyle = 'rgba(110,110,125,.45)'; c.lineWidth = 2; c.strokeRect(i * q + 1, j * q + 1, q - 2, q - 2);
+    }
+  },
+
+  // Bannai: sirlangan g'ishtlardan romb panjara (Temuriylar devorlari, minoralar)
+  KUFIC(c, g, r) {
+    c.fillStyle = '#8f7556'; c.fillRect(0, 0, S, S);
+    const bw = 32, bh = 16;
+    for (let y = 0; y < 32; y++) for (let x = -1; x < 16; x++) {
+      const a = x * 2 + (y & 1), P = (((a + y) % 16) + 16) % 16, Q = (((a - y) % 16) + 16) % 16;
+      let col;
+      if (P === 0 || Q === 0) col = '#17a2a6';
+      else if ((P === 8 && Q > 3 && Q < 13) || (Q === 8 && P > 3 && P < 13)) col = '#1d4f9a';
+      else if (P > 6 && P < 10 && Q > 6 && Q < 10) col = '#f2efe6';
+      else { const v = r.int(212, 238); col = `rgb(${v},${v - 30},${v - 70})`; }
+      c.fillStyle = col; c.fillRect(x * bw + (y & 1) * bw / 2 + 1.5, y * bh + 1.5, bw - 3, bh - 3);
+      c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(x * bw + (y & 1) * bw / 2 + 1.5, y * bh + 1.5, bw - 3, 3);
+    }
+  },
+
+  // Somoniylar uslubidagi g'isht to'qimasi: chuqur soyali o'rama naqsh
+  BRICKPAT(c, g, r) {
+    c.fillStyle = '#5e4429'; c.fillRect(0, 0, S, S);
+    const q = 64;
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+      const x = i * q, y = j * q, hz = (i + j) % 2 === 0;
+      for (let k = 0; k < 3; k++) {
+        const v = r.int(214, 240), rx = hz ? x + 4 : x + 4 + k * 20, ry = hz ? y + 4 + k * 20 : y + 4, w = hz ? q - 8 : 15, h = hz ? 15 : q - 8;
+        c.fillStyle = `rgb(${v},${v - 32},${v - 74})`; c.fillRect(rx, ry, w, h);
+        c.fillStyle = 'rgba(255,240,210,.35)'; c.fillRect(rx, ry, w, 2.5); c.fillRect(rx, ry, 2.5, h);
+        c.fillStyle = 'rgba(60,35,10,.35)'; c.fillRect(rx, ry + h - 3, w, 3); c.fillRect(rx + w - 3, ry, 3, h);
+      }
+    }
+  },
+
+  // Somon suvoq (paxsa): Xiva devorlari, qishloq uylari
+  ADOBE(c, g, r) {
+    c.fillStyle = gray(236); c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 70; i++) {
+      const x = r.range(0, S), y = r.range(0, S), q = r.range(20, 90), v = r.int(205, 250);
+      for (const [ox, oy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]]) { const gr = c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, q); gr.addColorStop(0, `rgba(${v},${v - 4},${v - 12},.55)`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); c.fillStyle = gr; c.fillRect(0, 0, S, S); }
+    }
+    c.lineWidth = 1.4;
+    for (let i = 0; i < 900; i++) { const x = r.range(0, S), y = r.range(0, S), a = r.range(0, 3.14), l = r.range(4, 11), v = r.int(150, 200); c.strokeStyle = `rgba(${v},${v - 20},${v - 60},.55)`; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
+    c.strokeStyle = 'rgba(90,70,50,.35)'; c.lineWidth = 1.5;
+    for (let i = 0; i < 7; i++) { let x = r.range(40, S - 40), y = r.range(40, S - 40); c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 6; k++) { x += r.range(-22, 22); y += r.range(4, 24); c.lineTo(x, y); } c.stroke(); }
+    noise(c, r, 2500, 170, 255, 2.5, 0.25);
+  },
+
+  // Tosh devor: Jizzax va Boysun qishloqlari
+  STONE(c, g, r, k) { cells(c, r, 7, 10, (v, e, id) => { const t = 196 + (id * 37 % 50); return e < 3.2 ? [118, 112, 104] : [t - v * 30, t - 4 - v * 30, t - 10 - v * 30]; }, k); noise(c, r, 2200, 120, 255, 3, 0.25); },
+
+  // Qoya: qatlamlar va yoriqlar
+  ROCK(c, g, r) {
+    let y = 0;
+    while (y < S) { const h = r.range(6, 26), v = r.int(165, 240); c.fillStyle = `rgb(${v},${v - 6},${v - 14})`; c.fillRect(0, y, S, h + 1); y += h; }
+    noise(c, r, 7000, 120, 255, 4, 0.35);
+    c.strokeStyle = 'rgba(60,50,45,.55)'; c.lineWidth = 2.2;
+    for (let i = 0; i < 26; i++) { let x = r.range(0, S), yy = r.range(0, S); c.beginPath(); c.moveTo(x, yy); for (let k = 0; k < 5; k++) { x += r.range(-14, 14); yy += r.range(8, 28); c.lineTo(x, yy); } c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,.2)'; for (let i = 0; i < 40; i++) c.fillRect(r.range(0, S), r.range(0, S), r.range(20, 70), 2);
+  },
+
+  // Qum: Qizilqum barxanlari
+  SAND(c, g, r) {
+    c.fillStyle = gray(240); c.fillRect(0, 0, S, S);
+    for (let y = 0; y < S; y += 2) {
+      const v = Math.sin(y / S * Math.PI * 2 * 9 + Math.sin(y / S * Math.PI * 2 * 2) * 1.6);
+      c.fillStyle = v > 0.55 ? 'rgba(255,255,255,.35)' : v < -0.6 ? 'rgba(150,130,100,.18)' : 'rgba(0,0,0,0)'; c.fillRect(0, y, S, 2);
+    }
+    noise(c, r, 14000, 190, 255, 2, 0.35);
+  },
+
+  // Haydalgan dala: qatorlar
+  FIELD(c, g, r) {
+    for (let x = 0; x < S; x += 32) { c.fillStyle = gray(200); c.fillRect(x, 0, 32, S); c.fillStyle = gray(236); c.fillRect(x + 6, 0, 18, S); c.fillStyle = gray(250); c.fillRect(x + 10, 0, 8, S); }
+    noise(c, r, 9000, 150, 255, 3, 0.35);
+  },
+
+  // So'zana: katta gul-quyoshlar (Buxoro, Shahrisabz, Boysun)
+  SUZANI(c, g, r) {
+    c.fillStyle = '#f2e6cc'; c.fillRect(0, 0, S, S);
+    const rose = (x, y, q) => {
+      for (const [ox, oy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S], [S, S], [-S, -S], [S, -S], [-S, S]]) {
+        const X = x + ox, Y = y + oy;
+        if (X < -q || X > S + q || Y < -q || Y > S + q) continue;
+        c.fillStyle = '#b3182c'; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; c.beginPath(); c.arc(X + Math.cos(a) * q * 0.86, Y + Math.sin(a) * q * 0.86, q * 0.2, 0, 7); c.fill(); }
+        for (const [k, col] of [[0.86, '#b3182c'], [0.68, '#e9873a'], [0.52, '#7a1020'], [0.34, '#f2c14e'], [0.18, '#2a5a8a']]) { c.fillStyle = col; c.beginPath(); c.arc(X, Y, q * k, 0, 7); c.fill(); }
+        c.fillStyle = '#f2e6cc'; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; c.beginPath(); c.arc(X + Math.cos(a) * q * 0.6, Y + Math.sin(a) * q * 0.6, q * 0.05, 0, 7); c.fill(); }
+      }
+    };
+    c.strokeStyle = '#3f7a3a'; c.lineWidth = 7; c.lineCap = 'round';
+    for (let i = 0; i < 10; i++) { const x = r.range(0, S), y = r.range(0, S), a = r.range(0, 6.3); for (const ox of [0, S, -S]) { c.beginPath(); c.moveTo(x + ox, y); c.quadraticCurveTo(x + ox + Math.cos(a) * 60, y + Math.sin(a) * 60, x + ox + Math.cos(a + 1) * 90, y + Math.sin(a + 1) * 90); c.stroke(); } }
+    rose(128, 128, 96); rose(384, 384, 96); rose(384, 128, 54); rose(128, 384, 54);
+    for (let i = 0; i < 26; i++) { const x = r.range(0, S), y = r.range(0, S); c.fillStyle = r.pick(['#2a5a8a', '#e9873a', '#b3182c', '#6b2a7a']); star(c, x, y, 12, 5, 5); c.fill(); }
+  },
+
+  // Xon-atlas (Marg'ilon): yorqin, chetlari "yoyilgan" abr naqshi
+  ADRAS(c, g, r) {
+    const cols = ['#d4145a', '#f6c100', '#0f9d58', '#1e4fb5', '#d4145a', '#ff7a00', '#7b1fa2', '#0f9d58'];
+    const w = S / 8;
+    for (let i = 0; i < 8; i++) { c.fillStyle = cols[i]; c.fillRect(i * w, 0, w + 1, S); }
+    const ink = ['#ffffff', '#111111', '#ffffff', '#f6c100', '#111111', '#ffffff', '#f6c100', '#111111'];
+    for (let y = 0; y < S; y += 4) for (let i = 0; i < 8; i++) {
+      const t = (y / S * 4) % 1, hw = (t < 0.5 ? t : 1 - t) * w * 1.15, j = r.range(-4, 4), x = i * w + w / 2 + (i % 2 ? 0 : Math.sin(y / S * Math.PI * 8) * 8);
+      c.fillStyle = ink[i]; c.fillRect(x - hw + j, y, hw * 2, 4);
+      if (hw > 10) { c.fillStyle = cols[(i + 3) % 8]; c.fillRect(x - hw * 0.4 + j, y, hw * 0.8, 4); }
+    }
+    noise(c, r, 2500, 0, 255, 2, 0.08);
+  },
+
+  // Beqasam: chopon yo'llari
+  STRIPES(c) {
+    const seq = [['#1d2d6b', 22], ['#f4e9d0', 3], ['#2f7d4a', 12], ['#f4e9d0', 3], ['#5b2a7a', 16], ['#e8b030', 3], ['#8e1b2c', 14], ['#f4e9d0', 3]];
+    let x = 0, i = 0; const tot = seq.reduce((a, b) => a + b[1], 0), k = S / Math.round(S / tot) / tot;
+    while (x < S) { const [col, w] = seq[i++ % seq.length]; c.fillStyle = col; c.fillRect(x, 0, w * k + 1, S); x += w * k; }
+    c.fillStyle = 'rgba(255,255,255,.07)'; for (let y = 0; y < S; y += 4) c.fillRect(0, y, S, 1);
+  },
+
+  // Zardo'zi: to'q baxmalda oltin kashta (Buxoro)
+  ZARDOZI(c, g, r) {
+    c.fillStyle = '#1e1a4a'; c.fillRect(0, 0, S, S);
+    const paisley = (x, y, q, a) => {
+      for (const [ox, oy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]]) {
+        c.save(); c.translate(x + ox, y + oy); c.rotate(a);
+        c.beginPath(); c.moveTo(0, -q); c.bezierCurveTo(q * 1.1, -q * 0.6, q * 0.9, q * 0.9, 0, q); c.bezierCurveTo(-q * 0.8, q * 0.7, -q * 0.6, -q * 0.1, 0, -q); 
+        c.fillStyle = '#c99a2e'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#ffe9a0'; c.stroke();
+        c.fillStyle = '#7a1f2e'; c.beginPath(); c.ellipse(q * 0.12, q * 0.25, q * 0.32, q * 0.45, 0.3, 0, 7); c.fill();
+        c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(q * 0.12, q * 0.25, q * 0.12, 0, 7); c.fill();
+        c.restore();
+      }
+    };
+    c.strokeStyle = '#d8ad3c'; c.lineWidth = 3.5;
+    for (let i = 0; i < 18; i++) { const x = r.range(0, S), y = r.range(0, S), a = r.range(0, 6.3); c.beginPath(); c.arc(x, y, r.range(14, 34), a, a + 4); c.stroke(); }
+    for (let i = 0; i < 7; i++) paisley(r.range(0, S), r.range(0, S), r.range(34, 52), r.range(0, 6.3));
+    c.fillStyle = '#ffe9a0'; for (let i = 0; i < 160; i++) { c.beginPath(); c.arc(r.range(0, S), r.range(0, S), r.range(1.5, 3.5), 0, 7); c.fill(); }
+  },
+
+  // Chit: mayda gulli mato (qishloq ayollari ko'ylagi)
+  FLORAL(c, g, r) {
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 130; i++) {
+      const x = r.range(0, S), y = r.range(0, S), q = r.range(9, 15), col = r.pick(['#d81b60', '#e53935', '#f4511e', '#8e24aa', '#fdd835']);
+      for (const ox of [0, S, -S]) for (const oy of [0, S, -S]) {
+        if (Math.abs(x + ox - S / 2) > S / 2 + q * 2 || Math.abs(y + oy - S / 2) > S / 2 + q * 2) continue;
+        c.fillStyle = '#43a047'; c.beginPath(); c.ellipse(x + ox + q, y + oy + q * 0.6, q * 0.8, q * 0.35, 0.6, 0, 7); c.fill();
+        c.fillStyle = col; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; c.beginPath(); c.arc(x + ox + Math.cos(a) * q * 0.5, y + oy + Math.sin(a) * q * 0.5, q * 0.45, 0, 7); c.fill(); }
+        c.fillStyle = '#fff3b0'; c.beginPath(); c.arc(x + ox, y + oy, q * 0.28, 0, 7); c.fill();
+      }
+    }
+  },
+
+  // Rishton laganlari: firuza sir, ko'k bodom naqshi (bitta qatlamda bitta lagan)
+  CERAMIC(c) {
+    const C = S / 2;
+    c.fillStyle = '#f4efe2'; c.fillRect(0, 0, S, S);
+    const ring = (q, col) => { c.fillStyle = col; c.beginPath(); c.arc(C, C, q, 0, 7); c.fill(); };
+    ring(252, '#0f4f8a'); ring(236, '#1aa5b0');
+    c.fillStyle = '#ffffff'; for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283; c.beginPath(); c.arc(C + Math.cos(a) * 244, C + Math.sin(a) * 244, 4, 0, 7); c.fill(); }
+    for (let i = 0; i < 8; i++) {
+      c.save(); c.translate(C, C); c.rotate(i / 8 * 6.283);
+      c.beginPath(); c.moveTo(0, -60); c.bezierCurveTo(70, -90, 60, -200, 0, -214); c.bezierCurveTo(-34, -190, -40, -110, 0, -60);
+      c.fillStyle = '#103f86'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#ffffff'; c.stroke();
+      c.fillStyle = '#6b3a1f'; c.beginPath(); c.ellipse(4, -150, 12, 30, 0.2, 0, 7); c.fill();
+      c.restore();
+    }
+    ring(64, '#103f86'); ring(48, '#f2c14e'); c.fillStyle = '#103f86'; star(c, C, C, 40, 18, 8); c.fill(); ring(10, '#ffffff');
+    const sh = c.createRadialGradient(C - 90, C - 110, 10, C - 90, C - 110, 150); sh.addColorStop(0, 'rgba(255,255,255,.55)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sh; c.fillRect(0, 0, S, S);
+  },
+
+  // Gulzor: zich mayda gullar
+  FLOWERS(c, g, r) {
+    c.fillStyle = '#3f7d2f'; c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2200; i++) { const v = r.int(60, 140); c.fillStyle = `rgb(${v - 30},${v + 40},${v - 40})`; c.beginPath(); c.ellipse(r.range(0, S), r.range(0, S), r.range(3, 7), r.range(1.5, 3), r.range(0, 3), 0, 7); c.fill(); }
+    for (let i = 0; i < 1500; i++) {
+      const x = r.range(0, S), y = r.range(0, S), q = r.range(2.5, 5.5);
+      c.fillStyle = r.pick(['#ff3b5c', '#ffd23f', '#ffffff', '#ff7ab8', '#b14dff', '#ff8a1f', '#ff3b5c']);
+      c.beginPath(); c.arc(x, y, q, 0, 7); c.fill(); c.fillStyle = 'rgba(255,240,150,.9)'; c.beginPath(); c.arc(x, y, q * 0.35, 0, 7); c.fill();
+    }
+  },
+
+  // O'ymakor yog'och: Xiva ustunlari va eshiklari
+  CARVE(c, g, r) {
+    c.fillStyle = gray(205); c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 90; i++) { const y = r.range(0, S), v = r.int(180, 230); c.strokeStyle = `rgba(${v},${v},${v},.5)`; c.lineWidth = r.range(1, 3); c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= S; x += 32) c.lineTo(x, y + Math.sin(x * 0.02 + i) * 4); c.stroke(); }
+    const q = 256;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+      const x = i * q, y = j * q, cx = x + q / 2, cy = y + q / 2;
+      c.strokeStyle = gray(90); c.lineWidth = 7; c.strokeRect(x + 14, y + 14, q - 28, q - 28);
+      c.strokeStyle = gray(250); c.lineWidth = 3; c.strokeRect(x + 20, y + 20, q - 40, q - 40);
+      for (const [rr2, col, lw] of [[86, gray(90), 9], [86, gray(250), 3], [52, gray(90), 7]]) { c.strokeStyle = col; c.lineWidth = lw; star(c, cx, cy, rr2, rr2 * 0.62, 8); c.stroke(); }
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; c.fillStyle = gray(110); c.beginPath(); c.ellipse(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30, 12, 5, a, 0, 7); c.fill(); }
+      c.fillStyle = gray(120); c.beginPath(); c.arc(cx, cy, 12, 0, 7); c.fill();
+      for (let k = 0; k < 10; k++) { c.fillStyle = gray(120); c.beginPath(); c.arc(x + 32 + k * 21, y + 32, 4, 0, 7); c.arc(x + 32 + k * 21, y + q - 32, 4, 0, 7); c.fill(); }
+    }
+  },
+
+  // Peshtoq bag'allari uchun katta yulduzli mozaika
+  ROSETTE(c) {
+    const C = S / 2;
+    c.fillStyle = '#163d8e'; c.fillRect(0, 0, S, S);
+    for (const [x, y] of [[0, 0], [S, 0], [0, S], [S, S]]) { c.fillStyle = '#f6f1e4'; star(c, x, y, 110, 70, 12); c.fill(); c.fillStyle = '#17a3a6'; star(c, x, y, 70, 44, 12); c.fill(); }
+    for (const [k, col, rot] of [[236, '#17a3a6', 0], [200, '#f6f1e4', Math.PI / 12], [168, '#163d8e', 0], [132, '#e9b53b', Math.PI / 12], [96, '#17a3a6', 0], [60, '#f6f1e4', Math.PI / 12], [30, '#163d8e', 0]]) { c.fillStyle = col; star(c, C, C, k, k * 0.72, 12, rot); c.fill(); }
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; c.beginPath(); c.moveTo(C + Math.cos(a) * 40, C + Math.sin(a) * 40); c.lineTo(C + Math.cos(a) * 236, C + Math.sin(a) * 236); c.stroke(); }
+  },
+
+  // Muqarnas: qatma-qat tokchalar (peshtoq ichki gumbazi)
+  MUQARNAS(c) {
+    c.fillStyle = '#163d8e'; c.fillRect(0, 0, S, S);
+    const rows = 8, h = S / rows, n = 8, w = S / n;
+    for (let j = 0; j < rows; j++) for (let i = -1; i <= n; i++) {
+      const x = i * w + (j % 2) * w / 2, y = j * h;
+      const gr = c.createLinearGradient(0, y, 0, y + h); const top = j % 3 === 0 ? '#f6f1e4' : j % 3 === 1 ? '#3fc1c4' : '#e9cf8f';
+      gr.addColorStop(0, top); gr.addColorStop(0.55, j % 3 === 1 ? '#17868f' : '#bfa577'); gr.addColorStop(1, '#2a3a6a');
+      c.fillStyle = gr; c.beginPath(); c.moveTo(x + 3, y + h); c.lineTo(x + 3, y + h * 0.5); c.quadraticCurveTo(x + 3, y + 6, x + w / 2, y + 3); c.quadraticCurveTo(x + w - 3, y + 6, x + w - 3, y + h * 0.5); c.lineTo(x + w - 3, y + h); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,230,160,.6)'; c.lineWidth = 2; c.stroke();
+    }
+  },
+
+  // O'zbekiston bayrog'i (tepa yarmida 2:1)
+  FLAG(c) {
+    for (const y0 of [0, 256]) {
+      c.fillStyle = '#0099b5'; c.fillRect(0, y0, S, 85); c.fillStyle = '#ce1126'; c.fillRect(0, y0 + 85, S, 5); c.fillStyle = '#ffffff'; c.fillRect(0, y0 + 90, S, 76);
+      c.fillStyle = '#ce1126'; c.fillRect(0, y0 + 166, S, 5); c.fillStyle = '#1eb53a'; c.fillRect(0, y0 + 171, S, 85);
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(70, y0 + 42, 30, 0, 7); c.fill(); c.fillStyle = '#0099b5'; c.beginPath(); c.arc(81, y0 + 42, 26, 0, 7); c.fill();
+      c.fillStyle = '#ffffff'; const rows = [[3, 18], [4, 42], [5, 66]];
+      for (const [n, y] of rows) for (let i = 0; i < n; i++) { star(c, 186 - i * 24 + (5 - n) * 0, y0 + y, 7, 2.9, 5, -Math.PI / 2); c.fill(); }
+    }
+  },
+
+  // Barglar: daraxt shoxlari uchun (rangi uchi bilan beriladi)
+  LEAVES(c, g, r) {
+    c.fillStyle = gray(120); c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 2600; i++) {
+      const x = r.range(0, S), y = r.range(0, S), q = r.range(5, 11), a = r.range(0, 6.3), v = r.int(150, 255);
+      for (const ox of [0, S, -S]) for (const oy of [0, S, -S]) {
+        const X = x + ox, Y = y + oy; if (X < -12 || X > S + 12 || Y < -12 || Y > S + 12) continue;
+        c.fillStyle = `rgba(40,40,40,.35)`; c.beginPath(); c.ellipse(X + 1.5, Y + 2, q, q * 0.45, a, 0, 7); c.fill();
+        c.fillStyle = gray(v); c.beginPath(); c.ellipse(X, Y, q, q * 0.45, a, 0, 7); c.fill();
+      }
+    }
+  },
+
+  // G'isht yotqizilgan yo'lak (juft-juft, galma-galdan)
+  BRICKPAVE(c, g, r) {
+    c.fillStyle = gray(150); c.fillRect(0, 0, S, S);
+    const q = 64;
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) for (let k = 0; k < 2; k++) {
+      const v = r.int(215, 250), hz = (i + j) % 2, x = i * q + (hz ? 2 : k * 32 + 2), y = j * q + (hz ? k * 32 + 2 : 2), w = hz ? q - 4 : 28, h = hz ? 28 : q - 4;
+      c.fillStyle = `rgb(${v},${v - 6},${v - 14})`; c.fillRect(x, y, w, h);
+    }
+    noise(c, r, 2500, 150, 255, 3, 0.22);
+  },
+
+  // Notekis tosh plitalar
+  SLABS(c, g, r, k) { cells(c, r, 6, 6, (v, e, id) => { const t = 226 + (id * 53 % 26); return e < 3 ? [150, 146, 140] : [t - v * 18, t - 2 - v * 18, t - 8 - v * 18]; }, k); noise(c, r, 2000, 150, 255, 3, 0.2); },
 };
+
+/** Voronoy kataklari (tosh, plita): n×m katakdagi tasodifiy nuqtalar; color(yorug'lik, chegaragacha px, raqam) */
+function cells(c, r, n, m, color, k) {
+  const pts = [];
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) pts.push([(i + r.range(0.15, 0.85)) / n * S, (j + r.range(0.15, 0.85)) / m * S]);
+  const N = Math.min(k?.size || S, 256), sc = S / N, img = c.createImageData(N, N), d = img.data, cw = S / n, ch = S / m;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const px = (x + 0.5) * sc, py = (y + 0.5) * sc, ci = Math.floor(px / cw), cj = Math.floor(py / ch);
+    let a = 1e9, b = 1e9, id = 0, ax = 0, ay = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const i = ci + di, j = cj + dj, wi = (i + n) % n, wj = (j + m) % m, p = pts[wj * n + wi];
+      const qx = p[0] + (i - wi) / n * S, qy = p[1] + (j - wj) / m * S, dx = px - qx, dy = py - qy, q = dx * dx + dy * dy;
+      if (q < a) { b = a; a = q; id = wj * n + wi; ax = dx; ay = dy; } else if (q < b) b = q;
+    }
+    const e = Math.sqrt(b) - Math.sqrt(a), shade = Math.max(-1, Math.min(1, -(ax + ay) / cw));
+    const [R, G, B] = color(shade * 0.5 + 0.5, e, id), o = (y * N + x) * 4;
+    d[o] = R; d[o + 1] = G; d[o + 2] = B; d[o + 3] = 255;
+  }
+  const t = document.createElement('canvas'); t.width = t.height = N; t.getContext('2d').putImageData(img, 0, 0);
+  c.save(); c.imageSmoothingEnabled = true; c.drawImage(t, 0, 0, S, S); c.restore();
+}
+
 
 function rr(c, x, y, w, h, q) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, q) : c.rect(x, y, w, h); }
 
@@ -360,11 +695,11 @@ function drawSigns(c, g, from) {
 /** Qatlamli teksturani yasaydi. size — 512 yoki kuchsizroq telefonlarda 256. */
 export async function makeAtlas(size, onStep) {
   const mk = () => { const k = document.createElement('canvas'); k.width = k.height = size; return k.getContext('2d', { willReadFrequently: true }); };
-  const c = mk(), g = mk(), n = NAMES.length, data = new Uint8Array(size * size * 4 * n);
+  const c = mk(), g = mk(), n = NAMES.length, data = new Uint8Array(size * size * 4 * n), k2d = { size };
   for (let i = 0; i < n; i++) {
     for (const k of [c, g]) { k.setTransform(size / S, 0, 0, size / S, 0, 0); k.globalAlpha = 1; k.fillStyle = '#fff'; k.fillRect(0, 0, S, S); }
     const name = NAMES[i];
-    if (name.startsWith('SIGN')) drawSigns(c, g, +name[4] * 8); else draw[name](c, g, makeRng(100 + i));
+    if (name.startsWith('SIGN')) drawSigns(c, g, +name[4] * 8); else draw[name](c, g, makeRng(100 + i), k2d);
     const a = c.getImageData(0, 0, size, size).data, m = g.getImageData(0, 0, size, size).data;
     const row = size * 4, base = i * size * row;
     for (let y = 0; y < size; y++) {                     // canvasda tepadan, teksturada pastdan

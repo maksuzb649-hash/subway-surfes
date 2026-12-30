@@ -1,5 +1,7 @@
 import { Stage, QUALITY } from './render/stage.js';
-import { U, worldMaterial, shinyMaterial, characterMaterial } from './render/materials.js';
+import { U, worldMaterial, worldStdMaterial, shinyMaterial, characterMaterial } from './render/materials.js';
+import { People } from './render/npc.js';
+import { Ambient } from './render/ambient.js';
 import { makeAtlas } from './render/textures.js';
 import { Scenery, TrackView } from './render/world.js';
 import { Hero } from './render/hero.js';
@@ -39,19 +41,23 @@ async function boot() {
   let last = performance.now(); const breathe = async () => { if (performance.now() - last > 24) { await pause(); last = performance.now(); } };
 
   const stage = new Stage(canvas), rig = new CameraRig(stage.camera);
-  const world = worldMaterial(), shiny = shinyMaterial(), material = characterMaterial();
-  game = new Game({ stage, rig, save, audio, ui, world, shiny, material });
+  const world = worldMaterial(), worldStd = worldStdMaterial(), shiny = shinyMaterial(), material = characterMaterial();
+  game = new Game({ stage, rig, save, audio, ui, world, worldStd, shiny, material });
+  const q = new URLSearchParams(location.search), debug = q.has('debug');
+  game.startRegion = debug && q.has('region') ? (+q.get('region') || 0) : 0;
   game.level = game.autoLevel();
   const want = save.data.settings.quality, first = QUALITY[want === 'auto' ? game.level : want];
 
   U.atlas.value = await makeAtlas(first.atlas, (p) => { load.work = p * 0.3; paint(); });
-  const scenery = new Scenery(stage.scene, world); await scenery.prepare(async (p) => { load.work = 0.3 + p * 0.45; paint(); await breathe(); });
+  const people = new People(stage.scene), ambient = new Ambient(stage.scene);
+  const scenery = new Scenery(stage.scene, first.pbr ? worldStd : world, people, ambient, stage);
+  await scenery.prepare(async (p) => { load.work = 0.3 + p * 0.45; paint(); await breathe(); }, game.startRegion);
   const track = new TrackView(stage.scene, world, shiny); await track.prepare(async (p) => { load.work = 0.75 + p * 0.1; paint(); await breathe(); });
   const hero = new Hero(material, shiny), effects = new Effects(stage.scene); stage.scene.add(hero.group);
   const bola = await bolaP;
   if (bola) hero.addBola(bola); else ui.hasBola = false;
   const input = new Input(canvas, (a) => game.action(a), (e) => game.key(e)); input.sens = save.data.settings.swipe;
-  Object.assign(game, { scenery, track, hero, effects, input });
+  Object.assign(game, { scenery, track, hero, effects, input, people, ambient });
   game.applyQuality();
   rig.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   game.freshRun();
@@ -67,7 +73,7 @@ async function boot() {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); game.pause(); }); canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   game.menu(true);
-  if (new URLSearchParams(location.search).has('debug')) window.__game = game;
+  if (debug) window.__game = game;
   let prev = 0;
   const loop = (now) => { requestAnimationFrame(loop); const ms = prev ? Math.max(0, now - prev) : 16; prev = now; if (document.hidden || window.__manual) return; game.frame(ms); };
   requestAnimationFrame(loop);

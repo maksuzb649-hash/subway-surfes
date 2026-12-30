@@ -1,71 +1,190 @@
 import * as THREE from 'three';
-import { CHUNK, CAR_LEN, VIEW_AHEAD, LANE_X } from '../config.js';
+import { CHUNK, CAR_LEN, VIEW_AHEAD, LANE_X, clamp, smooth } from '../config.js';
 import { zoneAt } from '../logic/zones.js';
+import { REGIONS } from '../logic/regions.js';
 import { shiftOf } from '../logic/player.js';
 import { makeRng } from '../logic/rng.js';
 import { Builder } from './builder.js';
-import { MODELS, gateModel } from './models.js';
-import old from './biomes/old.js';
-import city from './biomes/city.js';
-import bridge from './biomes/bridge.js';
-import park from './biomes/park.js';
-import metro from './biomes/metro.js';
+import { MODELS } from './models.js';
+import { trackBed } from './trackbed.js';
+import { prep, TUNNELS, skylineSteps, envMap } from './atmosphere.js';
+import { LOADERS } from './regions/index.js';
 
-const BIOMES = { old, city, bridge, park, metro };
-const GATES = { old: 'XUSH KELIBSIZ!', city: 'TOSHKENT', bridge: 'TOSHKENT', park: 'XUSH KELIBSIZ!' };
-// Birinchi zonadagi tartib: menyuda chiroyli peshtoq ko'rinib tursin
-const FIRST = [1, 0, 2, 4, 3, 1, 0, 2, 3, 4];
+const SLOTS = Math.ceil(VIEW_AHEAD / CHUNK) + 2;
+const sstep = (a, b, x) => smooth(clamp((x - a) / (b - a), 0, 1));
 
-/** Atrof-muhit: 40 metrlik bo'laklar aylanib ishlatiladi, o'yin paytida yangi narsa yasalmaydi */
+/**
+ * Atrof-muhit: 12 viloyat. Har bir viloyatning bo'laklari (ko'cha, bog', ko'prik, tunnel) oldindan,
+ * kadrlar orasida bo'lib-bo'lib yasaladi. Xotirada faqat boshlang'ich, joriy va keyingi viloyat turadi.
+ */
 export class Scenery {
-  constructor(scene, material) {
-    this.scene = scene; this.material = material;
-    this.geo = {}; this.gates = {}; this.slots = [];
-    this.count = Math.ceil(VIEW_AHEAD / CHUNK) + 2;
+  constructor(scene, material, people, ambient, stage) {
+    Object.assign(this, { scene, material, people, ambient, stage });
+    this.kits = new Map(); this.slots = []; this.queue = []; this.busy = null; this.frame = 0; this.detail = 90; this.shadows = false; this.cur = -1;
+    this.beds = {};
   }
 
-  /** Geometriyalarni oldindan yasaydi. step() har qadamdan keyin chaqiriladi (yuklanish chizig'i) */
-  async prepare(step) {
-    const jobs = [];
-    for (const name in BIOMES) { this.geo[name] = []; BIOMES[name].variants.forEach((fn, i) => jobs.push(() => { const b = new Builder(); fn(b, makeRng(i * 17 + name.length * 131 + 9)); this.geo[name][i] = b.build(); })); }
-    for (const name in GATES) if (!this.gates[GATES[name]]) { const text = GATES[name]; this.gates[text] = 1; jobs.push(() => { this.gates[text] = gateModel(text); }); }
-    for (let i = 0; i < jobs.length; i++) { jobs[i](); await step((i + 1) / jobs.length); }
-    for (let i = 0; i < this.count; i++) {
-      const m = new THREE.Mesh(this.geo.old[0], this.material); m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false;
-      this.scene.add(m); this.slots.push({ mesh: m, index: null });
+  /** Boshlang'ich viloyatni to'liq tayyorlaydi (yuklanish ekranida) */
+  async prepare(step, first = 0) {
+    for (const t of ['wood', 'concrete', 'desert', 'tunnel']) this.beds[t] = [trackBed(t, false), trackBed(t, true)];
+    const mk = (g) => { const m = new THREE.Mesh(g, this.material); m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; this.scene.add(m); return m; };
+    for (let i = 0; i < SLOTS; i++) this.slots.push({ main: mk(this.beds.wood[0]), detail: mk(this.beds.wood[0]), bed: mk(this.beds.wood[0]), index: null, v: null, key: null });
+    this.gates = [0, 1].map(() => mk(this.beds.wood[0]));
+    await this.load(first, step);
+  }
+
+  setShadows(on) { this.shadows = on; for (const s of this.slots) { s.main.castShadow = on; } for (const g of this.gates) g.castShadow = on; }
+  setMaterial(m) { this.material = m; for (const s of this.slots) for (const k of ['main', 'detail', 'bed']) s[k].material = m; for (const g of this.gates) g.material = m; }
+
+  // ---------- Viloyatlarni tayyorlash ----------
+
+  kit(i) { return this.kits.get(i); }
+
+  /** Viloyatni bo'laklab yasash ishi (generator): har qadamda bir parcha */
+  * job(i) {
+    const key = REGIONS[i], kit = { i, key, ready: false, v: {}, def: null };
+    this.kits.set(i, kit);
+    let mod = null; LOADERS[key]().then((m) => { mod = m; }, (e) => { console.error(e); mod = { default: null }; });
+    while (!mod) yield 'wait';
+    if (!mod.default) { mod = null; LOADERS.samarqand().then((m) => { mod = m; }); while (!mod) yield 'wait'; }
+    const def = mod.default; kit.def = def;
+    kit.pre = prep(def.sky); kit.tunnel = def.K.tunnel?.mood ? TUNNELS[def.K.tunnel.mood] : null;
+    kit.sky = yield* skylineSteps(def.skyline, i * 7 + 3);
+    kit.env = envMap(this.stage.renderer, kit.pre); yield;
+    yield* this.people.steps(key, def.people);
+    for (const name of Object.keys(def.scenes)) {
+      const list = def.scenes[name]; kit.v[name] = [];
+      for (let k = 0; k < list.length; k++) {
+        const b = new Builder(), d = new Builder(); b.d = d;
+        const it = list[k](b, makeRng(i * 131 + k * 17 + name.length * 7 + 5));
+        if (it && typeof it.next === 'function') for (let s = it.next(); !s.done; s = it.next()) yield;
+        const v = { main: b.build(), npcs: [...b.npcs, ...d.npcs] }; yield;
+        v.detail = d.vc ? d.build() : null; kit.v[name][k] = v; yield;
+      }
     }
-    this.gateMesh = [0, 1].map(() => { const m = new THREE.Mesh(this.gates['TOSHKENT'], this.material); m.receiveShadow = true; m.frustumCulled = false; m.visible = false; this.scene.add(m); return m; });
+    const g = new Builder(); def.gate(g); kit.gate = g.build();
+    kit.ready = true;
   }
 
-  setShadows(on) { for (const s of this.slots) s.mesh.castShadow = on; for (const g of this.gateMesh) g.castShadow = on; }
+  /** Yuklanish ekranida yoki sinovda: viloyatni oxirigacha tayyorlaydi */
+  async load(i, step) {
+    if (this.kits.get(i)?.ready) return;
+    if (this.busy?.i !== i) { this.abandon(); this.busy = { i, it: this.job(i) }; }
+    let n = 0;
+    for (;;) {
+      const s = this.busy.it.next();
+      if (s.done) break;
+      if (s.value === 'wait') await new Promise((r) => setTimeout(r, 5));
+      if (step && ++n % 3 === 0) await step(Math.min(0.98, n / 90));
+    }
+    this.busy = null;
+  }
 
-  pick(index) {
-    const s = index * CHUNK, z = zoneAt(Math.max(0, s)), b = BIOMES[z.biome], n = b.variants.length;
-    const i = Math.round((s - z.start) / CHUNK), len = Math.round((z.end - z.start) / CHUNK);
+  /** Tugallanmagan ishni to'xtatadi (keyin navbatdan boshidan boshlanadi) */
+  abandon() {
+    if (!this.busy) return;
+    const kit = this.kits.get(this.busy.i);
+    if (kit && !kit.ready) { this.kits.delete(this.busy.i); if (![...this.kits.values()].some((k) => k.key === kit.key)) this.people.drop(kit.key); }
+    this.busy = null;
+  }
+
+  drop(i) {
+    const kit = this.kits.get(i); if (!kit || !kit.ready) return;
+    for (const list of Object.values(kit.v)) for (const v of list) { v.main.dispose(); v.detail?.dispose(); }
+    kit.gate?.dispose(); kit.sky?.dispose(); (kit.env?.userData.rt || kit.env)?.dispose(); this.people.drop(kit.key);
+    this.kits.delete(i);
+  }
+
+  /** Kerakli viloyatlarni navbatga qo'yadi, keraksizlarini o'chiradi; har kadrda bir oz vaqt ajratib yasaydi */
+  schedule(run, ms) {
+    const R = run.regions, k = R.at(run.s), order = [R.index(k), R.index(k + 1), R.index(0)];
+    if (k > 0) order.push(R.index(k - 1));
+    const need = new Set(order);
+    if (this.busy && !need.has(this.busy.i)) this.abandon();
+    for (const [i, kit] of [...this.kits]) if (!need.has(i)) { if (kit.ready) this.drop(i); else if (this.busy?.i !== i) this.kits.delete(i); }
+    this.queue = order.filter((i, n) => order.indexOf(i) === n && !this.kits.get(i)?.ready && this.busy?.i !== i);
+    if (!this.busy && this.queue.length) { const i = this.queue.shift(); this.busy = { i, it: this.job(i) }; }
+    if (!this.busy) return;
+    if (ms > 22 && ++this.frame % 3) return;
+    // Kadr sekin bo'lsa kamroq vaqt ajratiladi; har kadrda kamida bitta kichik qadam
+    const budget = ms > 30 ? 1.2 : ms > 20 ? 2 : 3.5, t0 = performance.now();
+    do { const s = this.busy.it.next(); if (s.done) { this.busy = null; break; } if (s.value === 'wait') break; } while (performance.now() - t0 < budget);
+  }
+
+  /** Tayyor bo'lmagan viloyat so'ralsa (juda sekin qurilmada) — darhol yasab beradi */
+  force(i) {
+    if (this.kits.get(i)?.ready) return this.kits.get(i);
+    if (this.busy?.i !== i) { this.abandon(); this.busy = { i, it: this.job(i) }; }
+    for (let s = this.busy.it.next(); !s.done; s = this.busy.it.next()) if (s.value === 'wait') return null;
+    this.busy = null; return this.kits.get(i);
+  }
+
+  // ---------- Bo'laklarni tanlash ----------
+
+  pick(run, index) {
+    const s = index * CHUNK, R = run.regions, kAbs = R.at(Math.max(0, s)), i = R.index(kAbs);
+    let kit = this.kits.get(i); if (!kit?.ready) kit = this.force(i);
+    const tmp = !kit?.ready; if (tmp) kit = [...this.kits.values()].find((k) => k.ready);
+    if (!kit?.ready) return null;
+    const z = zoneAt(Math.max(0, s)), def = kit.def, n = Math.round((z.end - z.start) / CHUNK), j = Math.round((s - z.start) / CHUNK);
     let v;
-    if (b.order) v = b.order(i, len, z.index);
-    else if (z.index === 0) v = FIRST[((i % FIRST.length) + FIRST.length) % FIRST.length];
-    else v = (i * 2 + z.index * 3) % n;
-    return this.geo[z.biome][v];
+    if (z.biome === 'metro') {
+      const M = kit.v.metro; v = def.metroOrder ? M[def.metroOrder(j, n, z.index)] : M[j === 0 ? 0 : j === n - 1 ? 3 : (j % 3 === 2 ? 2 : 1)];
+    } else {
+      // Viloyatga kirgan zahoti uning eng tanish manzarasi chiqadi (Registon, Poi Kalon, Ichan qal'a...)
+      const start = R.start(kAbs) + (kAbs === 0 ? 0 : 0), into = Math.round((s - start) / CHUNK);
+      const first = def.first && s >= start && into < def.first.length && (z.biome === 'old' || z.biome === 'city' || kAbs === 0);
+      const list = first ? kit.v.old : kit.v[z.biome]?.length ? kit.v[z.biome] : kit.v.old;
+      v = first ? list[def.first[into] % list.length] : list[((j * 2 + z.index * 3 + kAbs) % list.length + list.length) % list.length];
+    }
+    return { v, kit, tmp, bed: this.beds[z.biome === 'metro' ? 'tunnel' : def.bed] || this.beds.wood };
   }
 
-  update(dist) {
-    const first = Math.floor(dist / CHUNK) - 1, n = this.count;
+  /** Har kadr: bo'laklarni joylaydi, darvozalar, odamlar, osmon aralashmasi */
+  update(run, dt, ms = 16) {
+    const dist = run.s, first = Math.floor(dist / CHUNK) - 1, n = SLOTS;
+    this.schedule(run, ms);
+    this.people.begin();
     for (let k = 0; k < n; k++) {
       const index = first + k, slot = this.slots[((index % n) + n) % n];
-      if (slot.index !== index) { slot.index = index; slot.mesh.geometry = this.pick(index); }
-      const m = slot.mesh; m.position.z = -(index * CHUNK - dist); m.updateMatrix(); m.matrixWorldNeedsUpdate = true;
-      m.visible = m.position.z - CHUNK < 14;
+      if (slot.index !== index || slot.run !== run || !slot.v || slot.tmp) {
+        const p = this.pick(run, index);
+        if (p) { slot.index = index; slot.run = run; slot.v = p.v; slot.key = p.kit.key; slot.tmp = p.tmp; slot.bedG = p.bed; slot.main.geometry = p.v.main; if (p.v.detail) slot.detail.geometry = p.v.detail; }
+      }
+      const z = -(index * CHUNK - dist), vis = !!slot.v && z - CHUNK < 14;
+      for (const m of [slot.main, slot.detail, slot.bed]) { m.position.z = z; m.updateMatrix(); m.matrixWorldNeedsUpdate = true; }
+      slot.main.visible = vis; slot.bed.visible = vis; slot.detail.visible = vis && !!slot.v?.detail && z > -this.detail;
+      if (vis) { slot.bed.geometry = slot.bedG[z > -55 ? 0 : 1]; if (z > -125) this.people.place(slot.v.npcs, slot.key, z, k); }
     }
-    // Zona chegarasidagi darvozalar
-    let g = 0, z = zoneAt(Math.max(0, dist - 12));
-    for (let k = 0; k < 3 && g < 2; k++) {
-      const next = zoneAt(z.end);
-      if (next.biome !== 'metro' && z.biome !== 'metro' && next.start - dist < VIEW_AHEAD) { const m = this.gateMesh[g++]; m.visible = true; m.geometry = this.gates[GATES[next.biome]]; m.position.z = -(next.start - dist); }
-      if (k === 0 && z.index > 0 && zoneAt(z.start - 1).biome !== 'metro' && z.biome !== 'metro' && dist - z.start < 12 && g < 2) { const m = this.gateMesh[g++]; m.visible = true; m.geometry = this.gates[GATES[z.biome]]; m.position.z = -(z.start - dist); }
-      z = next;
+    this.people.end(dt);
+    // Viloyat darvozalari: chegarada (va boshida — 60 m da)
+    const R = run.regions, kNow = R.at(dist); let g = 0;
+    for (let kk = Math.max(0, kNow - 1); kk <= kNow + 1 && g < 2; kk++) {
+      const at = kk === 0 ? 60 : R.start(kk); if (at === undefined) continue;
+      const z = -(at - dist), kit = this.kits.get(R.index(kk));
+      if (z < 14 && z > -VIEW_AHEAD - 10 && kit?.ready && zoneAt(at).biome !== 'metro') { const m = this.gates[g++]; m.geometry = kit.gate; m.position.z = z; m.updateMatrix(); m.visible = true; }
     }
-    for (; g < 2; g++) this.gateMesh[g].visible = false;
+    for (; g < 2; g++) this.gates[g].visible = false;
+    return this.blend(run);
+  }
+
+  /** Osmon va yorug'lik: chegaradan 70 m oldin boshlanib, 10 m keyin tugaydi; tunnel ichida tunnel yorug'ligi */
+  blend(run) {
+    const R = run.regions, dist = run.s, k = R.at(dist), b0 = R.start(k), b1 = R.start(k + 1);
+    let A = this.kits.get(R.index(k)), B = null, w = 0;
+    if (k > 0 && dist < b0 + 10) { B = A; A = this.kits.get(R.index(k - 1)); w = sstep(b0 - 70, b0 + 10, dist); }
+    else if (b1 !== undefined) { B = this.kits.get(R.index(k + 1)); w = sstep(b1 - 70, b1 + 10, dist); }
+    if (!A?.ready) { A = B?.ready ? B : [...this.kits.values()].find((x) => x.ready); B = null; w = 0; }
+    if (!A?.ready) return { A: null, B: null, w: 0, T: null, tw: 0 };
+    if (!B?.ready) { B = null; w = 0; }
+    const z = zoneAt(dist), M = w > 0.5 && B ? B : A;
+    let tw = 0;
+    if (z.biome === 'metro' && M.tunnel) {
+      const into = dist - z.start, left = z.end - dist;
+      tw = Math.min(z.start > 0 ? sstep(10, 24, into) : 1, sstep(14, 30, left));
+    }
+    if (M.key !== this.curKey) { this.curKey = M.key; this.ambient.set(M.def.birds, M.def.motes); }
+    return { A, B, w, T: M.tunnel, tw };
   }
 }
 

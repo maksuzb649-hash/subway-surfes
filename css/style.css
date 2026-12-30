@@ -44,7 +44,7 @@ b { font-weight: 900; }
 .gap { width: 52px; }
 
 /* ---------- Plitka: burchagi kesilgan shakl ---------- */
-.btn, .plate, .card, .seg, .bar { border-radius: var(--cut); corner-shape: bevel; }
+.btn, .plate, .card, .seg, .bar, .region .medal, .region em, .next-stop { border-radius: var(--cut); corner-shape: bevel; }
 .plate { display: flex; align-items: center; gap: 7px; padding: 7px 14px; background: rgba(11, 42, 99, .82); border: 2px solid var(--line); font-size: 20px; line-height: 1.1; font-variant-numeric: tabular-nums; --cut: 10px; }
 .plate small { font-size: 14px; opacity: .85; }
 .plate b { white-space: nowrap; }
@@ -207,3 +207,33 @@ input[type=range]:focus-visible { outline: 3px solid #fff; }
 }
 @media (max-height: 640px) and (max-aspect-ratio: 1/1) { .btn.play { min-height: 62px; } .btn.tile { min-height: 52px; } .logo { width: min(72vw, 300px); } }
 @media (prefers-reduced-motion: reduce) { .btn .ic, .screen, .panel, .logo, .pw { animation: none !important; } }
+
+/* ---------- Viloyatlar: sarlavha, keyingi manzil, joriy viloyat belgisi ---------- */
+.region-chip { position: absolute; left: calc(var(--l) + 12px); top: calc(var(--t) + 92px); font-size: 15px; font-weight: 900; padding: 5px 11px 5px 7px; gap: 6px; letter-spacing: .02em; opacity: .92; --accent: #1f63b8; }
+.region-chip .ic { width: 22px; height: 22px; color: #fff; background: var(--accent); border-radius: 50%; padding: 3px; box-sizing: border-box; }
+.powers { top: calc(var(--t) + 136px); }
+.region { position: absolute; left: 0; right: 0; top: 15%; display: grid; justify-items: center; gap: 4px; pointer-events: none; opacity: 0; text-align: center; padding: 0 14px; --accent: #1f63b8; }
+.region.go { animation: regionIn 3.6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--delay, 0s); }
+.region .medal { width: 78px; height: 78px; display: grid; place-items: center; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent) 62%, color-mix(in srgb, var(--accent) 60%, #000)); border: 3px solid #ffe08a; --cut: 20px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+.region .medal svg { width: 50px; height: 50px; color: #fff; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .35)); }
+.region.go .medal { animation: medalIn 3.6s cubic-bezier(.2, .9, .25, 1.25) both; animation-delay: var(--delay, 0s); }
+.region .orn { display: flex; align-items: center; gap: 10px; width: min(84vw, 380px); margin-top: 6px; }
+.region .orn::before, .region .orn::after { content: ''; flex: 1; height: 3px; background: linear-gradient(90deg, transparent, #ffe08a); border-radius: 2px; }
+.region .orn::after { background: linear-gradient(90deg, #ffe08a, transparent); }
+.region small { font-size: clamp(17px, 5.2vw, 24px); font-weight: 900; letter-spacing: .12em; color: #ffe08a; -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; white-space: nowrap; }
+.region b { font-size: clamp(38px, 12.5vw, 64px); line-height: 1; font-weight: 900; color: #fff; -webkit-text-stroke: 11px var(--night); paint-order: stroke fill; letter-spacing: .02em; }
+.region.go b { animation: titleIn 3.6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--delay, 0s); }
+.region em { font-style: normal; font-weight: 600; font-size: clamp(14px, 4.2vw, 18px); color: #fff; background: rgba(11, 42, 99, .78); border: 2px solid var(--line); padding: 5px 14px; --cut: 9px; margin-top: 4px; }
+@keyframes regionIn { 0% { opacity: 0; } 8%, 84% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+@keyframes medalIn { 0% { transform: scale(.2) rotate(-90deg); } 14% { transform: scale(1.08) rotate(6deg); } 22%, 100% { transform: scale(1) rotate(0); } }
+@keyframes titleIn { 0% { transform: translateY(14px) scale(.9); letter-spacing: .3em; } 16%, 100% { transform: none; letter-spacing: .02em; } }
+.next-stop { position: absolute; left: 50%; top: calc(var(--t) + 150px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px 14px 9px 9px; background: rgba(11, 42, 99, .86); border: 2px solid #ffe08a; --cut: 10px; font-weight: 900; font-size: clamp(14px, 4.2vw, 18px); color: #fff; white-space: nowrap; opacity: 0; pointer-events: none; overflow: hidden; --accent: #1f63b8; }
+.next-stop .ic { width: 24px; height: 24px; color: #fff; background: var(--accent); border-radius: 50%; padding: 3px; box-sizing: border-box; flex: none; }
+.next-stop i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #ffe08a; transform-origin: left; transform: scaleX(0); }
+.next-stop.go { animation: nextIn 5.6s ease both; } .next-stop.go i { animation: nextBar 5.6s linear both; }
+@keyframes nextIn { 0% { opacity: 0; transform: translate(-50%, -12px); } 8%, 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes nextBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.sweep { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--accent, #fff) 35%, #fff) 0%, transparent 62%); mix-blend-mode: screen; }
+.sweep.go { animation: sweep 1.3s ease-out both; } @keyframes sweep { 0% { opacity: 0; } 18% { opacity: .55; } 100% { opacity: 0; } }
+@media (max-height: 640px) { .region { top: 10%; } .region .medal { width: 62px; height: 62px; } .region .medal svg { width: 40px; height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .region.go, .region.go .medal, .region.go b, .next-stop.go, .sweep.go { animation-duration: .01s; } .region.go { animation: regionFade 3s both; } @keyframes regionFade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }

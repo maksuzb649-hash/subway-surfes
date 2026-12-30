@@ -1,6 +1,6 @@
 import {
   PHYS as P, KINDS, SKINS, LANE_X, CAR_LEN, ROOF_Y, RAMP_LEN, POWERS, POWER_TYPES,
-  GEN_AHEAD, KEEP_BEHIND, speedAt, diffAt, lerp, clamp, powerTime,
+  GEN_AHEAD, KEEP_BEHIND, speedAt, diffAt, lerp, clamp, powerTime, REGION_SKINS,
 } from '../config.js';
 import { zoneAt, nextMetroStart } from './zones.js';
 
@@ -12,7 +12,8 @@ import { zoneAt, nextMetroStart } from './zones.js';
  * ulgurishi uchun tezlikka mos masofa saqlanadi.
  */
 export class Track {
-  constructor(rng, { tutorial = false, jetLevel = 0 } = {}) {
+  constructor(rng, { tutorial = false, jetLevel = 0, regions = null } = {}) {
+    this.regions = regions;
     this.rng = rng;
     this.jetLevel = jetLevel;
     this.obs = [];
@@ -35,7 +36,9 @@ export class Track {
   skin(kind, s) {
     const set = SKINS[kind];
     if (!set) return kind;
-    return this.rng.pick(set.any || set[zoneAt(s).biome]);
+    // Tasodifiy son har doim bittadan olinadi: viloyat qaysi bo'lishidan qat'i nazar yo'l bir xil chiqadi
+    const biome = zoneAt(s).biome, reg = this.regions && biome !== 'metro' ? REGION_SKINS[this.regions.key(this.regions.at(s))] : null;
+    return this.rng.pick(set.any || reg?.[kind] || set[biome]);
   }
 
   add(kind, lane, s, extra) {

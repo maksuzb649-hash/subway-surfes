@@ -7,7 +7,6 @@ const WY = -7;
 
 function base(b, r, arcs) {
   P.ground(b, -5.6, 5.6, -0.07, L.ASPHALT, 0xb9bcbf, 5);
-  P.rails(b, { sc: 0x8b8f93, st: 0xb7bbbe });
   for (const s of [-1, 1]) {
     // Suv: oqib turadigan yuza
     const x0 = s < 0 ? -48 : 5.6, x1 = s < 0 ? -5.6 : 48, n = 8, d = CHUNK / n;

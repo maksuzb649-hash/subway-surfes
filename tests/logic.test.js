@@ -7,6 +7,7 @@ import { makeRng } from '../js/logic/rng.js';
 import { shiftOf } from '../js/logic/player.js';
 import { nextMetroStart, zoneAt } from '../js/logic/zones.js';
 import { Bot } from './bot.js';
+import { RegionClock } from '../js/logic/regions.js';
 
 const DT = 1 / 60;
 
@@ -317,4 +318,40 @@ test('sirg\'alayotganda yana pastga surish: quti yuqoriga sakramaydi, eng past h
   }
   assert.ok(maxAfter < 1, 'past holatda qoladi');
   assert.ok(low > 25, 'past holat uzaydi');
+});
+
+// ---------- Viloyatlar ----------
+
+test('viloyatlar: har ~60 soniyalik o\'yinda almashadi, chegara tunnel ichida emas, tartib to\'g\'ri', () => {
+  const R = new RegionClock(); let s = 0, t = 0, prev = 0; const at = [];
+  for (; t < 13.5 * 60; t += DT) {
+    s += speedAt(s) * DT; R.sync(t, s); R.plan(s + 300);
+    const k = R.at(s); if (k !== prev) { at.push(t); prev = k; }
+  }
+  assert.equal(at.length, 13, '13,5 daqiqada 13 marta almashadi');
+  at.forEach((t0, i) => {
+    assert.ok(t0 >= (i + 1) * 60 - 0.5 && t0 < (i + 1) * 60 + 16, `${i + 1}-o'tish ${t0.toFixed(1)} s da`);
+    const b = R.start(i + 1), z = zoneAt(b);
+    assert.ok(z.biome !== 'metro' || b === z.start, 'chegara tunnel o\'rtasida emas');
+    assert.equal(b % 40, 0, 'chegara bo\'lak boshida');
+  });
+  assert.deepEqual([0, 1, 11, 12, 13].map((k) => R.key(k)), ['samarqand', 'buxoro', 'sirdaryo', 'samarqand', 'buxoro']);
+  const r5 = new RegionClock(5); assert.equal(r5.key(0), 'namangan');
+});
+
+test('viloyatlar: yo\'l va to\'siqlar viloyatga bog\'liq emas (faqat ko\'rinishi)', () => {
+  const plain = new Track(makeRng(77)), withR = new Track(makeRng(77), { regions: (() => { const r = new RegionClock(3); r.plan(5000); return r; })() });
+  plain.ensure(4000); withR.ensure(4000);
+  const sig = (tr) => tr.obs.map((o) => `${o.kind}:${o.lane}:${o.s0.toFixed(2)}`).join('|') + '#' + tr.coins.length + '#' + tr.picks.map((k) => k.type).join(',');
+  assert.equal(sig(withR), sig(plain));
+  assert.ok(withR.obs.some((o, i) => o.skin !== plain.obs[i].skin), 'ko\'rinishlar viloyatga qarab almashadi');
+});
+
+test('viloyatlar: haqiqiy o\'yinda 60 soniyada almashadi va "keyingi manzil" oldindan aytiladi', () => {
+  const run = new Run({ seed: 11 }), bot = new Bot(run, makeRng(5)), ev = [];
+  for (let t = 0; t < 130 && !run.over; t += DT) { bot.tick(DT); run.step(DT); for (const e of run.events) if (e.type.startsWith('region')) ev.push({ ...e, t: run.time }); run.events.length = 0; }
+  const next = ev.filter((e) => e.type === 'regionNext'), cross = ev.filter((e) => e.type === 'region');
+  assert.ok(!run.over, 'bot yiqilmadi');
+  assert.equal(cross.length, 2); assert.deepEqual(cross.map((e) => e.key), ['buxoro', 'xorazm']);
+  cross.forEach((e, i) => { assert.ok(Math.abs(e.t - (i + 1) * 60) < 16, `${e.key}: ${e.t.toFixed(1)} s`); assert.ok(next[i] && next[i].key === e.key && e.t - next[i].t > 2, 'oldindan aytildi'); });
 });

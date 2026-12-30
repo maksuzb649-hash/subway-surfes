@@ -46,11 +46,12 @@ export function tree(b, x, z, r, o = {}) {
   const tr = o.trunk ?? 0x8a6a4a, ty = h * 0.46;
   b.lathe(x, 0, z, [[0.34, 0, mixHex(tr, 0, 0.45)], [0.2, 0.7, tr], [0.16, ty], [0.1, ty + 1.1]], 6, { c: tr });
   for (let i = 0; i < 2; i++) { const a = r.range(0, TAU); b.tube([[x, ty * 0.75, z], [x + Math.cos(a) * sp * 0.6, ty + 0.9, z + Math.sin(a) * sp * 0.6]], 0.07, 4, { c: tr }); }
-  const n = o.n ?? 5;
+  const n = o.n ?? 5, away = Math.abs(x) < 12 ? Math.sign(x) || 1 : 0;   // yo'lga yaqin daraxt shox-shabbasi yo'l ustiga osilmaydi
   for (let i = 0; i < n; i++) {
-    const a = i / n * TAU + r.range(-0.4, 0.4), q = i === n - 1 ? 0 : sp * r.range(0.5, 0.75), rr = sp * r.range(0.62, 0.86);
+    const a = i / n * TAU + r.range(-0.4, 0.4), q = i === n - 1 ? 0 : sp * r.range(0.5, 0.75);
+    const cx = x + (away ? away * Math.abs(Math.cos(a)) : Math.cos(a)) * q, rr = away ? Math.max(0.6, Math.min(sp * r.range(0.62, 0.86), (Math.abs(cx) - 4.3) / 1.3)) : sp * r.range(0.62, 0.86);
     const y = h * (i === n - 1 ? 0.88 : r.range(0.6, 0.76)), k = r.range(-0.06, 0.12);
-    b.ball(x + Math.cos(a) * q, y, z + Math.sin(a) * q, rr, rr * 0.82, rr, { seg: 8, rows: 5, c: mixHex(d, 0x10240c, 0.25), top: mixHex(l, 0xffffff, Math.max(0, k)), warp: warp(r) });
+    b.ball(cx, y, z + Math.sin(a) * q, rr, rr * 0.82, rr, { seg: 8, rows: 5, c: mixHex(d, 0x10240c, 0.25), top: mixHex(l, 0xffffff, Math.max(0, k)), warp: warp(r) });
   }
 }
 
@@ -87,19 +88,9 @@ export function tulips(b, x, z, w, d, r, cols = [0xe23b3b, 0xf6c02c, 0xe85d9a, 0
 
 // ---------- Odamlar, chiroqlar, mayda buyumlar ----------
 
+/** Odam: endi jonli (npc.js chizadi) — bu yerda faqat joyi va qarab turgan tomoni yoziladi */
 export function person(b, x, y, z, ry, r) {
-  const skin = r.pick([0xe8b48c, 0xd99f74, 0xc98a60]), top = r.pick([0x2b6cb0, 0xc0392b, 0x2f855a, 0xd69e2e, 0x805ad5, 0xf5f5f5, 0x319795]), leg = r.pick([0x2d3748, 0x4a5568, 0x744210]);
-  const s = r.range(0.92, 1.06), robe = r.chance(0.35);
-  b.push(x, y, z, ry, s);
-  if (robe) b.loft([{ x: 0, y: 0.1, rx: 0.27, rz: 0.2 }, { x: 0, y: 0.95, rx: 0.2, rz: 0.15 }, { x: 0, y: 1.38, rx: 0.22, rz: 0.14 }, { x: 0, y: 1.46, rx: 0.08, rz: 0.08 }], 7, { c: top });
-  else {
-    for (const q of [-0.1, 0.1]) b.cyl(q, 0, 0, 0.07, 0.09, 0.85, 5, { c: leg, cap: false });
-    b.loft([{ x: 0, y: 0.8, rx: 0.18, rz: 0.12 }, { x: 0, y: 1.1, rx: 0.19, rz: 0.13 }, { x: 0, y: 1.4, rx: 0.22, rz: 0.13 }, { x: 0, y: 1.47, rx: 0.08, rz: 0.08 }], 7, { c: top });
-  }
-  for (const q of [-1, 1]) b.tube([[q * 0.22, 1.38, 0], [q * 0.29, 1.08, 0.04], [q * 0.25, 0.82, 0.1]], 0.055, 4, { c: top });
-  b.ball(0, 1.62, 0, 0.13, 0.155, 0.135, { seg: 7, rows: 5, c: skin });
-  if (r.chance(0.55)) { b.cyl(0, 1.67, 0, 0.135, 0.12, 0.09, 8, { c: 0x1c1c22, top: 0x1c1c22 }); } else b.ball(0, 1.67, -0.02, 0.142, 0.125, 0.145, { seg: 7, rows: 4, c: r.pick([0x1f1510, 0x3a2417]) });
-  b.pop();
+  b.npc(x, z, { y, ry: ry + Math.PI, mode: r.chance(0.35) ? 3 : 0, greet: r.chance(0.3) });
 }
 
 export function lampOld(b, x, z, y = 0) {

@@ -13,7 +13,21 @@ export const HINTS = {
   touch: { side: "Chapga yoki o'ngga suring", jump: 'Sakrash uchun tepaga suring', slide: 'Sirpanish uchun pastga suring' },
   keys:  { side: 'Chap yoki o\'ng strelkani bosing', jump: 'Sakrash: tepaga strelka', slide: 'Sirpanish: pastga strelka' },
 };
-export const ZONE_TEXT = { old: 'ESKI SHAHAR', metro: 'METRO', city: 'YANGI SHAHAR', bridge: "ANHOR KO'PRIGI", park: "BOG'" };
+// Viloyatlar: nomi, katta harflarda, qisqa tavsif va belgi rangi
+export const REGION_TEXT = {
+  samarqand:   { name: 'Samarqand',   up: 'SAMARQAND',   tag: 'Registon va moviy gumbazlar',   color: '#1f63b8' },
+  buxoro:      { name: 'Buxoro',      up: 'BUXORO',      tag: 'Minorai Kalon va qadimiy toqlar', color: '#b5652a' },
+  xorazm:      { name: 'Xorazm',      up: 'XORAZM',      tag: "Ichan qal'a devorlari",           color: '#0f8f8a' },
+  fargona:     { name: "Farg'ona",    up: "FARG'ONA",    tag: "Atlas va bog'lar vodiysi",        color: '#c2185b' },
+  andijon:     { name: 'Andijon',     up: 'ANDIJON',     tag: 'Gavjum bozorlar va mahallalar',   color: '#c0392b' },
+  namangan:    { name: 'Namangan',    up: 'NAMANGAN',    tag: 'Gullar shahri',                   color: '#d81b60' },
+  toshkent:    { name: 'Toshkent',    up: 'TOSHKENT',    tag: 'Poytaxt: metro va yangi shahar',  color: '#1a4fa8' },
+  jizzax:      { name: 'Jizzax',      up: 'JIZZAX',      tag: "Zomin tog'lari va archazorlar",   color: '#2e7d32' },
+  navoiy:      { name: 'Navoiy',      up: 'NAVOIY',      tag: 'Qizilqum va Raboti Malik',        color: '#d9822b' },
+  qashqadaryo: { name: 'Qashqadaryo', up: 'QASHQADARYO', tag: 'Shahrisabz va Oqsaroy',           color: '#183f8c' },
+  surxondaryo: { name: 'Surxondaryo', up: 'SURXONDARYO', tag: "Boysun tog' qishloqlari",         color: '#a8452a' },
+  sirdaryo:    { name: 'Sirdaryo',    up: 'SIRDARYO',    tag: "Daryo bo'yi va paxta dalalari",   color: '#1f7fae' },
+};
 export const QUALITY_TEXT = { auto: 'Avto', low: 'Past', medium: "O'rta", high: 'Yuqori' };
 
 /** 12345 → "12 345" */

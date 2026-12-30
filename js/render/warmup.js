@@ -7,9 +7,11 @@ import { heroGeometry } from './characters.js';
  * Shunda yangi joy birinchi marta ko'ringanda o'yin "qotib" qolmaydi.
  */
 export async function warmUp(game, step) {
-  const { stage, scenery, track, hero, effects, world } = game, r = stage.renderer, tmp = new THREE.Group();
-  const geos = [...Object.values(scenery.geo).flat(), ...Object.values(scenery.gates)];
-  for (const g of geos) { const m = new THREE.Mesh(g, world); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = stage.quality.envShadow; m.position.set(0, -500, -100); tmp.add(m); }
+  const { stage, scenery, track, hero, effects, people, ambient } = game, r = stage.renderer, tmp = new THREE.Group();
+  // Boshlang'ich viloyat bo'laklari, odamlar, qushlar va zarralar sahnada turgan holda shaderlar tayyorlanadi
+  scenery.update(game.run, 0); ambient.update(0.016, 0, 0);
+  for (const s of scenery.slots) { s.main.visible = s.bed.visible = true; s.detail.visible = !!s.v?.detail; }
+  for (const set of people.sets.values()) for (const o of set) if (!o.crowd.mesh.count) { o.crowd.mesh.count = 1; o.crowd.mesh.visible = true; }
   stage.scene.add(tmp);
   for (const k in track.pools) { const p = track.pools[k]; p.begin(); p.add(0, -500, -100); p.end(); }
   effects.shield.visible = effects.wave.visible = effects.lines.visible = true; effects.spawn({ x: 0, y: -50, z: -20, life: 9 }); effects.update(0.001, { move: 0, hero: { x: 0, y: 0, ground: 0 }, fast: 1, shield: true, blob: 0.3 });
