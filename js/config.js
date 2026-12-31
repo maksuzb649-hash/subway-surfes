@@ -1,6 +1,6 @@
 // O'yinning barcha sozlamalari shu yerda: o'lchamlar metrda, vaqt soniyada.
 
-export const VERSION = '1.9.0';
+export const VERSION = '2.0.0';
 
 // --- Yo'l o'lchamlari ---
 export const LANE_W = 2.6;

@@ -141,10 +141,10 @@ Keyin `npm start` bilan `http://localhost:8080/tools/measure_bola.html` ni ochin
 
 ## Android ilova (APK)
 
-Tayyor ilova: [`RELEASE/ToshkentRunner-1.9.0.apk`](RELEASE/ToshkentRunner-1.9.0.apk) — o'rnatish tartibi [`RELEASE/README.md`](RELEASE/README.md) da. Belgisi — `android/icon-source.jpg` rasmi.
+Tayyor ilova: [`RELEASE/ToshkentRunner-2.0.0.apk`](RELEASE/ToshkentRunner-2.0.0.apk) — o'rnatish tartibi [`RELEASE/README.md`](RELEASE/README.md) da. Belgisi — `android/icon-source.jpg` rasmi.
 
 - O'yin to'liq ilova ichida: internet kerak emas (WebView fayllarni ilovaning o'zidan oladi, natijalar telefonda saqlanadi). Internet faqat online bo'lim uchun va faqat o'yin serveriga (Supabase) hamda Google profil rasmlariga.
-- Online bo'lim uchun: Google orqali kirish tashqi brauzerda ochilib, ilovaga qaytadi; rasm/video tanlash, ovozli xabar (mikrofon faqat ruxsat bilan), ilova yopiq bo'lsa ham tizim bildirishnomalari, chatda klaviatura yozish maydonini yopmaydi.
+- Online bo'lim uchun: Google'siz mehmon sifatida kirish yoki Google orqali kirish (tashqi brauzerda ochilib, ilovaga qaytadi); kirish sessiyasi Android Keystore bilan shifrlangan holda saqlanadi; rasm/video tanlash, ovozli xabar va ovozli qo'ng'iroq (mikrofon faqat ruxsat bilan, qo'ng'iroqda quloq/karnay rejimi), ilova yopiq bo'lsa ham tizim bildirishnomalari, chatda klaviatura yozish maydonini yopmaydi.
 - To'liq ekran, ekran o'chmaydi, telefonni burganda o'yin qayta boshlanmaydi; fonga o'tganda pauza va ovoz to'xtaydi; "Orqaga" tugmasi o'yin ichida ishlaydi.
 - Android 7.0+, yangilangan "Android System WebView" (yoki Chrome) kerak.
 
@@ -158,15 +158,17 @@ bash android/build.sh            # → RELEASE/ToshkentRunner-<versiya>.apk
 
 Imzo kaliti repozitoriyada saqlanmaydi (`~/.toshkent-runner/`): ilovani keyinroq yangilash uchun xuddi shu kalit kerak.
 
-## Online bo'lim: chat, bildirishnomalar, Ega paneli
+## Online bo'lim: chat, do'stlar, qo'ng'iroq, MINFIK OWNER PANEL
 
-Menyudagi **CHAT** va **PROFIL** tugmalari. Google akkaunti bilan kiriladi (o'yinning o'zi kirmasdan ham o'ynaladi).
+Menyudagi **CHAT** va **PROFIL** tugmalari (o'yinning o'zi kirmasdan ham o'ynaladi). Google akkaunt shart emas: CHAT birinchi ochilganda mehmon akkaunt avtomatik ochiladi, keyin uni Google'ga bog'lash mumkin.
 
-- **Chat**: shaxsiy va guruh suhbatlari, matn, emoji, o'yinning 24 ta stikeri, rasm, video, ovozli xabar; javob berish, tahrirlash, o'chirish, uzatish; yetkazildi/o'qildi belgilari, "yozmoqda…", online holat, o'yinchi qidirish (taxallus yoki TR-kod), bloklash, shikoyat.
-- **Bildirishnomalar**: egasining xabarlari va e'lonlari, moderatsiya xabarlari; Android ilovada ilova yopiq bo'lsa ham keladi.
-- **Profil**: rasm, taxallus, o'yinchi kodi, maxfiylik (kim yoza oladi, online holat), bloklanganlar, o'yin statistikasi.
-- **Ega paneli** (faqat maksuzb649@gmail.com, server tomonida tekshiriladi): umumiy statistika (jami, online, bugun kirganlar, yangilar, obunachilar, versiyalar, 14 kunlik faollik), o'yinchilarni Gmail/ID/kod bo'yicha qidirish va profil, bloklash/ochish (sabab, muddat), bildirishnoma yuborish (ko'rib chiqish, tarix), shikoyatlar, guruhlar, chat holati, sababli kirish jurnali, xatolar va server holati.
-- **Xavfsizlik**: Gmail boshqalarga ko'rinmaydi; 13 yoshgacha chat yopiq; notanish odam xabari so'rov bo'lib keladi; telefon, email, havola va haqoratlar yashiriladi; spam cheklovlari serverda.
+- **Chat**: shaxsiy va guruh suhbatlari, matn, emoji, o'yinning 24 ta stikeri, rasm, video, ovozli xabar; javob berish, tahrirlash, o'chirish, uzatish; yetkazildi/o'qildi belgilari, "yozmoqda…", online holat, bloklash, shikoyat.
+- **Do'stlar**: o'yinchini taxallus bo'yicha qidirish (o'yinchi ID'si boshqalarga ko'rsatilmaydi), do'stlik so'rovi, qabul/rad, "Faqat do'stlar yoza oladi".
+- **Ovozli qo'ng'iroq**: shaxsiy suhbatda; ovoz qurilmadan qurilmaga shifrlangan (WebRTC); o'tkazib yuborilgan qo'ng'iroq bildirishnomasi.
+- **Bildirishnomalar**: xabarlar, do'stlik so'rovlari, qo'ng'iroqlar, egasining e'lonlari; Android ilovada ilova yopiq bo'lsa ham keladi.
+- **Profil**: rasm, takrorlanmaydigan taxallus, maxfiylik (kim yoza oladi, online holat), bloklanganlar, o'yin statistikasi, Google bilan bog'lash, barcha qurilmalardan chiqish.
+- **MINFIK OWNER PANEL** (faqat ega — serverda yozilgan bitta Google akkaunt; taxallus yoki qurilma ma'lumoti bilan ega bo'lib bo'lmaydi; har ochishda autentifikator ilovasi kodi): statistika, o'yinchilarni boshqarish (bloklash/ochish, bildirishnoma, zaxiradan tiklash), shikoyatlar va moderatsiya, sessiyalar va xavfsizlik jurnali, realtime va server holati, TURN sozlamasi, zaxiralar.
+- **Xavfsizlik**: Gmail boshqalarga ko'rinmaydi; 13 yoshgacha chat yopiq; notanish odam xabari so'rov bo'lib keladi; telefon, email, havola va haqoratlar yashiriladi; spam va qidiruv cheklovlari serverda; CSP.
 
 Sozlash, xavfsizlik va bildirishnomalar haqida batafsil: [`ONLINE.md`](ONLINE.md).
 
@@ -198,9 +200,11 @@ Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan
 
 Aholi uchun testlar: 15 ta model faylida kerakli animatsiyalar borligi, har ishga mos odam tayinlanishi (o'rindiqqa o'tira oladigani, dalaga dehqon, rastaga sotuvchi, qurilishga quruvchi, o'yinga bola), suhbat guruhida hamma bir turda va navbat bilan gapirishi, narsa ichida yoki havoda turgan odam olib tashlanishi, har viloyatda yetarli aholi va butun o'yin bo'ylab har xil ish borligi.
 
-Online bo'lim uchun (`tests/online.test.js`): mijoz chaqiradigan har bir server funksiyasi migratsiyada borligi va parametr nomlari mosligi, hamma server funksiyalari `SECURITY DEFINER` + bo'sh `search_path` + kirish tekshiruvi bilan yozilgani, `admin_*` funksiyalari egalikni tekshirishi, ega faqat Google orqali tasdiqlangan email bo'lishi, hamma jadvalda RLS yoqilgani, chat himoyasi (spam, so'rov cheklovi, 13 yoshgacha yopiq), stikerlar va uch tildagi matnlar to'liqligi, har bir server xato kodiga matn borligi.
+Online bo'lim uchun (`tests/online.test.js`): mijoz chaqiradigan har bir server funksiyasi migratsiyada borligi va parametr nomlari mosligi, hamma server funksiyalari `SECURITY DEFINER` + bo'sh `search_path` + kirish tekshiruvi bilan yozilgani, har bir `admin_*` funksiyasi ega darvozasidan (Google ega + MFA + sessiya) o'tishi, ega faqat serverda yozilgan Google akkaunt bo'lishi va MINFIK taxallusi band qilingani, hamma jadvalda RLS yoqilgani, CSP (ichki skriptlar xeshi), chat himoyasi, stikerlar va uch tildagi matnlar to'liqligi, har bir server xato va rad etish kodiga matn borligi.
 
-Server sinovlari (`supabase/tests/run_local.sh`, mahalliy PostgreSQL kerak): Supabase'ga o'xshash muhitda to'rt migratsiya qo'llanadi va 168 ta tekshiruv o'tadi — mijoz chaqiradigan 56 ta funksiyaning hammasi ega, oddiy o'yinchi, 13 yoshgacha, bloklangan va kirmagan foydalanuvchi nomidan; RLS, fayl ombori va yopiq kanal ruxsatlari, spam cheklovlari, shaxsiy ma'lumot yashirish, moderatsiya jurnali.
+Server sinovlari (`supabase/tests/run_local.sh`, mahalliy PostgreSQL kerak): Supabase'ga o'xshash muhitda barcha migratsiyalar qo'llanadi va 267 ta tekshiruv o'tadi — server funksiyalari ega (MFA bilan va MFA'siz, bekor qilingan sessiya), oddiy o'yinchi, mehmon, 13 yoshgacha, bloklangan va kirmagan foydalanuvchi nomidan; egaga taqlid, o'xshash taxalluslar, qidiruv hujumi, do'stlar, qo'ng'iroq holatlari, zaxira/tiklash; RLS, fayl ombori va yopiq kanal ruxsatlari, spam cheklovlari, shaxsiy ma'lumot yashirish, moderatsiya jurnali.
+
+Brauzer sinovlari (`tests/ui/`, Python Playwright va Chrome kerak, `npm start` ishlab turganda): soxta Supabase moduli bilan interfeys oqimlari — mehmon kirish, do'stlar, qo'ng'iroq oynalari, ega paneli MFA darvozasi, CSP bilan o'yin; `two_devices.py` — bitta brauzerda ikki "qurilma" orasida realtime xabar, o'qildi belgisi va haqiqiy WebRTC qo'ng'iroq.
 
 Android ilova uchun: fayl manzillarini (yo'l, fayl turi, ilova fayllaridan tashqariga chiqmaslik) tekshiruvchi sinov `android/build.sh` ichida, har qurishda ishlaydi.
 
@@ -212,7 +216,7 @@ Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~180 soniyada bo'lishi
 index.html            barcha ekranlar (o'zbek tilida)
 css/style.css         interfeys ko'rinishi
 css/online.css        online bo'lim ko'rinishi (chat, profil, Ega paneli)
-js/online/            online bo'lim: sessiya, Google orqali kirish, realtime, chat, Ega paneli (ONLINE.md)
+js/online/            online bo'lim: sessiya, mehmon va Google kirish, realtime, chat, do'stlar, qo'ng'iroq, Ega paneli (ONLINE.md)
 supabase/migrations/  server: jadvallar, RLS, funksiyalar, fayl ombori, realtime
 supabase/tests/       server sinovlari (mahalliy PostgreSQL)
 vendor/supabase/      @supabase/supabase-js (bitta ES modul)
@@ -254,7 +258,7 @@ js/render/trackbed.js temir yo'l: relslar, shpallar, shag'al
 js/core/              o'yin holatlari, boshqaruv, ovoz va musiqa, saqlash
 js/ui/                menyular, do'kon, sozlamalar, rekordlar
 js/ui/i18n.js         uch tildagi hamma matnlar
-tests/                avtomatik testlar va sinov boti
+tests/                avtomatik testlar va sinov boti (tests/ui — brauzer sinovlari)
 vendor/three/         Three.js kutubxonasi va GLTFLoader
 assets/models/        Bola 3D modeli (bola.glb)
 assets/               shrift va ilova belgilari

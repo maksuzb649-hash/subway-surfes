@@ -349,6 +349,9 @@ details.group > .on-list { padding: 10px 12px; }
 .kpi.teal b { color: var(--teal); } .kpi.gold b { color: var(--gold); } .kpi.red b { color: #ff9aa2; }
 .card.group.adm { padding-bottom: 12px; }
 .adm > :not(.ghead) { margin: 10px 14px 0; }
+.adm > .btn.wide, .adm > .on-input { width: calc(100% - 28px); }
+.adm > .mfa-qr { margin: 12px auto 0; }
+.adm > .mfa-steps { margin: 10px 14px 0 34px; }
 .bars14 { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; height: 160px; align-items: end; }
 .bars14 .b { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
 .bars14 i { width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: linear-gradient(var(--gold), var(--gold-3)); }
@@ -375,6 +378,68 @@ details.err summary { display: grid; grid-template-columns: auto minmax(0, 1fr);
 details.err summary small { grid-column: 1 / -1; color: var(--muted); }
 details.err pre { max-height: 200px; overflow: auto; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, .3); font: 11px/1.4 monospace; white-space: pre-wrap; user-select: text; }
 .brow.wrap { justify-content: center; }
+
+/* ---------- MINFIK: ega belgisi, mehmon, do'stlar ---------- */
+i.own { display: inline-flex; vertical-align: -2px; margin-left: 5px; color: var(--gold); filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .5)); }
+i.own .ic { width: 15px; height: 15px; }
+.own-tag, .guest-tag, .fr-tag { display: inline-flex; align-items: center; gap: 5px; align-self: center; padding: 3px 10px; border-radius: 999px; font: 700 12px var(--body); }
+.own-tag { color: var(--gold-ink); background: linear-gradient(#ffec7a, var(--gold-2)); }
+.own-tag .ic, .fr-tag .ic { width: 14px; height: 14px; }
+.guest-tag { color: var(--sky-2); background: rgba(6, 22, 63, .55); border: 1px dashed var(--line); }
+.fr-tag { color: #04342f; background: var(--teal); }
+.pmail.guest { color: var(--sky-2); }
+.guest-card { border: 2px dashed rgba(255, 216, 74, .55); }
+.lg-guest { margin-top: 8px; width: 100%; }
+.seg.wrap { flex-wrap: wrap; }
+.on-seg { margin: 8px 0 4px; min-height: 46px; }
+.on-seg button { position: relative; }
+.on-seg .cnt { position: static; min-width: 20px; height: 20px; line-height: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font: 800 11px var(--body); }
+.on-seg .cnt[hidden] { display: none; }
+.crow.frq { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.frq-who { display: flex; align-items: center; gap: 10px; flex: 1 1 180px; min-width: 0; text-align: left; color: inherit; }
+.frq-act { display: flex; gap: 6px; flex: none; margin-left: auto; }
+.card.nf.tap { cursor: pointer; }
+.phint.chk { min-height: 1.2em; font-weight: 700; }
+.phint.chk.ok { color: var(--teal); }
+.phint.chk.bad { color: #ff9aa2; }
+.btn.round.sm.call { background: linear-gradient(#5ff2a6, #1fbf6b); color: #053a1f; }
+
+/* ---------- ovozli qo'ng'iroq ---------- */
+.call-ov { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(var(--t, 0px) + 24px) 20px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  background: radial-gradient(120% 80% at 50% 20%, #1d4fa8 0%, #0a2463 55%, #061541 100%); color: #fff; text-align: center; }
+.call-ov .cl-top { position: absolute; top: calc(var(--t, 0px) + 14px); left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 6px; color: var(--sky-2); font: 600 12px var(--body); }
+.call-ov .cl-top .ic { width: 14px; height: 14px; }
+.cl-who { border-radius: 50%; padding: 6px; }
+.cl-who.pulse { animation: clPulse 1.6s ease-out infinite; }
+@keyframes clPulse { 0% { box-shadow: 0 0 0 0 rgba(255, 216, 74, .55); } 100% { box-shadow: 0 0 0 26px rgba(255, 216, 74, 0); } }
+.cl-name { font: 900 clamp(22px, 6vw, 30px) var(--display); letter-spacing: .02em; display: inline-flex; align-items: center; }
+.cl-status { min-height: 24px; color: var(--sky-2); font: 700 16px var(--body); }
+.cl-time { font: 800 20px var(--display); color: #fff; font-variant-numeric: tabular-nums; }
+.cl-acts { display: flex; gap: 22px; margin-top: 26px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.cl-b { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 74px; color: #fff; font: 700 12px var(--body); background: none; }
+.cl-b .ic { width: 30px; height: 30px; padding: 19px; box-sizing: content-box; border-radius: 50%; background: rgba(255, 255, 255, .14); border: 2px solid rgba(255, 255, 255, .25); }
+.cl-b.no .ic { background: #e23b4b; border-color: #ff9aa2; }
+.cl-b.yes .ic { background: #1fbf6b; border-color: #8cf5bf; animation: clPulse 1.4s ease-out infinite; }
+.cl-b.tg.on .ic { background: #fff; color: #0a2463; }
+.cl-b:active .ic { transform: scale(.94); }
+.cl-b:focus-visible .ic { outline: 3px solid #fff; outline-offset: 3px; }
+.call-ov.compact { inset: auto 8px auto 8px; top: calc(var(--t, 0px) + 8px); padding: 10px; border-radius: 18px; gap: 0; justify-content: flex-start; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.cl-mini { display: flex; align-items: center; gap: 10px; width: 100%; }
+.cl-mini .cl-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.cl-mini .cl-name { font-size: 18px; }
+.cl-mini .cl-acts { margin: 0; gap: 10px; flex-wrap: nowrap; }
+.cl-mini .cl-b { min-width: 0; }
+.cl-mini .cl-b .ic { width: 22px; height: 22px; padding: 12px; }
+
+/* ---------- ega paneli: MFA, sessiyalar, zaxira ---------- */
+.mfa-qr { display: block; margin: 8px auto; width: 200px; height: 200px; padding: 10px; border-radius: 14px; background: #fff; }
+.mfa-code { text-align: center; font: 800 28px var(--display); letter-spacing: .35em; }
+.mfa-steps { margin: 4px 0 8px 18px; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.crow.sess, .crow.bk { display: flex; align-items: center; gap: 10px; }
+.crow.sess .ic, .crow.bk > .ic { width: 22px; height: 22px; flex: none; color: var(--sky-2); }
+.crow.sess .cm b { flex-wrap: wrap; white-space: normal; row-gap: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .cl-who.pulse, .cl-b.yes .ic { animation: none; } }
 
 @media (min-width: 720px) { .bub { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .on-sheet, .on-toast, .on-modal { transition: none; } .spin { animation-duration: 2s; } .msg.flash .bub { animation: none; } }

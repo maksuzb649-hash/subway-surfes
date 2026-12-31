@@ -227,6 +227,14 @@ ok('o\'qildi/yetkazildi belgisi yozildi', one("select last_read_id from public.c
 one("select public.chat_mark(%s, 1, 1)", (C,), user=ALI)
 ok('belgi orqaga qaytmaydi', one("select last_read_id from public.conversation_members where conversation_id = %s and user_id = %s", (C, ALI)) == top)
 ok('chat_info: a\'zolarning o\'qigan joyi ko\'rinadi', any(x['read'] == top for x in one("select public.chat_info(%s)", (C,), user=ZAR)['members']))
+# taxallus o'zgarsa a'zolik versiyasi (rev) oshadi — suhbatdosh ekranida ism realtime orqali yangilanadi
+rev0 = [x for x in one("select public.chat_info(%s)", (C,), user=ZAR)['members'] if x['id'] == ALI][0].get('rev')
+nick0 = one("select nickname from public.profiles where id = %s", (ALI,))
+one("select public.profile_update(p_nickname => 'AliYangi_7')", user=ALI)
+m1 = [x for x in one("select public.chat_info(%s)", (C,), user=ZAR)['members'] if x['id'] == ALI][0]
+ok('chat_info: taxallus o\'zgargach rev oshdi va yangi ism ko\'rindi', rev0 is not None and m1['rev'] == rev0 + 1 and m1['nickname'] == 'AliYangi_7', (rev0, m1))
+one("select public.profile_update(p_nickname => %s)", (nick0,), user=ALI)
+run("delete from public.activity where user_id = %s and kind = 'nick'", (ALI,))   # kunlik taxallus chegarasiga ta'sir qilmasin
 
 # ---------------------------------------------------------------- realtime kanal ruxsati
 def topic_insert(user, conv):

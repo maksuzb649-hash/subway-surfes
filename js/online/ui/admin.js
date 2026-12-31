@@ -1,6 +1,7 @@
-// EGA PANELI — faqat server ega deb tasdiqlagan akkauntga ko'rinadi (me().is_admin) va har bir amal serverda yana tekshiriladi.
-// Hamma raqamlar haqiqiy jadvallardan (admin_* funksiyalari). Shaxsiy yozishmaga kirish faqat sabab yozilib, 30 daqiqalik
-// ruxsat bilan va jurnalga yozilgan holda.
+// MINFIK OWNER PANEL — faqat server ega deb tasdiqlagan akkauntga ko'rinadi (me().is_admin). Har bir amal serverda yana
+// tekshiriladi: Google + email, MFA (TOTP, aal2), oxirgi 12 soatdagi kod va bekor qilinmagan sessiya. Panel ochilganda MFA
+// yoqilmagan bo'lsa — yoqish, yoqilgan bo'lsa — 6 xonali kod so'raladi; 15 daqiqa harakatsizlikda panel qulflanadi.
+// Hamma raqamlar haqiqiy jadvallardan. Shaxsiy yozishmaga kirish faqat sabab yozilib, 30 daqiqalik ruxsat bilan va jurnalga yozilgan holda.
 import { h, ic, btn, avatar, stamp, hm, num, bytes, toast, confirmBox, promptBox, custom, spinner, empty, copyText } from './dom.js';
 import { errText } from '../i18n.js';
 import { VERSION } from '../../config.js';
@@ -13,7 +14,8 @@ const when = (ts) => (ts ? stamp(ts) : '—');
 const put = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 const REASON = { spam: 'Spam', abuse: 'Haqorat', personal: 'Shaxsiy ma‘lumot', sexual: 'Nomaqbul mazmun', violence: 'Zo‘ravonlik/tahdid', scam: 'Firibgarlik', other: 'Boshqa' };
 const ACT = {
-  signup: 'Ro‘yxatdan o‘tdi', session: 'O‘yinga kirdi', run: 'O‘ynadi', setup: 'Profilni sozladi', nick: 'Taxallusini o‘zgartirdi', report: 'Shikoyat yubordi',
+  signup: 'Ro‘yxatdan o‘tdi', session: 'O‘yinga kirdi', friend_request: 'Do‘stlik so‘rovi yubordi', friend_accept: 'Do‘stlikni qabul qildi',
+  friend_remove: 'Do‘stlikdan chiqardi', call: 'Qo‘ng‘iroq qildi', run: 'O‘ynadi', setup: 'Profilni sozladi', nick: 'Taxallusini o‘zgartirdi', report: 'Shikoyat yubordi',
   banned: 'Bloklandi', unbanned: 'Blokdan chiqarildi', auto_ban: 'Avtomatik cheklandi', group_create: 'Guruh yaratdi', notify: 'Bildirishnoma yubordi',
   moderation_access: 'Yozishmaga moderatsiya kirishi', block_user: 'O‘yinchini blokladi', report_resolved: 'Unga oid shikoyat ko‘rib chiqildi',
   message_removed: 'Xabari moderator tomonidan o‘chirildi', group_moderated: 'Guruh moderatsiyasi', group_kicked: 'Guruhdan chiqarildi',
@@ -28,20 +30,91 @@ const actText = (a) => {
   if (a.kind === 'notify') return `${ACT.notify} (${m.target === 'all' ? 'hammaga' : 'bitta o‘yinchiga'}, ${num(m.recipients)} ta)`;
   return ACT[a.kind] || a.kind;
 };
+const EVENT = {
+  admin_denied: 'Ega funksiyasiga ruxsatsiz urinish', admin_probe: 'Ega panelini tekshirish urinishi', mfa_required: 'MFA kodisiz urinish',
+  mfa_stale: 'Eskirgan MFA bilan urinish', session_revoked: 'Bekor qilingan sessiya bilan urinish', owner_impersonation: 'Egaga taqlid (MINFIK nomi)',
+  search_flood: 'Qidiruv hujumi (avtomatik so‘rovlar)', not_authenticated: 'Kirmasdan urinish',
+};
+const AUDIT = {
+  block: 'Blokladi', unblock: 'Blokdan chiqardi', notify: 'Bildirishnoma yubordi', report_resolved: 'Shikoyatni hal qildi', report_rejected: 'Shikoyatni rad etdi',
+  delete_message: 'Xabarni o‘chirdi', group_set: 'Guruhni boshqardi', group_kick: 'Guruhdan chiqardi', open_conversation: 'Yozishmani ochdi (moderatsiya)',
+  view_player: 'O‘yinchi kartasini ko‘rdi', session_revoke: 'Sessiyani bekor qildi', settings_turn: 'Qo‘ng‘iroq serverini o‘zgartirdi',
+  backup_create: 'Zaxira oldi', backup_export: 'Zaxirani yuklab oldi', backup_delete: 'Zaxirani o‘chirdi', backup_restore_player: 'O‘yinchini zaxiradan tikladi',
+};
+const uaShort = (ua) => { const u = String(ua || ''); return /ToshkentRunnerApp/.test(u) ? 'Android ilova' : /Android/.test(u) ? 'Android brauzer' : /iPhone|iPad/.test(u) ? 'iOS' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : (u.slice(0, 40) || 'noma‘lum'); };
 const scopeText = (b) => (b?.scope === 'chat' ? 'Chat cheklangan' : 'Bloklangan');
 const banLine = (b) => (b ? `${scopeText(b)}: ${b.reason}${b.until ? ` — ${when(b.until)} gacha` : ' — cheksiz'}${b.auto ? ' (avtomatik)' : ''}` : 'Faol');
 
 function kpi(label, value, cls) { return h('div.kpi', { cls: cls || '' }, h('b', null, value), h('small', null, label)); }
 function section(icon, title, ...kids) { return h('div.card.group.adm', null, h('div.ghead', null, ic(icon), h('span', null, title)), ...kids); }
 function seg(opts, cur, fn) { return h('div.seg', null, opts.map(([k, text]) => { const b = btn('', null, text, () => fn(k)); b.setAttribute('aria-pressed', String(k === cur)); return b; })); }
-const fail = (box, e) => box.replaceChildren(h('div.on-empty', null, ic('o-warn'), h('p', null, errText(e))));
+const fail = (box, e) => box.replaceChildren(h('div.on-empty', null, ic('o-warn'), h('p', null, GATE_TEXT[e?.message] || errText(e))));
+const GATE_TEXT = { mfa_required: 'MFA kodi kerak — panelni qayta oching', mfa_stale: 'MFA kodi eskirgan — panelni qayta oching', session_revoked: 'Sessiya bekor qilingan — qayta kiring' };
+
+const GATE = new Set(['mfa_required', 'mfa_stale', 'session_revoked', 'forbidden', 'not_authenticated']);
 
 export function adminView(ui) {
-  const o = ui.o, A = o.api.admin, body = h('div.on-scroll.on-pad2'); let sub = 'stats', timer = 0;
+  const o = ui.o, A = o.api.admin, body = h('div.on-scroll.on-pad2'); let sub = 'stats', timer = 0, unlocked = false, idleT = 0;
   const tabs = h('div.seg.adm-tabs');
-  const defs = [['stats', 'Statistika'], ['players', 'O‘yinchilar'], ['notify', 'Bildirishnoma'], ['mod', 'Moderatsiya'], ['system', 'Tizim']];
+  const defs = [['stats', 'Statistika'], ['players', 'O‘yinchilar'], ['notify', 'Bildirishnoma'], ['mod', 'Moderatsiya'], ['security', 'Xavfsizlik'], ['system', 'Tizim']];
   const paintTabs = () => tabs.replaceChildren(...defs.map(([k, text]) => { const b = btn('', null, text, () => { sub = k; paintTabs(); open(); }); b.setAttribute('aria-pressed', String(k === sub)); return b; }));
-  function open() { clearInterval(timer); body.scrollTop = 0; ({ stats, players, notify: notifyTab, mod, system })[sub](); }
+  function open() { clearInterval(timer); body.scrollTop = 0; if (!unlocked) { gate(); return; } tabs.hidden = false; ({ stats, players, notify: notifyTab, mod, security, system })[sub](); }
+  // server darvozadan o'tkazmasa (MFA eskirdi, sessiya bekor qilindi) — kod qayta so'raladi
+  const fail = (box, e) => { if (GATE.has(e?.message)) { unlocked = false; gate(e.message); return; } box.replaceChildren(h('div.on-empty', null, ic('o-warn'), h('p', null, errText(e)))); };
+  // 15 daqiqa harakatsiz — panel qulflanadi (TOTP kodi qayta so'raladi)
+  const poke = () => { clearTimeout(idleT); idleT = setTimeout(() => { if (unlocked) { unlocked = false; if (ui.top()?.key === 'admin') gate('idle'); } }, 15 * 60 * 1000); };
+  body.addEventListener('pointerdown', poke, { passive: true });
+
+  // ---------- MFA darvozasi ----------
+  async function gate(why) {
+    clearInterval(timer); tabs.hidden = true; body.replaceChildren(spinner('Xavfsizlik tekshirilmoqda…'));
+    let st, mf;
+    try { [st, mf] = await Promise.all([A.status(), o.mfaState()]); } catch (e) { body.replaceChildren(h('div.on-empty', null, ic('o-warn'), h('p', null, errText(e)), btn('btn.gold', 'i-again', 'Qayta urinish', () => gate()))); return; }
+    if (!st.owner) { body.replaceChildren(h('p.on-err', null, 'Ruxsat yo‘q')); return; }
+    if (st.ready && why !== 'idle') { unlocked = true; poke(); open(); return; }
+    if (!st.session_ok && st.aal === 'aal2') {
+      body.replaceChildren(section('o-devices', 'Sessiya bekor qilingan', h('p', null, 'Bu qurilmadagi sessiya boshqa joydan bekor qilingan. Xavfsizlik uchun qaytadan kiring.'),
+        btn('btn.wide.gold', 'o-logout', 'Chiqish va qayta kirish', () => o.signOut())));
+      return;
+    }
+    const err = h('p.on-err', { role: 'alert' });
+    const codeIn = h('input.on-input.mfa-code', { inputmode: 'numeric', autocomplete: 'one-time-code', maxLength: 6, placeholder: '000000', 'aria-label': '6 xonali kod' });
+    const verify = async (factorId, b) => {
+      err.textContent = ''; const code = codeIn.value.replace(/\D/g, '');
+      if (code.length !== 6) { err.textContent = '6 xonali kodni kiriting'; return; }
+      b.disabled = true;
+      try { await o.mfaVerify(factorId, code); const s2 = await A.status(); if (!s2.ready) throw new Error(s2.session_ok ? 'mfa_required' : 'session_revoked'); unlocked = true; poke(); toast('Ega paneli ochildi'); open(); }
+      catch (e) { err.textContent = e.message === 'mfa_code_bad' ? 'Kod noto‘g‘ri yoki eskirgan — ilovadagi yangi kodni kiriting' : errText(e); b.disabled = false; codeIn.select(); }
+    };
+    if (mf.factors.length) {
+      const f = mf.factors[0];
+      const go = btn('btn.wide.gold', 'o-key', 'TASDIQLASH', () => verify(f.id, go));
+      codeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') verify(f.id, go); });
+      body.replaceChildren(section('o-shield', why === 'idle' ? 'Panel qulflandi' : 'Ikki bosqichli tasdiq (MFA)',
+        h('p', null, why === 'idle' ? '15 daqiqa harakat bo‘lmadi. Davom etish uchun autentifikator ilovasidagi kodni kiriting.' : why === 'mfa_stale' ? 'Kod oxirgi marta 12 soatdan oldin kiritilgan. Yangi kodni kiriting.' : 'MINFIK paneli faqat Google akkaunt + autentifikator ilovasidagi 6 xonali kod bilan ochiladi.'),
+        codeIn, err, go, h('small.on-note', null, `Omil: ${f.friendly_name || 'TOTP'}. Telefon yo‘qolsa — Supabase panelida Authentication → Users → MFA omilini o‘chiring.`)));
+      setTimeout(() => codeIn.focus(), 50);
+      return;
+    }
+    // omil yo'q: yoqish (QR kod)
+    const start = btn('btn.wide.gold', 'o-shield', 'HIMOYANI YOQISH', async () => {
+      start.disabled = true; err.textContent = '';
+      try {
+        const en = await o.mfaEnroll();
+        const go = btn('btn.wide.gold', 'o-key', 'TASDIQLASH VA OCHISH', () => verify(en.id, go));
+        codeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') verify(en.id, go); });
+        body.replaceChildren(section('o-shield', 'MFA: autentifikator ilovasini ulash',
+          h('ol.mfa-steps', null, h('li', null, 'Google Authenticator, Microsoft Authenticator yoki shunga o‘xshash ilovani oching.'), h('li', null, 'QR kodni skanerlang (yoki kalitni qo‘lda kiriting).'), h('li', null, 'Ilova ko‘rsatgan 6 xonali kodni yozing.')),
+          en.qr ? h('img.mfa-qr', { src: en.qr, alt: 'MFA QR kodi', width: 200, height: 200 }) : null,
+          btn('mycode', 'o-copy', en.secret, async () => { if (await copyText(en.secret)) toast('Kalit nusxalandi'); }),
+          codeIn, err, go, h('small.on-note', null, 'Kalitni hech kimga bermang. U faqat shu qurilmada bir marta ko‘rsatiladi.')));
+        setTimeout(() => codeIn.focus(), 50);
+      } catch (e) { err.textContent = errText(e); start.disabled = false; }
+    });
+    body.replaceChildren(section('o-shield', 'Ega akkauntini himoyalash',
+      h('p', null, 'MINFIK OWNER PANEL ikki bosqichli tasdiqsiz ochilmaydi. Server har bir ega amalida Google akkaunt, MFA kodi (oxirgi 12 soat) va sessiya bekor qilinmaganini tekshiradi.'),
+      start, err));
+  }
 
   // ---------- statistika ----------
   async function stats() {
@@ -56,7 +129,9 @@ export function adminView(ui) {
         h('div.kpis', null, kpi('Jami o‘yinchilar', num(s.total_players)), kpi('Hozir online', num(s.online_now), 'teal'), kpi('Bugun kirganlar', num(s.active_today)),
           kpi('Bugun yangi', num(s.new_today), 'gold'), kpi('7 kunda yangi', num(s.new_7d)), kpi('Bildirishnoma obunachilari (faol qurilma)', num(s.push_subscribers)),
           kpi('Bloklanganlar', num(s.banned_now), s.banned_now ? 'red' : ''), kpi('Ochiq shikoyatlar', num(s.reports_open), s.reports_open ? 'red' : ''),
-          kpi('Bugungi xabarlar', num(s.messages_today)), kpi('Bugungi o‘yinlar', num(s.runs_today)), kpi('Jami o‘yinlar', num(s.runs_total)), kpi('24 soatdagi xatolar', num(s.errors_24h), s.errors_24h ? 'red' : '')),
+          kpi('Bugungi xabarlar', num(s.messages_today)), kpi('Bugungi o‘yinlar', num(s.runs_today)), kpi('Jami o‘yinlar', num(s.runs_total)), kpi('24 soatdagi xatolar', num(s.errors_24h), s.errors_24h ? 'red' : ''),
+          kpi('Mehmon akkauntlar', num(s.guests)), kpi('Do‘stliklar', num(s.friendships)), kpi('Bugungi qo‘ng‘iroqlar', num(s.calls_today)),
+          kpi('Xavfsizlik hodisalari (24 soat)', num(s.security_24h), s.security_24h ? 'gold' : ''), kpi('Rad etilgan ega urinishlari (24 soat)', num(s.admin_denied_24h), s.admin_denied_24h ? 'red' : '')),
         section('o-chart', 'Faol o‘yinchilar — 14 kun (Toshkent vaqti)', chart, h('small.on-note', null, 'Faol: o‘sha kuni o‘yinga kirgan, o‘ynagan yoki ro‘yxatdan o‘tgan o‘yinchilar.')),
         section('o-server', 'O‘yin versiyalari (so‘nggi 7 kun)', s.versions.length ? h('div.tbl', null, s.versions.map((v) => h('div.tr', null, h('span', null, `v${v.version}`), h('span', null, v.platform), h('b', null, num(v.players))))) : h('p.on-note', null, 'Hali ma‘lumot yo‘q')),
         section('o-clock', 'So‘nggi faoliyat', act.length ? h('div.alist', null, act.map((a) => h('button.ar', { type: 'button', on: { click: () => a.user_id && ui.push(playerView(ui, a.user_id)) } }, h('b', null, a.nickname || '—'), h('span', null, actText(a)), h('small', null, when(a.created_at))))) : h('p.on-note', null, 'Hali faoliyat yo‘q')),
@@ -68,17 +143,17 @@ export function adminView(ui) {
   // ---------- o'yinchilar ----------
   let pq = '', pf = 'all', poff = 0;
   function players() {
-    const input = h('input.on-input.search', { type: 'search', value: pq, placeholder: 'Gmail, o‘yinchi ID, TR-kod yoki taxallus', 'aria-label': 'Qidirish' });
+    const input = h('input.on-input.search', { type: 'search', value: pq, placeholder: 'Gmail, o‘yinchi ID, TR-kod yoki taxallus (faqat egaga)', 'aria-label': 'Qidirish' });
     const list = h('div.on-list'), filters = h('div');
-    const paintF = () => filters.replaceChildren(seg([['all', 'Hammasi'], ['online', 'Online'], ['today', 'Bugun'], ['new', 'Yangi'], ['banned', 'Bloklangan'], ['reported', 'Shikoyat']], pf, (k) => { pf = k; poff = 0; paintF(); load(); }));
+    const paintF = () => filters.replaceChildren(seg([['all', 'Hammasi'], ['online', 'Online'], ['today', 'Bugun'], ['new', 'Yangi'], ['banned', 'Bloklangan'], ['reported', 'Shikoyat'], ['guests', 'Mehmon'], ['google', 'Google']], pf, (k) => { pf = k; poff = 0; paintF(); load(); }));
     let t = 0; input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { pq = input.value.trim(); poff = 0; load(); }, 350); });
     async function load() {
       list.replaceChildren(spinner());
       try {
         const r = await A.players(pq, pf, poff);
         list.replaceChildren(h('small.on-note', null, `Topildi: ${num(r.total)}`), ...r.items.map((p) => h('button.crow', { type: 'button', on: { click: () => ui.push(playerView(ui, p.id)) } },
-          avatar(p.nickname, p.avatar, 44, p.online), h('div.cm', null, h('b', null, p.nickname, p.ban ? h('span.chip.red', null, scopeText(p.ban)) : null, p.open_reports ? h('span.chip.gold', null, `${p.open_reports} shikoyat`) : null),
-            h('span', null, `${p.email} · ${p.code}`), h('small', null, `Oxirgi: ${when(p.last_seen_at)} · ${num(p.runs)} o‘yin`)))),
+          avatar(p.nickname, p.avatar, 44, p.online), h('div.cm', null, h('b', null, p.nickname, p.owner ? h('i.own', null, ic('o-crown', 'ic sm')) : null, p.guest ? h('span.chip', null, 'mehmon') : null, p.ban ? h('span.chip.red', null, scopeText(p.ban)) : null, p.open_reports ? h('span.chip.gold', null, `${p.open_reports} shikoyat`) : null),
+            h('span', null, `${p.guest ? 'Google’siz (mehmon)' : p.email} · ${p.code}`), h('small', null, `Oxirgi: ${when(p.last_seen_at)} · ${num(p.runs)} o‘yin`)))),
         h('div.brow', null, poff > 0 ? btn('btn.sm.ghost', null, '← Oldingi', () => { poff = Math.max(0, poff - 30); load(); }) : null, poff + 30 < r.total ? btn('btn.sm.ghost', null, 'Keyingi →', () => { poff += 30; load(); }) : null));
         if (!r.items.length) list.append(empty('o-search', 'Hech kim topilmadi'));
       } catch (e) { fail(list, e); }
@@ -184,12 +259,48 @@ export function adminView(ui) {
     paintTop(); body.replaceChildren(top, box); load();
   }
 
+  // ---------- xavfsizlik ----------
+  async function security() {
+    body.replaceChildren(spinner('Yuklanmoqda…'));
+    try {
+      const x = await A.security();
+      if (sub !== 'security') return;
+      const sess = x.sessions.map((q) => h('div.crow.sess', null, ic('o-devices', 'ic'), h('div.cm', null, h('b', null, uaShort(q.ua), q.current ? h('span.chip.teal', null, 'shu qurilma') : null, q.aal === 'aal2' ? h('span.chip', null, 'MFA') : null),
+        h('span', null, `IP ${q.ip || '—'} · kirgan ${when(q.created_at)}`), h('small', null, `Oxirgi faollik: ${when(q.refreshed_at)}`)),
+        q.current ? null : btn('btn.sm.danger-btn', 'o-close', 'Chiqarish', async () => {
+          if (!(await confirmBox('Bu sessiya bekor qilinsinmi?', `${uaShort(q.ua)}, IP ${q.ip || '—'}. O‘sha qurilmada ega funksiyalari darhol ishlamay qoladi.`, 'BEKOR QILISH'))) return;
+          try { await A.sessionRevoke(q.id); toast('Sessiya bekor qilindi'); security(); } catch (e) { toast(errText(e), { bad: true }); }
+        })));
+      body.replaceChildren(
+        h('div.kpis', null, kpi('Rad etilgan ega urinishlari (24 soat)', num(x.counts.denied_24h), x.counts.denied_24h ? 'red' : 'teal'), kpi('Barcha hodisalar (24 soat)', num(x.counts.events_24h)),
+          kpi('Egaga taqlid (7 kun)', num(x.counts.impersonation_7d), x.counts.impersonation_7d ? 'gold' : ''), kpi('Qidiruv hujumi (24 soat)', num(x.counts.search_flood_24h)),
+          kpi('Faol sessiyalar', num(x.sessions.length)), kpi('MFA omillari', num(x.factors.filter((f) => f.status === 'verified').length), 'teal')),
+        section('o-devices', 'Ega akkaunti sessiyalari', sess.length ? h('div.on-list', null, sess) : h('p.on-note', null, 'Sessiya yo‘q'),
+          x.sessions.length > 1 ? btn('btn.sm.danger-btn', 'o-logout', 'Boshqa barcha qurilmalardan chiqarish', async () => {
+            if (!(await confirmBox('Boshqa barcha sessiyalar bekor qilinsinmi?', 'Faqat shu qurilma qoladi.', 'HAMMASINI BEKOR QILISH'))) return;
+            try { const r = await A.sessionRevoke(null, true); toast(`Bekor qilindi: ${num(r.revoked)}`); security(); } catch (e) { toast(errText(e), { bad: true }); }
+          }) : null,
+          h('small.on-note', null, 'Ega funksiyalari har chaqiruvda sessiya bekor qilinmaganini tekshiradi: bekor qilingan qurilma darhol ruxsatini yo‘qotadi.')),
+        section('o-shield', 'MFA (ikki bosqichli tasdiq)', h('div.tbl', null, ...x.factors.map((f) => h('div.tr', null, h('span', null, f.name || f.type), h('b', null, `${f.status === 'verified' ? 'faol' : 'tasdiqlanmagan'} · ${when(f.last_used)}`)))),
+          h('small.on-note', null, 'Ega funksiyalari faqat MFA kodi bilan (aal2) va kod oxirgi 12 soatda kiritilgan bo‘lsa ishlaydi.')),
+        section('o-warn', 'Xavfsizlik hodisalari', x.events.length ? h('div.alist', null, x.events.map((e) => h('button.ar', { type: 'button', on: { click: () => e.user_id && ui.push(playerView(ui, e.user_id)) } },
+          h('b', null, `${EVENT[e.kind] || e.kind}${e.hits > 1 ? ` · ${num(e.hits)}×` : ''}`), h('span', null, `${e.nickname || (e.user_id ? 'o‘yinchi' : 'kirmagan')} · ${e.action || ''}${e.ip ? ` · IP ${e.ip}` : ''}${e.detail?.nick ? ` · “${e.detail.nick}”` : ''}`),
+          h('small', null, `${when(e.last_at)}${e.hits > 1 ? ` (birinchi: ${when(e.created_at)})` : ''}`)))) : h('p.on-note', null, 'Hodisa yo‘q')),
+        section('o-clock', 'Ega harakatlari jurnali (o‘zgartirib bo‘lmaydi)', x.audit.length ? h('div.alist', null, x.audit.map((a) => h('div.ar', null, h('b', null, AUDIT[a.action] || a.action),
+          h('span', null, `${a.target_nick || a.target || ''}${a.detail?.reason ? ` · ${a.detail.reason}` : ''}${a.ip ? ` · IP ${a.ip}` : ''}`), h('small', null, when(a.created_at))))) : h('p.on-note', null, 'Hali harakat yo‘q')),
+        section('o-key', 'Kirish jurnali (Supabase Auth, ega akkaunti)', x.auth_log.length ? h('div.alist', null, x.auth_log.map((l) => h('div.ar', null, h('b', null, l.action || '—'), h('span', null, l.ip ? `IP ${l.ip}` : ''), h('small', null, when(l.created_at))))) : h('p.on-note', null, 'Yozuv yo‘q (Supabase bu jurnalni bazaga yozmasligi mumkin — loglar bo‘limida ko‘rinadi)')));
+    } catch (e) { fail(body, e); }
+  }
+
   // ---------- tizim ----------
   async function system() {
     body.replaceChildren(spinner('Yuklanmoqda…'));
     try {
-      const t0 = performance.now(), s = await A.server(), ping = Math.round(performance.now() - t0), er = await A.errors();
+      const t0 = performance.now(), s = await A.server(), ping = Math.round(performance.now() - t0);
+      const [er, rt, cfg, bk] = await Promise.all([A.errors(), A.realtime(), A.settings(), A.backups()]);
       if (sub !== 'system') return;
+      const rtBox = h('div'), turnBox = h('div'), bkBox = h('div');
+      paintRealtime(rtBox, rt); paintTurn(turnBox, cfg); paintBackups(bkBox, bk);
       const tables = Object.entries(s.tables || {}).sort((a, b) => b[1].rows - a[1].rows).slice(0, 10);
       body.replaceChildren(
         h('div.kpis', null, kpi('Server javobi', `${ping} ms`, ping < 600 ? 'teal' : 'red'), kpi('Realtime', o.rt === 'SUBSCRIBED' ? 'ulangan' : o.rt, o.rt === 'SUBSCRIBED' ? 'teal' : 'red'),
@@ -198,6 +309,9 @@ export function adminView(ui) {
           h('div.tr', null, h('span', null, 'Server vaqti'), h('b', null, new Date(s.db_time).toLocaleString())), h('div.tr', null, h('span', null, 'PostgreSQL'), h('b', null, s.pg_version)),
           h('div.tr', null, h('span', null, 'Ishga tushgan'), h('b', null, new Date(s.started_at).toLocaleString())), h('div.tr', null, h('span', null, 'Realtime jadvallar'), h('b', null, (s.realtime_tables || []).join(', '))),
           h('div.tr', null, h('span', null, 'Oxirgi xato'), h('b', null, when(s.last_error_at))), h('div.tr', null, h('span', null, 'Bu qurilma'), h('b', null, platform())))),
+        section('o-pulse', 'Chat, qo‘ng‘iroq va realtime holati', rtBox),
+        section('o-phone', 'Qo‘ng‘iroq serveri (TURN)', turnBox),
+        section('o-save', 'Zaxira va tiklash', bkBox),
         section('o-image', 'Fayl ombori', (s.storage || []).length ? h('div.tbl', null, s.storage.map((b) => h('div.tr', null, h('span', null, b.bucket), h('b', null, `${num(b.files)} fayl · ${bytes(b.bytes)}`)))) : h('p.on-note', null, 'Hali fayl yo‘q')),
         section('o-chart', 'Jadvallar', h('div.tbl', null, tables.map(([k, v]) => h('div.tr', null, h('span', null, k), h('b', null, `${num(v.rows)} qator · ${bytes(v.bytes)}`))))),
         section('o-warn', 'Xatolar (7 kun, guruhlangan)', er.groups.length ? h('div.alist', null, er.groups.map((g) => h('details.err', null, h('summary', null, h('b', null, `${num(g.n)}×`), h('span', null, g.message), h('small', null, when(g.last))),
@@ -206,12 +320,69 @@ export function adminView(ui) {
     } catch (e) { fail(body, e); }
   }
 
+  // realtime: server ko'rsatkichlari + shu qurilmadan haqiqiy kanal sinovi (yuborilgan xabar qancha vaqtda qaytadi)
+  function paintRealtime(box, rt) {
+    const test = h('b', null, '—');
+    const run = async () => {
+      test.textContent = 'tekshirilmoqda…';
+      const t1 = performance.now(), ch = o.sb.channel(`tr-ping-${Math.random().toString(36).slice(2, 10)}`, { config: { broadcast: { self: true } } });
+      let done = false;
+      const end = (txt) => { if (done) return; done = true; test.textContent = txt; try { o.sb.removeChannel(ch); } catch { /* yopilgan */ } };
+      ch.on('broadcast', { event: 'ping' }, () => end(`${Math.round(performance.now() - t1)} ms — ishlayapti`));
+      ch.subscribe((st) => { if (st === 'SUBSCRIBED') ch.send({ type: 'broadcast', event: 'ping', payload: { t: Date.now() } }); else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') end(`xato: ${st}`); });
+      setTimeout(() => end('javob kelmadi (10 s)'), 10000);
+    };
+    put(box, h('div.kpis', null, kpi('Hozir online', num(rt.online_now), 'teal'), kpi('Online mehmonlar', num(rt.online_guests)), kpi('Faol suhbatlar (5 daq.)', num(rt.active_chats_5m)),
+      kpi('Xabarlar (1 daq. / 1 soat)', `${num(rt.messages_1m)} / ${num(rt.messages_1h)}`), kpi('Qo‘ng‘iroq: faol / jiringlayapti', `${num(rt.calls_active)} / ${num(rt.calls_ringing)}`),
+      kpi('Bugun: qo‘ng‘iroq / javob', `${num(rt.calls_today)} / ${num(rt.calls_answered_today)}`), kpi('Bugun ulanmagan', num(rt.calls_failed_today), rt.calls_failed_today ? 'gold' : ''),
+      kpi('O‘rtacha suhbat', `${Math.floor((rt.avg_call_sec_today || 0) / 60)}:${String((rt.avg_call_sec_today || 0) % 60).padStart(2, '0')}`)),
+    h('div.tbl', null, h('div.tr', null, h('span', null, 'Realtime jadvallari'), h('b', null, (rt.publication || []).join(', '))),
+      h('div.tr', null, h('span', null, 'Shu qurilma realtime ulanishi'), h('b', null, o.rt === 'SUBSCRIBED' ? 'ulangan' : String(o.rt))),
+      h('div.tr', null, h('span', null, 'Kanal sinovi (yuborish → qabul)'), test),
+      h('div.tr', null, h('span', null, 'TURN server'), h('b', null, rt.turn ? 'sozlangan' : 'yo‘q (faqat STUN)')),
+      h('div.tr', null, h('span', null, 'Fon bildirishnoma qurilmalari (24 soat)'), h('b', null, num(rt.push_devices_24h)))),
+    btn('btn.sm.ghost', 'o-pulse', 'Realtime’ni sinash', run),
+    h('small.on-note', null, 'O‘yinning o‘zi bir kishilik; "multiplayer" bu yerda o‘yinchilar o‘rtasidagi jonli aloqa — chat, qo‘ng‘iroq, online holati.'));
+    run();
+  }
+  function paintTurn(box, cfg) {
+    const t = cfg.turn;
+    const urls = h('input.on-input', { value: (t?.urls || []).join(', '), placeholder: 'turn:turn.misol.uz:3478, turns:turn.misol.uz:5349', 'aria-label': 'TURN manzillari' });
+    const user = h('input.on-input', { value: t?.username || '', placeholder: 'Foydalanuvchi nomi', autocomplete: 'off', 'aria-label': 'TURN foydalanuvchi' });
+    const pass = h('input.on-input', { type: 'password', placeholder: t?.has_credential ? '•••••• (saqlangan — o‘zgartirish uchun yozing)' : 'Parol', autocomplete: 'new-password', 'aria-label': 'TURN paroli' });
+    const err = h('p.on-err', { role: 'alert' });
+    put(box, h('p.on-note', null, 'Ovoz to‘g‘ridan-to‘g‘ri qurilmalar orasida o‘tadi (STUN). Ba‘zi mobil tarmoqlarda ulanish uchun TURN server kerak bo‘ladi. Ma‘lumotlar kodda emas, serverda saqlanadi va faqat qo‘ng‘iroq paytida kirgan o‘yinchiga beriladi.'),
+      urls, user, pass, err,
+      h('div.brow', null, btn('btn.sm.gold', 'o-save', 'Saqlash', async () => {
+        err.textContent = '';
+        const list = urls.value.split(/[\s,]+/).filter(Boolean);
+        if (!list.length || !user.value.trim() || (!pass.value && !t?.has_credential)) { err.textContent = 'Manzil, foydalanuvchi va parolni kiriting'; return; }
+        if (!pass.value) { err.textContent = 'Xavfsizlik uchun parolni qayta kiriting'; return; }
+        try { paintTurn(box, await A.settingsSet('turn', { urls: list, username: user.value.trim(), credential: pass.value })); toast('Saqlandi'); } catch (e) { err.textContent = e.message === 'bad_value' ? 'Noto‘g‘ri qiymat: manzil turn:host:port ko‘rinishida bo‘lsin' : errText(e); }
+      }), t ? btn('btn.sm.ghost', 'o-trash', 'O‘chirish', async () => { if (await confirmBox('TURN sozlamasi o‘chirilsinmi?', null, 'O‘CHIRISH')) { try { paintTurn(box, await A.settingsSet('turn', null)); toast('O‘chirildi'); } catch (e) { err.textContent = errText(e); } } }) : null),
+      t ? h('small.on-note', null, `Oxirgi o‘zgarish: ${when(cfg.turn_updated_at)}`) : null);
+  }
+  function paintBackups(box, bk) {
+    const list = bk.items.map((b) => h('div.crow.bk', null, ic(b.kind === 'auto' ? 'o-clock' : 'o-save', 'ic'), h('div.cm', null, h('b', null, `${b.kind === 'auto' ? 'Avtomatik' : 'Qo‘lda'} · ${when(b.created_at)}`),
+      h('span', null, `${num(b.counts.profiles)} profil · ${num(b.counts.friendships)} do‘stlik · ${num(b.counts.conversations)} suhbat · ${bytes(b.bytes)}`), b.note ? h('small', null, b.note) : null),
+      btn('btn.sm.ghost', 'o-down', null, () => downloadBackup(ui, b), 'Yuklab olish'),
+      btn('btn.sm.ghost', 'o-trash', null, async () => { if (!(await confirmBox('Zaxira o‘chirilsinmi?', when(b.created_at), 'O‘CHIRISH'))) return; try { await A.backupDelete(b.id); paintBackups(box, await A.backups()); } catch (e) { toast(errText(e), { bad: true }); } }, 'O‘chirish')));
+    put(box, h('p.on-note', null, `${bk.cron ? 'Har kuni soat 03:00 da (Toshkent) avtomatik zaxira olinadi, oxirgi 7 tasi saqlanadi.' : 'Avtomatik zaxira (pg_cron) yoqilmagan — qo‘lda oling.'} Zaxirada profillar, statistika, do‘stlar, bloklar, suhbatlar ro‘yxati, shikoyatlar va bildirishnomalar bor (chat xabarlari va fayllar yo‘q). Yuklab olingan fayl — bazadan tashqaridagi nusxa.`),
+      btn('btn.sm.gold', 'o-save', 'Hozir zaxira olish', async (ev) => {
+        const b = ev.currentTarget; b.disabled = true;
+        try { const r = await A.backupCreate(null); toast(`Zaxira olindi: ${num(r.counts.profiles)} profil`); paintBackups(box, await A.backups()); } catch (e) { toast(errText(e), { bad: true }); b.disabled = false; }
+      }),
+      list.length ? h('div.on-list', null, list) : h('p.on-note', null, 'Hali zaxira yo‘q'),
+      h('small.on-note', null, 'O‘yinchini tiklash: O‘yinchilar → o‘yinchi → “Zaxiradan tiklash”.'));
+  }
+
   paintTabs();
   return {
-    key: 'admin', title: 'EGA PANELI', el: h('div.on-col', null, tabs, body),
+    key: 'admin', title: 'MINFIK OWNER PANEL', el: h('div.on-col', null, tabs, body),
     act: () => [btn('btn.round.sm', 'i-again', null, () => open(), 'Yangilash')],
     show: () => { if (!o.me?.is_admin) { body.replaceChildren(h('p.on-err', null, 'Ruxsat yo‘q')); return; } open(); },
     hide: () => clearInterval(timer),
+    destroy: () => { clearInterval(timer); clearTimeout(idleT); },
     openNotify: (p) => { sub = 'notify'; paintTabs(); clearInterval(timer); notifyTab(p); },
   };
 }
@@ -222,7 +393,7 @@ function pickAdminPlayer(ui) {
   return custom((close) => {
     const s = h('input.on-input.search', { type: 'search', placeholder: 'Gmail, ID, TR-kod yoki taxallus', autofocus: true, 'aria-label': 'Qidirish' }), list = h('div.on-list.scrolly');
     s.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => {
-      try { const r = await A.players(s.value.trim(), 'all', 0); list.replaceChildren(...r.items.map((p) => h('button.crow', { type: 'button', on: { click: () => close(p) } }, avatar(p.nickname, p.avatar, 38), h('div.cm', null, h('b', null, p.nickname), h('span', null, `${p.email} · ${p.code}`))))); }
+      try { const r = await A.players(s.value.trim(), 'all', 0); list.replaceChildren(...r.items.map((p) => h('button.crow', { type: 'button', on: { click: () => close(p) } }, avatar(p.nickname, p.avatar, 38), h('div.cm', null, h('b', null, p.nickname), h('span', null, `${p.guest ? 'mehmon' : p.email} · ${p.code}`))))); }
       catch (e) { list.replaceChildren(h('p.on-err', null, errText(e))); }
     }, 320); });
     return h('div.on-sheet.tall', null, h('div.sh-title', null, 'O‘yinchini tanlang'), s, list, btn('sh-item.cancel', null, 'Bekor qilish', () => close(null)));
@@ -237,24 +408,28 @@ function playerView(ui, id) {
     box.replaceChildren(spinner());
     try {
       const p = await A.player(id), s = p.stats || {}, c = p.counts;
-      box.replaceChildren(
+      put(box,
         h('div.card.pcard', null, avatar(p.nickname, p.avatar || p.google_avatar, 84, p.online), h('div.pnick', null, h('b', null, p.nickname)),
           h('span.chip', { cls: p.ban ? 'red' : 'teal' }, banLine(p.ban)),
-          btn('mycode', 'o-copy', p.email, async () => { if (await copyText(p.email)) toast('Nusxa olindi'); }),
+          p.is_owner ? h('span.chip.gold', null, 'MINFIK — ega') : null, p.guest ? h('span.chip', null, 'Mehmon akkaunt (Google’siz)') : null,
+          p.email ? btn('mycode', 'o-copy', p.email, async () => { if (await copyText(p.email)) toast('Nusxa olindi'); }) : null,
           btn('mycode', 'o-copy', `ID: ${p.id}`, async () => { if (await copyText(p.id)) toast('Nusxa olindi'); }),
           h('small.on-note', null, `${p.code} · ${p.google_name || ''}`)),
         h('div.brow.wrap', null,
           !p.is_owner ? btn('btn.sm.danger-btn', 'o-block', p.ban ? 'Blokni o‘zgartirish' : 'Bloklash', () => blockForm(p)) : null,
           p.ban ? btn('btn.sm.buy', 'o-check', 'Blokdan chiqarish', unblock) : null,
-          btn('btn.sm.gold', 'o-bell', 'Bildirishnoma', () => { ui.pop(); ui.adminV?.openNotify({ id: p.id, nickname: p.nickname, email: p.email, avatar: p.avatar || p.google_avatar, code: p.code }); })),
+          btn('btn.sm.gold', 'o-bell', 'Bildirishnoma', () => { ui.pop(); ui.adminV?.openNotify({ id: p.id, nickname: p.nickname, email: p.email, avatar: p.avatar || p.google_avatar, code: p.code }); }),
+          btn('btn.sm.ghost', 'o-save', 'Zaxiradan tiklash', () => restoreFromBackup(ui, p, load))),
         section('o-user', 'Profil', h('div.tbl', null, tr('Ro‘yxatdan o‘tgan', when(p.created_at)), tr('Oxirgi faollik', `${when(p.last_seen_at)}${p.online ? ' (online)' : ''}`), tr('Oxirgi kirish (Google)', when(p.last_sign_in_at)),
-          tr('Qurilma', `${p.platform || '—'} · v${p.version || '?'}`), tr('Yosh guruhi', { u13: '13 yoshgacha', '13_17': '13–17', '18p': '18+' }[p.age_group] || 'tanlanmagan'), tr('Kim yoza oladi', { everyone: 'Hamma', requests: 'So‘rov orqali', nobody: 'Hech kim' }[p.dm_policy]),
+          tr('Qurilma', `${p.platform || '—'} · v${p.version || '?'}`), tr('Yosh guruhi', { u13: '13 yoshgacha', '13_17': '13–17', '18p': '18+' }[p.age_group] || 'tanlanmagan'), tr('Kim yoza oladi', { everyone: 'Hamma', friends: 'Faqat do‘stlar', requests: 'So‘rov orqali', nobody: 'Hech kim' }[p.dm_policy]),
           tr('Online holat', p.show_online ? 'ko‘rinadi' : 'yashirin'), tr('Kirish usuli', (p.providers || []).join(', ')))),
         section('o-chart', 'O‘yin statistikasi', h('div.tbl', null, tr('O‘yinlar', num(s.runs)), tr('Eng uzoq masofa', `${num(s.best_distance)} m`), tr('Eng ko‘p ochko', num(s.best_score)), tr('Jami masofa', `${num(s.total_distance)} m`),
           tr('Jami tanga', num(s.total_coins)), tr('O‘ynagan vaqt', `${Math.round((s.play_seconds || 0) / 60)} daqiqa`), tr('Eng uzoq viloyat', `${(s.max_region || 0) + 1}`), tr('Oxirgi o‘yin', when(s.last_run_at)),
           s.imported ? tr('Qurilmadan qo‘shilgan', `${num(s.imported.runs)} o‘yin, ${num(s.imported.distance)} m`) : null)),
         section('o-chat', 'Chat va xavfsizlik', h('div.tbl', null, tr('Xabarlar (jami / 7 kun)', `${num(c.messages)} / ${num(c.messages_7d)}`), tr('Yashirilgan xabarlar (7 kun)', num(c.flagged_7d)), tr('Faol suhbatlar', num(c.conversations)),
-          tr('Unga shikoyatlar (jami / ochiq)', `${num(c.reports_against)} / ${num(c.reports_open)}`), tr('U yuborgan shikoyatlar', num(c.reports_made)), tr('Uni bloklaganlar', num(c.blocked_by)), tr('Bildirishnoma qurilmalari', num(c.devices)))),
+          tr('Unga shikoyatlar (jami / ochiq)', `${num(c.reports_against)} / ${num(c.reports_open)}`), tr('U yuborgan shikoyatlar', num(c.reports_made)), tr('Uni bloklaganlar', num(c.blocked_by)), tr('Bildirishnoma qurilmalari', num(c.devices)),
+          tr('Do‘stlar', num(c.friends)), tr('Qo‘ng‘iroqlar (7 kun)', num(c.calls_7d)), tr('Xavfsizlik hodisalari', num(c.security_events)))),
+        (p.events || []).length ? section('o-shield', 'Xavfsizlik hodisalari', h('div.alist', null, p.events.map((e) => h('div.ar', null, h('b', null, EVENT[e.kind] || e.kind), h('span', null, `${e.action || ''} · ${e.hits}×${e.ip ? ` · IP ${e.ip}` : ''}`), h('small', null, when(e.last_at)))))) : null,
         section('o-block', 'Bloklar tarixi', p.bans.length ? h('div.alist', null, p.bans.map((b) => h('div.ar', null, h('b', null, scopeText(b)), h('span', null, `${b.reason}${b.auto ? ' (avtomatik)' : ''}`), h('small', null, `${when(b.since)} → ${b.lifted_at ? `olib tashlangan ${when(b.lifted_at)}` : b.until ? when(b.until) : 'cheksiz'}`)))) : h('p.on-note', null, 'Blok bo‘lmagan')),
         section('o-clock', 'Faoliyat tarixi', p.activity.length ? h('div.alist', null, p.activity.map((a) => h('div.ar', null, h('span', null, actText(a)), h('small', null, when(a.created_at))))) : h('p.on-note', null, 'Faoliyat yo‘q')));
     } catch (e) { fail(box, e); }
@@ -280,7 +455,7 @@ function playerView(ui, id) {
   async function unblock() {
     const note = await promptBox('Blokdan chiqarish', { placeholder: 'Izoh (ixtiyoriy)', max: 300, yes: 'BLOKDAN CHIQARISH' });
     if (note === null) return;
-    try { const n = await A.unblock(id, note || null); toast(n ? 'Blokdan chiqarildi' : 'Faol blok yo‘q'); load(); } catch (e) { toast(errText(e), { bad: true }); }
+    try { const r = await A.unblock(id, note || null); toast(r.lifted ? 'Blokdan chiqarildi' : 'Faol blok yo‘q'); load(); } catch (e) { toast(errText(e), { bad: true }); }
   }
   return { key: 'adm-player', title: 'O‘yinchi', el: box, show: load };
 }
@@ -386,3 +561,33 @@ function groupView(ui, id) {
 }
 
 export const _test = { actText, banLine, T };
+
+/** Zaxirani JSON fayl qilib yuklab olish (Android ilovada ham ishlaydi) */
+async function downloadBackup(ui, b) {
+  try {
+    const data = await ui.o.api.admin.backupExport(b.id);
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const name = `toshkent-runner-zaxira-${String(b.created_at).slice(0, 16).replace(/[:T]/g, '-')}.json`;
+    const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    toast(`Yuklab olindi: ${name}`);
+  } catch (e) { toast(errText(e), { bad: true }); }
+}
+
+/** Bitta o'yinchini tanlangan zaxiradagi holatiga tiklash (statistika kamaymaydi, taxallus band bo'lsa o'zgarmaydi) */
+async function restoreFromBackup(ui, p, done) {
+  const A = ui.o.api.admin;
+  let bk; try { bk = await A.backups(); } catch (e) { toast(errText(e), { bad: true }); return; }
+  if (!bk.items.length) { toast('Hali zaxira yo‘q — Tizim bo‘limida zaxira oling'); return; }
+  const pick = await custom((close) => h('div.on-sheet.tall', null, h('div.sh-title', null, `Tiklash: ${p.nickname}`),
+    h('div.on-list.scrolly', null, bk.items.map((b) => h('button.crow', { type: 'button', on: { click: () => close(b) } }, ic(b.kind === 'auto' ? 'o-clock' : 'o-save', 'ic'),
+      h('div.cm', null, h('b', null, when(b.created_at)), h('span', null, `${b.kind === 'auto' ? 'avtomatik' : 'qo‘lda'} · ${num(b.counts.profiles)} profil`))))),
+    h('small.on-note', null, 'Profil sozlamalari, rasm, taxallus (bo‘sh bo‘lsa), statistika (eng yaxshi natijalar kamaymaydi) va do‘stlar tiklanadi. Amal jurnalga yoziladi.'),
+    btn('sh-item.cancel', null, 'Bekor qilish', () => close(null))), 'bottom');
+  if (!pick) return;
+  if (!(await confirmBox('O‘yinchi tiklansinmi?', `${p.nickname} — ${when(pick.created_at)} holatiga`, 'TIKLASH', false))) return;
+  try {
+    const r = await A.backupRestorePlayer(pick.id, p.id);
+    toast(`Tiklandi: ${r.stats ? 'statistika, ' : ''}${r.nickname ? 'taxallus, ' : ''}${num(r.friends)} do‘st`); done?.();
+  } catch (e) { toast(e.message === 'not_found' ? 'Bu zaxirada o‘yinchi yo‘q' : errText(e), { bad: true }); }
+}

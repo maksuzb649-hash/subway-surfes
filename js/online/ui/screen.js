@@ -1,6 +1,7 @@
-// ONLINE ekrani: kirish, profilni sozlash, blok holati va asosiy bo'lim (Chatlar / Bildirishnomalar / Profil / Ega paneli).
+// ONLINE ekrani: kirish (mehmon avtomatik yoki Google), profilni sozlash, blok holati va asosiy bo'lim
+// (Chatlar va do'stlar / Bildirishnomalar / Profil / MINFIK ega paneli). Ovozli qo'ng'iroqlar CallManager'da.
 // Ekran ichida o'z "orqaga" navbati bor: suhbat → guruh ma'lumoti → ...; telefonning "orqaga" tugmasi avval shuni yopadi.
-import { h, ic, btn, closeTop, toast, spinner, avatar } from './dom.js';
+import { h, ic, btn, closeTop, toast, spinner, avatar, confirmBox } from './dom.js';
 import { tt, errText } from '../i18n.js';
 import { onLang } from '../../ui/i18n.js';
 import { inApp } from '../config.js';
@@ -9,6 +10,7 @@ import { chatsView } from './chats.js';
 import { convView } from './conv.js';
 import { profileView, notifsView } from './profile.js';
 import { adminView } from './admin.js';
+import { CallManager } from './call.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -17,6 +19,7 @@ export class OnlineUI {
   constructor(online, hooks) {
     this.o = online; this.hooks = hooks; this.visible = false; this.stack = []; this.tab = 'chats'; this.tabs = {};
     this.signer = new Signer(online);
+    this.calls = new CallManager(this);
     this.body = $('onBody'); this.titleEl = $('onTitle'); this.actEl = $('onAct');
     $('onBack').addEventListener('click', () => { hooks.audio?.play('back'); if (!this.back()) hooks.close(); });
     online.on('state', () => this.render());
@@ -25,7 +28,12 @@ export class OnlineUI {
     online.on('msg', (m) => this.incoming(m));
     online.on('notif', (n) => this.notified(n));
     online.on('oauthWait', () => this.loginStatus(tt('lgWait'), true));
-    online.on('oauthError', (e) => { this.loginStatus(tt('lgFail', { e }), false); });
+    online.on('oauthError', (e) => { this.loginStatus(tt('lgFail', { e }), false); if (this.o.state === 'ready') toast(tt('lgFail', { e }), { bad: true }); });
+    online.on('linked', (ok) => { if (ok) toast(tt('lnkDone')); });
+    online.on('linkConflict', async () => {
+      // bu Google akkaunt boshqa profilga bog'langan: o'sha profilga kirish (mehmon profili shu qurilmadan chiqadi)
+      if (await confirmBox(tt('lnkConflictQ'), tt('lnkConflictText'), tt('lgGoogle'), false)) { await this.o.signOut(); this.o.signIn().catch((e) => toast(errText(e), { bad: true })); }
+    });
     onLang(() => this.relabel());
     addEventListener('online', () => { if (['offline', 'error'].includes(this.o.state) && this.o.session) this.o.loadMe(); });
   }
@@ -34,11 +42,19 @@ export class OnlineUI {
   open(tab, target) {
     this.visible = true; if (tab) this.tab = tab;
     try { window.AndroidApp?.setChatMode?.(true); } catch { /* eski ilova */ }
-    if (this.o.state === 'signedout' || this.o.state === 'idle') this.o.ensure().catch(() => {});
+    if (this.o.state === 'signedout' || this.o.state === 'idle') this.o.ensure().then(() => this.autoGuest()).catch(() => {});
     const before = this.top();
     this.render();
     if (before && this.top() === before) before.show?.();       // yangi ko'rinish qurilmagan bo'lsa — ko'rsatilgan holatga qaytadi
     if (target) this.openTarget(target);
+  }
+  /** Google akkauntsiz ham kirish: bo'lim birinchi ochilganda mehmon akkaunt avtomatik yaratiladi (o'zi chiqqan bo'lsa — yo'q) */
+  async autoGuest() {
+    if (!this.visible || this.o.state !== 'signedout' || this.o.session || !this.o.autoGuestAllowed() || !navigator.onLine || this.guesting) return;
+    this.guesting = true;
+    try { await this.o.signInGuest(); }
+    catch (e) { this.guestErr = e.message; this.render(); this.loginStatus(e.message === 'anonymous_disabled' ? tt('gstOff') : errText(e), false); }
+    finally { this.guesting = false; }
   }
   hide() {
     this.visible = false;
@@ -105,11 +121,18 @@ export class OnlineUI {
       catch (e) { this.loginStatus(e.message === 'google_disabled' ? tt('lgNotReady') : e.message === 'network' ? tt('offline') : tt('lgFail', { e: errText(e) }), false); }
       finally { setTimeout(() => { go.disabled = false; }, 1500); }
     });
+    const guest = btn('btn.ghost.lg-guest', 'o-user', tt('lgGuest'), async () => {
+      this.hooks.audio?.play('click');
+      if (!navigator.onLine) { this.loginStatus(tt('offline'), false); return; }
+      guest.disabled = true; this.loginStatus(tt('loading'), true);
+      try { await this.o.signInGuest(); } catch (e) { this.loginStatus(e.message === 'anonymous_disabled' ? tt('gstOff') : errText(e), false); }
+      finally { setTimeout(() => { guest.disabled = false; }, 1500); }
+    });
     const li = (icon, text) => h('li', null, ic(icon), h('span', null, text));
     const el = h('div.on-pad.on-scroll', null,
       h('div.card.lg-card', null,
         h('div.lg-badge', null, ic('o-chat', 'ic')),
-        h('h3', null, tt('lgTitle')), h('p', null, tt('lgText')), go, this.statusEl,
+        h('h3', null, tt('lgTitle')), h('p', null, tt('lgText')), go, guest, this.statusEl,
         h('ul.lg-list', null, li('o-lock', tt('lgP1')), li('o-shield', tt('lgP2')), li('o-flag', tt('lgP3')))),
       h('details.card.rules', null, h('summary', null, tt('pfRules')), h('p', null, tt('rules'))));
     return { key: 'login', el, title: tt('title') };

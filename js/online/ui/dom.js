@@ -14,7 +14,6 @@ export function h(tag, props, ...kids) {
       if (k === 'on') for (const ev in v) e.addEventListener(ev, v[ev]);
       else if (k === 'style') Object.assign(e.style, v);
       else if (k === 'dataset') Object.assign(e.dataset, v);
-      else if (k === 'html') e.innerHTML = v;
       else if (k === 'cls') e.className += ` ${v}`;
       else if (typeof v === 'boolean' || (k in e && typeof v !== 'string')) e[k] = v;
       else e.setAttribute(k, v);
@@ -124,7 +123,13 @@ export function promptBox(title, o = {}) {
     const f = h(o.multi ? 'textarea.on-input' : 'input.on-input', { value: o.value || '', placeholder: o.placeholder || '', maxLength: o.max || 200, rows: o.multi ? 4 : undefined, autofocus: true, enterkeyhint: 'done' });
     const ok = () => { const v = f.value.trim(); if (o.min && v.length < o.min) { f.classList.add('bad'); f.focus(); return; } close(v); };
     if (!o.multi) f.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
-    return h('div.card.panel.on-dialog', null, h('h3', null, title), o.text ? h('p', null, o.text) : null, f, o.hint ? h('small.phint', null, o.hint) : null,
+    // ixtiyoriy tekshiruv (masalan, taxallus bandmi): yozish to'xtagach serverdan so'raladi, faqat ko'rsatma — saqlashni server baribir tekshiradi
+    const chk = o.check ? h('small.phint.chk', { role: 'status', 'aria-live': 'polite' }) : null; let ct = 0, cseq = 0;
+    if (o.check) f.addEventListener('input', () => {
+      clearTimeout(ct); chk.textContent = ''; chk.className = 'phint chk'; const v = f.value.trim(); if (v.length < (o.min || 1) || v === (o.value || '')) return;
+      ct = setTimeout(async () => { const my = ++cseq; let m = ''; try { m = await o.check(v); } catch { return; } if (my !== cseq) return; chk.textContent = m || '✓'; chk.className = `phint chk ${m ? 'bad' : 'ok'}`; }, 450);
+    });
+    return h('div.card.panel.on-dialog', null, h('h3', null, title), o.text ? h('p', null, o.text) : null, f, chk, o.hint ? h('small.phint', null, o.hint) : null,
       btn('btn.wide.gold', null, o.yes || tt('save'), ok), btn('btn.wide.ghost', null, tt('cancel'), () => close(null)));
   });
 }

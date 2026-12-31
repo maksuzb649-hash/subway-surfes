@@ -13,6 +13,7 @@ export function startOnline({ game, ui, save, audio }) {
     playing: () => ['play', 'count', 'pause', 'revive', 'dying'].includes(game.state),
     localStats: () => { const d = save.data; return d.stats.runs ? { runs: d.stats.runs, distance: d.stats.meters, coins: d.stats.coins, best: d.best, bestScore: d.bestScore } : null; },
     openOnline: (tab) => { if (game.state !== 'online') game.open('online', { tab }); },
+    pauseGame: () => { if (['play', 'count'].includes(game.state)) game.pause(); },
   });
   game.onlineUI = view;
   game.onRun = (r) => online.submitRun(r);

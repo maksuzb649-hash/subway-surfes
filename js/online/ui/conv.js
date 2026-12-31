@@ -57,9 +57,13 @@ export function convView(ui, id, preset) {
     const title = info ? (info.kind === 'group' ? info.title : other()?.nickname) : preset?.title || '…';
     const av = isGroup() ? h('span.av.grp', null, ic('o-group')) : avatar(title, info ? other()?.avatar_url : preset?.avatar_url, 38, !!(info && (present.has(other()?.id) || other()?.online)));
     const st = status(), typing = typers.size > 0;
-    return h('button.on-head-btn', { type: 'button', on: { click: () => openInfo() } }, av, h('span.ht', null, h('b', null, title || '—'), h('small', { cls: typing ? 'typing' : '' }, st)));
+    const own = !isGroup() && info && other()?.owner;
+    return h('button.on-head-btn', { type: 'button', on: { click: () => openInfo() } }, av, h('span.ht', null, h('b', null, title || '—', own ? h('i.own', null, ic('o-crown', 'ic sm')) : null), h('small', { cls: typing ? 'typing' : '' }, st)));
   };
   const repaintHead = () => { if (ui.top() === view) ui.retitle(); };
+  // ovozli qo'ng'iroq: faqat ikkala tomon qabul qilgan, bloklanmagan, yopilmagan shaxsiy suhbatda
+  const canCall = () => info && info.kind === 'direct' && info.me.state === 'active' && other()?.state === 'active' && !info.locked
+    && !blockedIds().includes(other()?.id) && o.me?.ban?.scope !== 'chat' && ui.calls?.supported();
 
   // ---------- xabar elementlari ----------
   function bubbleContent(m) {
@@ -252,7 +256,18 @@ export function convView(ui, id, preset) {
     if (!raw || raw.conversation_id !== id || !info) return;
     const x = member(raw.user_id);
     if (raw.user_id === me) { if (raw.state !== info.me.state) { load(); return; } info.me.last_read_id = raw.last_read_id; return; }
-    if (x) { x.read = raw.last_read_id; x.delivered = raw.last_delivered_id; const st = x.state; x.state = raw.state; x.role = raw.role; if (st !== raw.state) { api.info(id).then((r) => { info = r; paintBanner(); repaintHead(); }).catch(() => {}); } repaintTicks(); }
+    if (x) {
+      x.read = raw.last_read_id; x.delivered = raw.last_delivered_id; const st = x.state; x.state = raw.state; x.role = raw.role;
+      const renamed = x.rev !== undefined && raw.nick_rev !== x.rev; x.rev = raw.nick_rev;
+      if (st !== raw.state || renamed) {
+        api.info(id).then((r) => {
+          info = r; for (const y of info.members) if (y.id === raw.user_id) y.rev = raw.nick_rev;
+          if (renamed) { for (const m of msgs) if (m.sender === raw.user_id) { m.nick = nickOf(m.sender); m.ava = member(m.sender)?.avatar_url; } renderAll(true); }
+          paintBanner(); repaintHead();
+        }).catch(() => {});
+      }
+      repaintTicks();
+    }
     else api.info(id).then((r) => { info = r; repaintHead(); }).catch(() => {});
   }
   function onConv(raw) { if (raw.id !== id || !info) return; const ch = raw.locked !== info.locked || raw.title !== info.title || raw.deleted_at; info.locked = raw.locked; info.title = raw.title; if (raw.deleted_at) { ui.pop(); return; } if (ch) { paintBanner(); repaintHead(); } }
@@ -483,7 +498,8 @@ export function convView(ui, id, preset) {
   const onVis = () => { if (!document.hidden && visible) markRead(); };
   const view = {
     key: 'conv', id, head: true, title: head,
-    act: () => [btn('btn.round.sm', 'o-more', null, () => more(), tt('info'))],
+    act: () => [canCall() ? btn('btn.round.sm.call', 'o-phone', null, () => { ui.hooks.audio?.play('click'); const x = other(); ui.calls.start(id, { id: x.id, nickname: x.nickname, avatar_url: x.avatar_url, owner: x.owner }); }, tt('callTitle')) : null,
+      btn('btn.round.sm', 'o-more', null, () => more(), tt('info'))].filter(Boolean),
     el,
     show: () => {
       visible = true;
@@ -516,7 +532,7 @@ export function groupInfoView(ui, id, getInfo, setInfo) {
     const info = getInfo(); if (!info) return;
     const my = info.members.find((x) => x.id === me), mod = my && (my.role === 'owner' || my.role === 'admin'), owner = my?.role === 'owner';
     const rows = info.members.map((x) => h('button.crow', { type: 'button', on: { click: () => memberActions(x, mod, owner) } }, avatar(x.nickname, x.avatar_url, 42, x.online),
-      h('div.cm', null, h('b', null, x.nickname, x.id === me ? ` (${tt('you')})` : ''), h('span', null, x.state === 'pending' ? tt('pendingM') : x.online ? tt('online') : seen(x.last_seen))),
+      h('div.cm', null, h('b', null, x.nickname, x.owner ? h('i.own', null, ic('o-crown', 'ic sm')) : null, x.id === me ? ` (${tt('you')})` : ''), h('span', null, x.state === 'pending' ? tt('pendingM') : x.online ? tt('online') : seen(x.last_seen))),
       x.role !== 'member' ? h('span.role', null, x.role === 'owner' ? tt('owner') : tt('groupAdmin')) : null));
     box.replaceChildren(h('div.card.ginfo', null, h('span.av.grp.big', null, ic('o-group')), h('h3', null, info.title), h('p', null, tt('membersN', { n: info.members.filter((x) => x.state === 'active').length })),
       mod && !info.locked ? h('div.brow', null, btn('btn.sm', 'o-edit', tt('rename'), rename), btn('btn.sm.buy', 'o-group-add', tt('addMembers'), add)) : null),
@@ -562,7 +578,7 @@ export function pickPlayers(ui) {
       t = setTimeout(async () => {
         const my = ++seq; try {
           const r = await o.api.search(v); if (my !== seq) return;
-          found.replaceChildren(...r.map((p) => { const b = h('button.crow.pick', { type: 'button', on: { click: () => { if (picked.has(p.id)) picked.delete(p.id); else picked.set(p.id, p); b.setAttribute('aria-pressed', String(picked.has(p.id))); } } }, avatar(p.nickname, p.avatar_url, 40), h('div.cm', null, h('b', null, p.nickname), h('span', null, p.code)), h('i.tick', null, ic('o-check'))); b.setAttribute('aria-pressed', String(picked.has(p.id))); return b; }));
+          found.replaceChildren(...r.map((p) => { const b = h('button.crow.pick', { type: 'button', on: { click: () => { if (picked.has(p.id)) picked.delete(p.id); else picked.set(p.id, p); b.setAttribute('aria-pressed', String(picked.has(p.id))); } } }, avatar(p.nickname, p.avatar_url, 40), h('div.cm', null, h('b', null, p.nickname)), h('i.tick', null, ic('o-check'))); b.setAttribute('aria-pressed', String(picked.has(p.id))); return b; }));
         } catch (e) { found.replaceChildren(h('p.on-err', null, errText(e))); }
       }, 320);
     });

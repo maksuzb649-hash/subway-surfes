@@ -9,6 +9,7 @@ export function makeApi(rpc) {
     profileEnsure: () => rpc('profile_ensure'),
     profileSetup: (nickname, age) => rpc('profile_setup', { p_nickname: nickname, p_age_group: age }),
     profileUpdate: (o) => rpc('profile_update', { p_nickname: o.nickname ?? null, p_dm_policy: o.dm ?? null, p_show_online: o.showOnline ?? null, p_avatar_kind: o.avatarKind ?? null, p_avatar_url: o.avatarUrl ?? null }),
+    nickCheck: (nickname) => rpc('nick_check', { p_nickname: nickname }),
     touch: (version, platform) => rpc('touch', { p_version: version, p_platform: platform }),
     submitRun: (r) => rpc('game_submit_run', { p_distance: r.distance, p_score: r.score, p_coins: r.coins, p_seconds: r.seconds, p_region: r.region, p_version: r.version }),
     importLocal: (s) => rpc('game_import_local', { p_runs: s.runs, p_distance: s.distance, p_coins: s.coins, p_best: s.best, p_best_score: s.bestScore }),
@@ -22,6 +23,11 @@ export function makeApi(rpc) {
     unblock: (id) => rpc('user_unblock', { p_user: id }),
     blockedList: () => rpc('blocked_list'),
     report: (o) => rpc('report_create', { p_target: o.target ?? null, p_conv: o.conv ?? null, p_message: o.message ?? null, p_reason: o.reason, p_details: o.details ?? null }),
+    // do'stlar
+    friends: () => rpc('friends_list'),
+    friendRequest: (id) => rpc('friend_request', { p_user: id }),
+    friendRespond: (id, accept) => rpc('friend_respond', { p_user: id, p_accept: !!accept }),
+    friendRemove: (id) => rpc('friend_remove', { p_user: id }),
     // chat
     chatList: () => rpc('chat_list', { p_limit: 150 }),
     openDirect: (id) => rpc('chat_open_direct', { p_user: id }),
@@ -40,11 +46,28 @@ export function makeApi(rpc) {
     remove: (id) => rpc('chat_delete', { p_message: id }),
     mark: (conv, read, delivered) => rpc('chat_mark', { p_conv: conv, p_read: read ?? null, p_delivered: delivered ?? null }),
     markAllDelivered: () => rpc('chat_mark_all_delivered'),
+    // ovozli qo'ng'iroq (signal — yopiq realtime kanal orqali)
+    callStart: (conv) => rpc('call_start', { p_conv: conv }),
+    callAnswer: (id) => rpc('call_answer', { p_call: id }),
+    callEnd: (id, reason) => rpc('call_end', { p_call: id, p_reason: reason || 'hangup' }),
+    callBeat: (id) => rpc('call_beat', { p_call: id }),
+    callPending: () => rpc('call_pending'),
     // Android fon bildirishnomalari
     pushRegister: (device, secret, platform, version) => rpc('push_register', { p_device: device, p_secret: secret, p_platform: platform, p_version: version }),
     pushUnregister: (device) => rpc('push_unregister', { p_device: device }),
     // ega paneli (server har birida egalikni tekshiradi)
     admin: {
+      status: () => rpc('admin_status'),
+      security: () => rpc('admin_security', { p_limit: 100 }),
+      sessionRevoke: (id, allOthers) => rpc('admin_session_revoke', { p_session: id ?? null, p_all_others: !!allOthers }),
+      realtime: () => rpc('admin_realtime'),
+      settings: () => rpc('admin_settings'),
+      settingsSet: (key, value) => rpc('admin_settings_set', { p_key: key, p_value: value ?? null }),
+      backups: () => rpc('admin_backups'),
+      backupCreate: (note) => rpc('admin_backup_create', { p_note: note ?? null }),
+      backupExport: (id) => rpc('admin_backup_export', { p_backup: id }),
+      backupDelete: (id) => rpc('admin_backup_delete', { p_backup: id }),
+      backupRestorePlayer: (id, user) => rpc('admin_backup_restore_player', { p_backup: id, p_user: user }),
       stats: () => rpc('admin_stats'),
       activity: (o = {}) => rpc('admin_activity', { p_user: o.user ?? null, p_kind: o.kind ?? null, p_before: o.before ?? null, p_limit: o.limit ?? 50 }),
       players: (q, filter, offset) => rpc('admin_players', { p_q: q || null, p_filter: filter || 'all', p_limit: 30, p_offset: offset || 0 }),
