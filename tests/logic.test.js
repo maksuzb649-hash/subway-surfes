@@ -606,6 +606,24 @@ test('yutuqlar bir marta ochiladi, daraja oshadi, kosmetika daraja/yutuq/tanga b
   assert.equal(PR.ACHIEVEMENTS.length, 20); assert.equal(PR.COSMETICS.length, 12);
 });
 
+test('yutuqlar yugurish davomida: shu yugurishda ochilgani bir marta e\'lon qilinadi va yakunda albatta beriladi', () => {
+  const p = PR.freshProgress(); p.ach.push('firstRun'); p.life.runs = 1; p.best.m = 400; p.life.meters = 400;
+  const seen = new Set();
+  assert.deepEqual(PR.liveAch(p, sumOf({ m: 900 }), seen), []);
+  const live = PR.liveAch(p, sumOf({ m: 1200, combo: 55 }), seen);
+  assert.deepEqual([...live].sort(), ['combo50', 'km1']);
+  assert.deepEqual(PR.liveAch(p, sumOf({ m: 1300, combo: 60 }), seen), [], 'takrorlanmaydi');
+  assert.equal(p.life.meters, 400, 'saqlangan holat o\'zgarmaydi'); assert.deepEqual(p.ach, ['firstRun']); assert.equal(p.best.m, 400);
+  const r = PR.finishRun(p, sumOf({ m: 1300, combo: 60 }), DAY0);
+  for (const id of live) assert.ok(r.ach.some((a) => a.id === id), `yakunda berildi: ${id}`);
+  // umumiy masofa: oldingi yugurishlar + shu yugurish
+  const q = PR.freshProgress(); q.ach.push('firstRun'); q.life.meters = 9500;
+  assert.deepEqual(PR.liveAch(q, sumOf({ m: 600 }), new Set()), ['total10k']);
+  // faqat yakunda aniqlanadiganlari (birinchi yugurish, missiyalar soni, kunlik seriya) jonli e'lon qilinmaydi
+  const f = PR.freshProgress(); f.life.missions = 30; f.daily.best = 9;
+  assert.deepEqual(PR.liveAch(f, sumOf({ m: 10 }), new Set()), []);
+});
+
 test('saqlangan taraqqiyot buzilgan bo\'lsa ham to\'g\'rilanadi', () => {
   const f = PR.cleanProgress({ xp: -5, level: 'x', missions: { slots: [1, 1, 99], prog: ['a'] }, ach: ['km1', 'zzz'], cos: { own: ['trFire', 'bad'], on: { trail: 'trFire', hat: 'trFire' } }, life: { runs: 3, meters: NaN } });
   assert.equal(f.xp, 0); assert.equal(f.level, 1); assert.deepEqual(f.missions.slots, [0, 1, 2]); assert.deepEqual(f.ach, ['km1']);
@@ -621,4 +639,69 @@ test('uch tilda hamma yangi matnlar bor: hodisalar, kuchaytirgichlar, missiyalar
   const need = [...EVENT_IDS.flatMap((k) => [`ev.${k}`, `ev.${k}.tip`]), ...PR.MISSIONS.map((m) => `ms.${m.stat}`), ...PR.ACHIEVEMENTS.flatMap((a) => [`a.${a.id}`, `a.${a.id}.d`]), ...PR.COSMETICS.map((c) => `c.${c.id}`), ...ALL_POWERS.map((k) => `p.${k}`)];
   for (const L of ['uz', 'en', 'ru']) { I.setLang(L); for (const k of need) assert.notEqual(I.t(k), k, `${L}: ${k}`); }
   I.setLang('uz');
+});
+
+// ---------- Bildirishnomalar navbati va viloyat almashinuvi ----------
+import { NoticeQueue, PRI } from '../js/ui/notifyQueue.js';
+const drainKinds = (q) => q.drain().map((a) => `${a.type}:${a.n.kind}`);
+
+test('bildirishnomalar: bittadan chiqadi, ustuvorlik bo\'yicha navbat, eskirgani o\'chadi', () => {
+  const q = new NoticeQueue();
+  assert.equal(q.push({ kind: 'power', key: 'power:magnet', text: 'MAGNIT!' }), 'shown');
+  assert.equal(q.push({ kind: 'level', key: 'level', text: 'TEZLIK 2!' }), 'queued');
+  assert.equal(q.push({ kind: 'stage', key: 'stage:1', once: true, text: 'ODDIY' }), 'queued');
+  assert.deepEqual(drainKinds(q), ['show:power']);
+  assert.equal(q.q[0].kind, 'stage', 'muhimrog\'i oldinda');
+  for (let i = 0; i < 300; i++) q.tick(1 / 60);
+  const seq = drainKinds(q); assert.deepEqual(seq.filter((x) => x.startsWith('show')), ['show:stage'], `daraja xabari kutib eskirdi: ${seq}`);
+  assert.ok(!q.q.some((x) => x.kind === 'level'));
+  // bir vaqtda ikkita xabar hech qachon ko'rinmaydi
+  let visible = 0, maxVisible = 0; const q2 = new NoticeQueue();
+  for (let i = 0; i < 600; i++) {
+    if (i % 7 === 0) q2.push({ kind: ['feedback', 'power', 'level', 'milestone'][i % 4], key: `k${i % 5}`, text: `x${i}` });
+    q2.tick(1 / 60);
+    for (const a of q2.drain()) { if (a.type === 'show') visible++; if (a.type === 'hide') visible--; maxVisible = Math.max(maxVisible, visible); }
+  }
+  assert.equal(maxVisible, 1);
+});
+
+test('bildirishnomalar: viloyat xabari darhol chiqadi, takrorlanmaydi, qisqa xabarlar birlashadi, pauzada vaqt to\'xtaydi', () => {
+  const q = new NoticeQueue();
+  q.push({ kind: 'power', key: 'power:double', text: '2X OCHKO!' }); q.tick(0.3); q.drain();
+  q.push({ kind: 'region', key: 'region:1', once: true, text: 'BUXORO!' });
+  for (let i = 0; i < 30; i++) q.tick(1 / 60);
+  assert.equal(q.cur?.kind, 'region', 'viloyat xabari joriy xabarni qisqartirib, 0,5 s ichida chiqdi');
+  assert.equal(q.push({ kind: 'region', key: 'region:1', once: true, text: 'BUXORO!' }), 'dup');
+  assert.equal(PRI.region, Math.max(...Object.values(PRI)));
+  // viloyat xabari navbatda hech qachon eskirmaydi
+  const r = new NoticeQueue(); r.push({ kind: 'record', key: 'record', once: true, text: 'R' }); r.push({ kind: 'region', key: 'region:5', once: true, text: 'X' });
+  for (let i = 0; i < 1200; i++) r.tick(1 / 60);
+  assert.ok(r.drain().some((a) => a.type === 'show' && a.n.kind === 'region'));
+  // qisqa javob xabarlari: bir xil kalit — birlashadi, sanog'i va ochkosi oshadi
+  const f = new NoticeQueue(); f.push({ kind: 'feedback', key: 'fb:perfect', text: 'MUKAMMAL!', points: 50 });
+  assert.equal(f.push({ kind: 'feedback', key: 'fb:perfect', text: 'MUKAMMAL!', points: 50 }), 'merged');
+  assert.equal(f.cur.count, 2); assert.equal(f.cur.points, 100);
+  // pauza: vaqt yurmaydi, xabar ekranda qoladi
+  const left = f.cur.left; f.hold(true); for (let i = 0; i < 600; i++) f.tick(1 / 60); assert.equal(f.cur.left, left); f.hold(false);
+  // pauza yoki mashq ko'rsatmasidan keyin ko'rinib turgan xabar kamida 1 s turadi (o'qishga ulgurish uchun)
+  const h = new NoticeQueue(); h.push({ kind: 'stage', key: 'stage:2', once: true, text: 'S' }); for (let i = 0; i < 150; i++) h.tick(1 / 60);
+  assert.ok(h.cur.left < 0.3); h.hold(true); h.tick(1); h.hold(false); assert.ok(h.cur.left >= 1);
+  // yutuq xabari rekord va viloyatdan keyin, bosqichdan oldin
+  assert.ok(PRI.region > PRI.record && PRI.record > PRI.ach && PRI.ach > PRI.stage);
+  // ilgari bo'lingan viloyatga qaytish (yangi almashinuv raqami) — yana chiqadi
+  const g = new NoticeQueue(); g.push({ kind: 'region', key: 'region:0', once: true, text: 'SAMARQAND!' });
+  for (let i = 0; i < 400; i++) g.tick(1 / 60);
+  assert.equal(g.push({ kind: 'region', key: 'region:12', once: true, text: 'SAMARQAND!' }), 'shown');
+});
+
+test('viloyatlar: 12 viloyatning har biriga kirishda xabar hodisasi chiqadi, aylanib qaytganda ham', () => {
+  const run = new Run({ seed: 11 * 7919 }); run.player.noDouble = true; run.power.star = 1e9; run.powerMax.star = 1e9;
+  const seen = [];
+  while (run.region < 13) {
+    const nb = run.regions.start(run.region + 1);
+    if (nb !== undefined && nb - run.s > 40) run.s = nb - 40;            // keyingi chegaraga yaqinlashamiz (vaqtni tejash)
+    for (let i = 0; i < 400 && seen.length <= run.region; i++) { run.step(DT); for (const e of run.events) if (e.type === 'region') seen.push(e); run.events.length = 0; }
+  }
+  assert.deepEqual(seen.map((e) => e.k), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  assert.deepEqual(seen.map((e) => e.key), ['buxoro', 'xorazm', 'fargona', 'andijon', 'namangan', 'toshkent', 'jizzax', 'navoiy', 'qashqadaryo', 'surxondaryo', 'sirdaryo', 'samarqand', 'buxoro']);
 });

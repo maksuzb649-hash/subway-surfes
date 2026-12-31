@@ -159,6 +159,31 @@ export function liveDone(p, sum, seen) {
   return out;
 }
 
+/** Yugurish natijasini umumiy statistika, eng yaxshi natijalar va bo'lingan viloyatlarga qo'shadi (yugurishlar soni bundan tashqari) */
+function addStats(p, sum) {
+  const L = p.life; L.meters += sum.m; L.coins += sum.coins; L.points += sum.pts; L.time += sum.time;
+  for (const k of ['jumps', 'slides', 'lanes', 'powers', 'smashed', 'perfect', 'near', 'doubles', 'events', 'eventsOk', 'gems', 'doppi', 'roof', 'air', 'bumps', 'passed']) L[k] += sum[k] || 0;
+  for (const k of ['m', 'pts', 'coins', 'combo', 'stage', 'clean', 'regions']) p.best[k] = Math.max(p.best[k], sum[k] || 0);
+  for (const k of sum.keys || []) if (!p.regions.includes(k)) p.regions.push(k);
+}
+
+/** Faqat yugurish yakunida aniqlanadigan yutuqlar (yugurishlar va missiyalar soni, kunlik seriya) — jonli xabar bermaydi */
+const END_ONLY = new Set(['firstRun', 'missions10', 'missions25', 'streak7']);
+/**
+ * Yugurish davomida: shu yugurish natijasi bilan qaysi yutuqlar hozirgina ochildi (faqat xabar uchun; yutuq va mukofot
+ * yakunda finishRun'da beriladi). Hisob finishRun bilan bir xil (addStats), saqlangan holat o'zgarmaydi.
+ */
+export function liveAch(p, sum, seen) {
+  const q = { ...p, life: { ...p.life }, best: { ...p.best }, regions: [...p.regions] }; addStats(q, sum);
+  const out = [];
+  for (const a of ACHIEVEMENTS) {
+    const key = `a:${a.id}`;
+    if (END_ONLY.has(a.id) || seen.has(key) || p.ach.includes(a.id) || !a.test(q)) continue;
+    seen.add(key); out.push(a.id);
+  }
+  return out;
+}
+
 /** Kun almashganda kunlik sinovni yangilaydi */
 export function syncDaily(p, now) {
   const key = dayKey(now), d = p.daily;
@@ -173,10 +198,7 @@ export function syncDaily(p, now) {
 export function finishRun(p, sum, now, hero = 'bola') {
   const res = { coins: 0, xp: runXp(sum), missions: [], daily: null, ach: [], levels: [] };
   // umumiy statistika va eng yaxshi natijalar
-  const L = p.life; L.runs++; L.meters += sum.m; L.coins += sum.coins; L.points += sum.pts; L.time += sum.time;
-  for (const k of ['jumps', 'slides', 'lanes', 'powers', 'smashed', 'perfect', 'near', 'doubles', 'events', 'eventsOk', 'gems', 'doppi', 'roof', 'air', 'bumps', 'passed']) L[k] += sum[k] || 0;
-  for (const k of ['m', 'pts', 'coins', 'combo', 'stage', 'clean', 'regions']) p.best[k] = Math.max(p.best[k], sum[k] || 0);
-  for (const k of sum.keys || []) if (!p.regions.includes(k)) p.regions.push(k);
+  const L = p.life; L.runs++; addStats(p, sum);
   if (sum.m > 0) { p.history.unshift({ m: sum.m, p: sum.pts, c: sum.coins, t: now, h: hero, st: sum.stage, tm: sum.time }); p.history.length = Math.min(15, p.history.length); }
   // missiyalar: bajarilgani mukofot beradi va o'rniga ro'yxatdagi keyingisi keladi
   const M = p.missions;

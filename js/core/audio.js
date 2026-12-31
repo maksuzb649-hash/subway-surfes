@@ -87,6 +87,7 @@ export class Audio {
         this.tone(90, 900, 0.5, { type: 'sawtooth', vol: 0.14, attack: 0.02 }); this.tone(180, 1800, 0.45, { type: 'square', vol: 0.05, at: 0.05 });
         this.noise(0.7, { f0: 600, f1: 8000, vol: 0.12, attack: 0.25 }); this.buzz([40, 30, 60]); break;
       case 'zapEnd': this.tone(900, 120, 0.4, { type: 'sawtooth', vol: 0.1 }); this.noise(0.3, { f0: 5000, f1: 400, vol: 0.12 }); break;
+      case 'region': [72, 79, 84].forEach((n, i) => this.tone(midi(n), midi(n), 0.34, { type: 'sine', vol: 0.13, at: i * 0.09 })); this.noise(0.5, { f0: 4000, f1: 9000, vol: 0.04, attack: 0.15, type: 'highpass' }); break;
       case 'thunder': this.noise(2.2, { f0: 220, f1: 60, vol: 0.5, type: 'lowpass', attack: 0.05 }); this.tone(48, 36, 1.8, { vol: 0.25, attack: 0.08 }); this.noise(0.25, { f0: 1800, f1: 400, vol: 0.18 }); break;
       case 'double2': this.tone(420, 980, 0.18, { type: 'triangle', vol: 0.16 }); this.noise(0.18, { f0: 1200, f1: 4200, vol: 0.08 }); break;
       case 'perfect': [79, 84, 91].forEach((n, i) => this.tone(midi(n), midi(n), 0.16, { type: 'triangle', vol: 0.12, at: i * 0.05 })); break;

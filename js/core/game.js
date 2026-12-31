@@ -1,15 +1,16 @@
-import * as THREE from 'three';
 import { PHYS, BOOST_TIME, clamp, lerp } from '../config.js';
 import { Run } from '../logic/run.js';
 import { U } from '../render/materials.js';
-import { powerText, fmt } from '../ui/text.js';
-import { t, setLang } from '../ui/i18n.js';
+import { powerText, fmt, POWER_ICON } from '../ui/text.js';
+import { t, setLang, lang } from '../ui/i18n.js';
 import { weatherFor, shownAs } from '../logic/events.js';
-import { summary, finishRun, liveDone, syncDaily } from '../logic/progress.js';
+import { summary, finishRun, liveDone, liveAch, syncDaily, MISSIONS, missionGoal, dailyGoal } from '../logic/progress.js';
+import { missionText, ACH_ICON } from '../ui/progressUI.js';
 
-const V = new THREE.Vector3();
 
 const TOUCH = () => matchMedia('(pointer: coarse)').matches;
+// kuchaytirgich xabarlarining rangi (o'yindagi nuri bilan bir xil)
+const POWER_COL = { double: '#ff6b80', shield: '#5fd6ff', lightning: '#ffe27a', magnet: '#ff8a80', jetpack: '#6ff0d8', superJump: '#6ee04f', lowGrav: '#fff2b0', slowmo: '#8fd8ff', star: '#ffe27a', ghost: '#e6f0ff', shrink: '#ff7ad6', triple: '#c58bff', quint: '#ff5a5f', coinRush: '#ffd84a', superMagnet: '#ffd84a', vacuum: '#3fe0d6', coinTrail: '#ffd84a', autopilot: '#9fe3ff', coinBomb: '#ffb35c', extraLife: '#ff6b73', mystery: '#b48cff', scorePack: '#ffd84a', bonusDist: '#6ee04f', clearPath: '#4fc3f7' };
 const MAX_REVIVES = 3;
 
 /** O'yin holatlari va hamma qismlarni birlashtiruvchi markaz */
@@ -22,7 +23,7 @@ export class Game {
   }
 
   /** Ekran o'lchami yoki oyna almashganda qahramon turadigan joyni qayta hisoblaydi */
-  layout() { this.frames = { menu: this.ui.frame('menu'), heroes: this.ui.frame('heroes') }; }
+  layout() { this.frames = { menu: this.ui.frame('menu'), heroes: this.ui.frame('heroes') }; this.ui.notifier?.layout(); }
 
   // ---------- Holatlar ----------
 
@@ -48,8 +49,8 @@ export class Game {
     this.audio.unlock(); this.goFull(); this.wake(true);
     this.hero.setHero(s.data.hero); this.state = 'play'; this.input.enabled = true; this.input.last = null; this.ease = 0.35;
     this.ui.hudReset(); this.ui.show('hud'); this.ui.hud(this.run); this.audio.setMode('play'); this.audio.play('go');
-    this.ui.region(this.run.regions.key(this.run.region), this.run.track.hints.length ? 'chip' : 'welcome', 0.6);
-    if (s.data.tutorial && s.useItem('boost')) { this.run.startJet(BOOST_TIME); this.ui.toast(t('fastStart'), true); this.audio.play('power'); }
+    this.ui.notifier.layout(); this.ui.region(this.run.regions.key(this.run.region), 'welcome', this.run.region);
+    if (s.data.tutorial && s.useItem('boost')) { this.run.startJet(BOOST_TIME); this.ui.notify('fast', { text: t('fastStart'), icon: 'jetpack', color: '#6ff0d8' }); this.audio.play('power'); }
     this.mark();
   }
 
@@ -193,9 +194,18 @@ export class Game {
       if (h) { const left = h.s - run.s; if (left < 11) k = clamp((left - 3.2) / 7.8, 0.07, 1); }       // mashqda vaqt sekinlashadi
       const s0 = run.s; run.step(dt * k); move = run.s - s0; this.events(run); this.ui.hud(run, dt);
       // missiya yugurish davomida bajarilsa — darhol xabar (mukofot yakunda beriladi)
-      if ((this.liveT -= dt) <= 0 && !run.over) { this.liveT = 0.5; for (const x of liveDone(this.save.data.prog, summary(run), this.seenM)) { this.ui.toast(t(x.type === 'daily' ? 'dailyDoneT' : 'missionDone'), true); this.audio.play('achieve'); } }
+      if ((this.liveT -= dt) <= 0 && !run.over) {
+        this.liveT = 0.5; const pr = this.save.data.prog, sum = summary(run);
+        for (const x of liveDone(pr, sum, this.seenM)) {
+          const m = MISSIONS.find((q) => q.id === x.id), daily = x.type === 'daily', goal = daily ? dailyGoal(m) : missionGoal(m, pr.missions.tier);
+          this.ui.notify(daily ? 'daily' : 'mission', { key: `${x.type}:${x.id}`, once: true, label: t(daily ? 'dailyDoneT' : 'missionDone'), text: missionText(m, goal), icon: daily ? 'cup' : 'task', gold: true }); this.audio.play('achieve');
+        }
+        // yutuq shu yugurishda ochilsa — darhol xabar (yutuq va tangalar yakunda beriladi)
+        for (const id of liveAch(pr, sum, this.seenM)) { this.ui.notify('ach', { key: `ach:${id}`, once: true, label: t('achLiveL'), text: t(`a.${id}`), sub: t(`a.${id}.d`), icon: ACH_ICON[id] || 'cup', gold: true }); this.audio.play('achieve'); }
+      }
       if (run.over && this.state === 'play') { this.state = 'dying'; this.timer = 0; this.input.enabled = false; this.ui.hint(null); }
     }
+    this.ui.notifyTick(dt, this.state === 'play' && !this.ui.hintNow);
     if (this.state === 'dying') { this.timer += dt; if (this.timer > 1.25) { const n = this.save.data.items.heart; if (n > 0 && this.revives < MAX_REVIVES && run.s > 60) { this.state = 'revive'; this.timer = 0; this.ui.revive(n); this.audio.setMode('pause'); } else this.finish(); } }
     else if (this.state === 'revive') { this.timer += dt; const k = 1 - this.timer / 6; this.ui.reviveTime(Math.max(0, k)); if (k <= 0) this.finish(); }
     else if (this.state === 'count') { this.countT -= dt; if (this.countT <= 0) { this.countN--; if (this.countN === 0) { this.state = 'play'; this.ui.count(''); this.audio.setMode('play'); this.audio.play('go'); } else { this.ui.count(String(this.countN)); this.audio.play('count'); this.countT = 0.62; } } }
@@ -204,7 +214,7 @@ export class Game {
   }
 
   events(run) {
-    const E = this.effects, A = this.audio, p = run.player;
+    const E = this.effects, A = this.audio, p = run.player; let skip = null;
     for (const e of run.events) {
       switch (e.type) {
         case 'coin': E.coin(e.pulled ? p.x : e.x, e.pulled ? p.y + 1 : e.y, e.pulled ? 0 : -(e.s - run.s)); A.coin(); this.ui.addPoints(e.points); break;
@@ -217,47 +227,46 @@ export class Game {
         case 'crash': A.play('crash'); A.setMode('over'); this.rig.kick(0.7); E.crash(p.x, p.y + 1, -0.5); break;
         case 'power': {
           A.play(e.power === 'lightning' ? 'zap' : e.power === 'shield' ? 'shieldOn' : e.power === 'double' ? 'double' : ['magnet', 'jetpack'].includes(e.power) ? 'power' : `pw_${e.power}`);
-          const pt = powerText(e.power), extra = { d: fmt(e.dist || 0), n: fmt(e.n || 0), p: fmt(e.points || 0), m: fmt(e.meters || 0), g: e.got ? powerText(e.got).name : '' };
-          if (e.power !== 'mystery' || !e.got) this.ui.toast(t(`p.${e.power}.take`, extra), true); else this.ui.toast(t('p.mystery.take', extra), true);
+          const extra = { d: fmt(e.dist || 0), n: fmt(e.n || 0), p: fmt(e.points || 0), m: fmt(e.meters || 0), g: e.got ? powerText(e.got).name : '' };
+          // sirli qutidan chiqqan kuchaytirgich alohida xabar bermaydi: quti xabarida nomi bor
+          if (skip === e.power) skip = null;
+          else {
+            const dur = run.powerMax[e.power], sec = dur > 0 && e.power !== 'mystery' ? t('sec', { v: String(Math.round(dur * 10) / 10).replace('.', lang() === 'en' ? '.' : ',') }) : '';
+            this.ui.notify('power', { key: `power:${e.power}`, text: t(e.power === 'mystery' && e.got ? 'p.mystery.take' : `p.${e.power}.take`, extra), sub: sec, icon: POWER_ICON[e.power], color: POWER_COL[e.power] });
+            if (e.power === 'mystery') skip = e.got;
+          }
           if (e.power === 'coinBomb') E.confetti(p.x, p.y + 1, -2, 50);
           E.pickup(e.power, p.x, p.y + 1.1, 0); if (e.power === 'lightning') this.rig.kick(0.18);
-          this.pop(pt.name, p.x, this.heroY + 2.4, `p-${e.power}`);
           break;
         }
         case 'powerEnd': A.play(e.power === 'lightning' ? 'zapEnd' : 'powerEnd'); if (e.power === 'lightning') E.boltEnd(p.x, this.heroY); break;
         case 'shieldBreak': A.play('shieldBreak'); this.rig.kick(0.4); E.shieldBreak(p.x, p.y + 1); break;
-        case 'smash': A.play('smash'); E.smash(e.x, e.y * 0.6 + 0.4, -(e.s - run.s)); if (e.points) this.pop(`+${e.points}`, e.x, e.y + 1.2, run.mult > 1 ? 'x2' : '', -(e.s - run.s)); break;
-        case 'level': A.play('level'); this.ui.toast(t('levelUp', { n: e.level })); break;
-        case 'bonus': this.pop(`+${fmt(e.points)}`, p.x, this.heroY + 3, 'bonus'); break;
+        case 'smash': A.play('smash'); E.smash(e.x, e.y * 0.6 + 0.4, -(e.s - run.s)); if (e.points) this.ui.addPoints(e.points); break;
+        case 'level': A.play('level'); this.ui.notify('level', { key: 'level', text: t('levelUp', { n: e.level }), icon: 'bolt', color: '#7fe8ff' }); break;
+        case 'bonus': this.ui.addPoints(e.points); break;
         case 'shockwave': A.play('shock'); E.shock(p.x, p.y, 0); this.rig.kick(0.28); break;
         case 'horn': A.play(e.kind !== 'train' ? 'rumble' : e.skin === 'express' ? 'hornFast' : 'horn'); break;
         case 'obsMove': A.play(`obs_${e.beh}`); break;
         case 'life': { const it = this.save.data.items; it.heart = Math.min(9, it.heart + 1); this.save.write(); break; }
         case 'stage': A.play('record'); this.ui.stage(e.stage); break;
-        case 'region': this.ui.region(e.key, 'welcome'); break;
-        case 'regionNext': this.ui.region(e.key, 'next'); break;
-        case 'milestone': this.ui.toast(`${t('meters', { n: fmt(e.m) })}!`); A.play('mile'); break;
-        case 'record': this.ui.toast(t('newRecord'), true); A.play('record'); E.confetti(p.x, p.y + 0.6, -3, 60); break;
+        // viloyat almashdi: har safar (shu jumladan ilgari bo'lingan viloyatga qaytganda ham) kelish xabari
+        case 'region': A.play('region'); this.ui.region(e.key, 'welcome', e.k); break;
+        case 'regionNext': this.ui.region(e.key, 'next', e.k); break;
+        case 'milestone': this.ui.notify('milestone', { key: 'milestone', text: `${t('meters', { n: fmt(e.m) })}!`, icon: 'flag', color: '#ffd84a' }); A.play('mile'); break;
+        case 'record': this.ui.notify('record', { key: 'record', once: true, text: t('newRecord'), icon: 'crown', gold: true }); A.play('record'); E.confetti(p.x, p.y + 0.6, -3, 60); break;
         case 'revive': E.shock(p.x, 0, 0); break;
-        // harakat mexanikalari: aniq javob
-        case 'double': A.play('double2'); this.hero.onDouble(); E.dust(p.x, p.y, 0, 6, 0.8); this.pop(t('fb.double'), p.x, this.heroY + 2.2, 'fb'); break;
-        case 'perfect': A.play('perfect'); this.pop(`${t('fb.perfect')} +${fmt(e.points)}`, p.x, this.heroY + 2.6, 'fb good'); break;
-        case 'near': A.play('near'); this.pop(`${t('fb.near')} +${fmt(e.points)}`, p.x, this.heroY + 2.4, 'fb near'); break;
-        case 'roof': this.pop(t('fb.roof'), p.x, this.heroY + 2.4, 'fb'); break;
-        case 'pound': this.pop(t('fb.pound'), p.x, this.heroY + 1.8, 'fb near'); E.shock(p.x, p.y, 0); this.rig.kick(0.22); break;
-        case 'special': A.play(e.kind === 'doppi' ? 'doppi' : 'gem'); E.confetti(p.x, p.y + 1, -1, e.kind === 'doppi' ? 70 : 24); this.pop(`${t(`fb.${e.kind}`)} +${fmt(e.coins)}`, p.x, this.heroY + 2.8, `fb ${e.kind}`); break;
-        case 'event': A.play('eventStart'); this.ui.event(shownAs(e.id, run.regions.key(run.region))); break;
-        case 'eventEnd': this.ui.eventEnd(e); if (e.ok) { A.play('eventWin'); E.confetti(p.x, p.y + 0.8, -2, 50); this.pop(`+${fmt(e.reward)}`, p.x, this.heroY + 3, 'bonus'); } break;
+        // harakat mexanikalari: qisqa javob xabarlari (bir xillari birlashadi: ×2, ochkolar qo'shiladi)
+        case 'double': A.play('double2'); this.hero.onDouble(); E.dust(p.x, p.y, 0, 6, 0.8); this.ui.notify('feedback', { key: 'fb:double', text: t('fb.double'), icon: 'superJump', color: '#8dffa8' }); break;
+        case 'perfect': A.play('perfect'); this.ui.notify('feedback', { key: 'fb:perfect', text: t('fb.perfect'), points: e.points, icon: 'star', color: '#8dffa8' }); break;
+        case 'near': A.play('near'); this.ui.notify('feedback', { key: 'fb:near', text: t('fb.near'), points: e.points, icon: 'bolt', color: '#ffb35c' }); break;
+        case 'roof': this.ui.notify('feedback', { key: 'fb:roof', text: t('fb.roof'), icon: 'jetpack', color: '#8ff0e0' }); break;
+        case 'pound': E.shock(p.x, p.y, 0); this.rig.kick(0.22); this.ui.notify('feedback', { key: 'fb:pound', text: t('fb.pound'), icon: 'clearPath', color: '#ffb35c' }); break;
+        case 'special': A.play(e.kind === 'doppi' ? 'doppi' : 'gem'); E.confetti(p.x, p.y + 1, -1, e.kind === 'doppi' ? 70 : 24); this.ui.notify('feedback', { key: `fb:${e.kind}`, text: t(`fb.${e.kind}`), points: e.coins, icon: e.kind === 'doppi' ? 'hat' : 'star', color: e.kind === 'doppi' ? '#ffd84a' : '#7fe8ff', pri: 40, dur: 1.6 }); break;
+        case 'event': A.play('eventStart'); this.ui.event(shownAs(e.id, run.regions.key(run.region)), e.a); break;
+        case 'eventEnd': this.ui.eventEnd(e); if (e.ok) { A.play('eventWin'); E.confetti(p.x, p.y + 0.8, -2, 50); } break;
       }
     }
     run.events.length = 0;
-  }
-
-  /** Dunyodagi nuqta ustida uchib chiqadigan yozuv */
-  pop(text, x, y, kind, z = 0) {
-    const c = this.stage.camera, r = this.stage.canvas.getBoundingClientRect();
-    V.set(x, y, Math.max(-60, z)).project(c); if (V.z > 1) return;
-    this.ui.float(text, r.left + (V.x * 0.5 + 0.5) * r.width, r.top + (0.5 - V.y * 0.5) * r.height, kind);
   }
 
   draw(dt, move) {

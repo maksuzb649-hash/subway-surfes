@@ -53,7 +53,9 @@ Hamma ekran bitta dizayn tizimidan yig'ilgan (`css/style.css` boshidagi tokenlar
 - **Sozlamalar:** bo'limlar (ovoz va musiqa, til — bayroqlar bilan, grafika, boshqaruv, ma'lumotlar); hammasi darhol ishlaydi va saqlanadi.
 - **Rekordlar:** eng uzun masofa, eng ko'p ochko, jami tangalar va yugurishlar kartalari, daraja, 12 viloyat bo'yicha progress, yutuqlar halqasi, oxirgi yugurishlar grafigi, batafsil statistika (chetlab o'tilgan to'siqlar, kuchaytirgichlar va boshqalar), tarix va eng uzun yugurishlar.
 - **O'yin paneli, pauza, tirilish, natija:** belgili hisoblagichlar, rangli taymerli kuchaytirgich belgilari, pauzada hozirgi yugurish xulosasi, yurak atrofida orqaga sanash halqasi, yangi rekordda nurli lenta va mukofotlar ro'yxati.
-- **Viloyat bannerlari:** medalyon, viloyat rangi va har viloyatning o'z milliy naqshi (girih, atlas, so'zana yoki gilam).
+- **O'yin ichidagi bildirishnomalar:** hammasi bitta joyda — ekran tepasida, yuqoridagi panel (pauza, viloyat, tezlik, ochko/masofa/tanga) ostida; yo'l, to'siqlar va qahramondan yuqorida. Viloyatga kelish ("XUSH KELIBSIZ, FARG‘ONA!") medalyon, viloyat rangi va milliy naqsh bilan chiqadi. Kuchaytirgichlar (2X, Qobiq, Chaqmoq, Magnit, Jetpak va boshqalar), qiyinlik bosqichi, maxsus hodisa, missiya va yutuq, yangi rekord, tezlik darajasi, masofa, mukammal sakrash kabi qisqa javoblar ham shu yerda.
+  - **Markaziy navbat** (`js/ui/notifyQueue.js`): ekranda bir vaqtda faqat bitta xabar; muhimrog'i oldin chiqadi; viloyatga kelish xabari eng muhim — kelishi bilan joriy xabarni qisqartirib, darhol chiqadi va hech qachon tashlab yuborilmaydi; bir xil xabar takrorlanmaydi; qisqa javoblar birlashadi (MUKAMMAL! ×3 +150); navbatda uzoq kutgan xabar eskirib o'chadi; pauza, tirilish va mashq ko'rsatmasi paytida vaqt to'xtaydi.
+  - **Joylashuv** (`js/ui/notify.js`) panelning haqiqiy o'lchamidan har safar qayta hisoblanadi, shuning uchun har qanday Android ekranida va xavfsiz hududda (kesik, holat qatori) ustma-ust tushmaydi. Tik ekranda — panel ostida, butun en bo'ylab; yotiq ekranda — eng tepada, pauza tugmasi bilan ochko qatori orasida (ochko juda katta bo'lsa — ochko qatori ostida). Yondagi kuchaytirgich belgilari, hodisa va kombo hisoblagichi bildirishnomalar yo'lagidan pastda turadi. Uzun matn sig'masa, shrift kichrayadi yoki ikki qatorga o'tadi — kesilib qolmaydi.
 
 ## 12 viloyat
 
@@ -76,7 +78,7 @@ Hamma ekran bitta dizayn tizimidan yig'ilgan (`css/style.css` boshidagi tokenlar
 
 - O'yin vaqti har 60 soniyaga yetganda keyingi viloyat boshlanadi: Samarqand → Buxoro → … → Sirdaryo → yana Samarqand. Pauza vaqti hisoblanmaydi.
 - Chegara hech qachon tunnel ichiga tushmaydi: bunday paytda almashinuv tunneldan chiqqandan keyin bo'ladi.
-- Taxminan 5 soniya oldin ekranda "KEYINGI MANZIL" yozuvi chiqadi. Chegarada yo'l ustida "XUSH KELIBSIZ!" darvozasi turadi, viloyat gerbi va nomi ko'rsatiladi. Osmon, yorug'lik, tuman va uzoqdagi tog'lar ~80 metr davomida asta o'zgaradi. O'yin bu paytda to'xtamaydi.
+- Taxminan 5 soniya oldin ekranda "KEYINGI MANZIL" yozuvi chiqadi. Chegarada yo'l ustida "XUSH KELIBSIZ!" darvozasi turadi, ekran tepasida esa har safar — birinchi yugurishda ham, aylanib ilgari bo'lingan viloyatga qaytganda ham — "XUSH KELIBSIZ, <VILOYAT>!" xabari, viloyat gerbi va nomi chiqadi. Osmon, yorug'lik, tuman va uzoqdagi tog'lar ~80 metr davomida asta o'zgaradi. O'yin bu paytda to'xtamaydi.
 - Keyingi viloyat oldindan, har kadrda bir necha millisekunddan tayyorlanadi. Xotirada bir vaqtda ko'pi bilan 4 viloyat turadi, qolganlari o'chiriladi.
 - O'yin qoidalari o'zgarmagan: to'siqlar, tangalar va kuchaytirgichlar avvalgidek joylashadi, faqat to'siqlarning tashqi ko'rinishi viloyatga mos tanlanadi.
 
@@ -145,7 +147,7 @@ npm test
 
 Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan urilish, kuchaytirgichlar), ochko va 2X hisobini, Qobiq bitta zarbani yutishini, Chaqmoq paytida o'yin tugamasligini va masofa aniq hisoblanishini va Bola animatsiyasi bilan to'qnashuv qutisining mosligini tekshiradi. Bundan tashqari, sinov boti yo'l generatori yasagan bir necha ming metr yo'lni o'tadi: shu bilan yo'lda har doim chiqish borligi tekshiriladi.
 
-Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~60 soniyada bo'lishini va tunnel ichiga tushmasligini, viloyatlar qo'shilgani bilan yo'l bir xil qolishini tekshiradi. Bundan tashqari, 12 viloyatning har bir bo'lagini quradi va hech bir bino, daraxt yoki odam yugurish yo'laklariga, sakrash va jetpak balandligiga kirmasligini tekshiradi.
+Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~60 soniyada bo'lishini va tunnel ichiga tushmasligini, viloyatlar qo'shilgani bilan yo'l bir xil qolishini tekshiradi. Bildirishnomalar navbati uchun ham testlar bor: bir vaqtda faqat bitta xabar ko'rinishi, viloyat xabari darhol chiqishi va eskirmasligi, takrorlanmasligi, pauzada vaqt to'xtashi, 12 viloyatning har biriga (aylanib qaytganda ham) kirishda xabar hodisasi chiqishi, yugurish davomida e'lon qilingan yutuq yakunda albatta berilishi. Bundan tashqari, 12 viloyatning har bir bo'lagini quradi va hech bir bino, daraxt yoki odam yugurish yo'laklariga, sakrash va jetpak balandligiga kirmasligini tekshiradi.
 
 ## Tuzilma
 
@@ -165,6 +167,8 @@ js/logic/progress.js  missiyalar, kunlik sinov, yutuqlar, daraja, kosmetika, sta
 js/logic/bot.js       sinov boti (Avtopilot kuchaytirgichi ham shuni ishlatadi)
 js/render/weather.js  yomg'ir, qor, qum, tuman, tun, momaqaldiroq, quyosh botishi
 js/ui/progressUI.js   missiyalar, yutuqlar, inventar va statistika ekranlari
+js/ui/notifyQueue.js  o'yin ichidagi bildirishnomalar navbati: ustuvorlik, takrorlanmaslik, eskirish (DOM'siz, testlanadi)
+js/ui/notify.js       bildirishnomalarni ekranga chiqarish va panelga qarab joylashtirish
 js/ui/motifs.js       viloyat bannerlari uchun milliy naqshlar
 js/render/portraits.js qahramon kartalari uchun 3D portretlar
 js/render/pedestal.js menyuda qahramon ostidagi nurli halqa

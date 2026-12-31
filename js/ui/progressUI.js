@@ -21,7 +21,7 @@ export function missionText(m, goal) {
   return t(`ms.${m.stat}`, { n: fmt(goal) });
 }
 const STAT_ICON = { m: 'play', coins: 'coin', jumps: 'superJump', slides: 'slowmo', powers: 'mystery', pts: 'star', perfect: 'star', near: 'ghost', combo: 'triple', roof: 'jetpack', doubles: 'superJump', events: 'star', eventsOk: 'shield', gems: 'star', smashed: 'clearPath', regions: 'hero', stage: 'bolt', clean: 'shield', air: 'coin', lanes: 'superJump', doppi: 'coin' };
-const ACH_ICON = { firstRun: 'play', km1: 'play', km5: 'play', km10: 'cup', total10k: 'play', total100k: 'cup', coins1k: 'coin', coins10k: 'coin', score100k: 'star', regions12: 'hero', expert: 'bolt', events10: 'shield', combo50: 'triple', perfect100: 'star', gems25: 'star', doppi3: 'hat', powers100: 'mystery', missions10: 'task', missions25: 'task', streak7: 'cup' };
+export const ACH_ICON = { firstRun: 'play', km1: 'play', km5: 'play', km10: 'cup', total10k: 'play', total100k: 'cup', coins1k: 'coin', coins10k: 'coin', score100k: 'star', regions12: 'hero', expert: 'bolt', events10: 'shield', combo50: 'triple', perfect100: 'star', gems25: 'star', doppi3: 'hat', powers100: 'mystery', missions10: 'task', missions25: 'task', streak7: 'cup' };
 const SLOT_ICON = { trail: 'trail', step: 'step', hat: 'hat' };
 
 /** Daraja va tajriba kartochkasi */
