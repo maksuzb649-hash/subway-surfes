@@ -129,6 +129,7 @@ export class BolaRig {
     this.lean = 0; this.bump = 0; this.bumpDir = 1; this.mirror = 1;
     this.u = 0; this.peak = 0; this.land = null; this.hop = null; this.deadT = 0; this.jumpReq = false;
     this.dip = 0; this.dipT = 1; this.oscW = 0; this.osc = { y: 0, pitch: 0, roll: 0, yaw: 0 };
+    this.flipT = 1; this.rollT = 1;
     this.apply();
   }
 
@@ -152,8 +153,10 @@ export class BolaRig {
 
   /** Yerga tushish: Sakrash oxirigacha (Yugurishning 8-kadri holati) o'ynaydi, shu payt Yugurishga o'tadi */
   touchDown(st) {
-    // qo'nishda tizzalar biroz bukiladi: qanchalik balanddan tushsa, shuncha chuqurroq
-    this.dip = clamp((this.peak - (st.ground || 0)) * 0.035, 0.025, 0.09); this.dipT = 0;
+    // qo'nishda tizzalar biroz bukiladi: qanchalik balanddan tushsa, shuncha chuqurroq; juda balanddan — oldinga umbaloq oshadi
+    const fall = this.peak - (st.ground || 0);
+    this.dip = clamp(fall * 0.035, 0.025, 0.09); this.dipT = 0;
+    if (fall > 3.2 && this.flipT >= 1) this.rollT = 0;
     const f = min(this.t.jump * BOLA.fps, BOLA.jump.land), left = BOLA.jump.end - f;
     const time = clamp(left / BOLA.fps / 1.3, 0.08, 0.2), rate = this.runRate(st.speed);
     this.land = { f, speed: left / time };
@@ -170,6 +173,8 @@ export class BolaRig {
   runRate(speed) { return this.cycles(speed) * this.dur.run; }
 
   onJump() { this.jumpReq = true; }
+  /** Ikkinchi sakrash: havoda orqaga salto */
+  onDouble() { this.flipT = 0; this.peak = 0; }
   onBump(dir) { this.bump = 1; this.bumpDir = dir; }
 
   /**
@@ -242,6 +247,8 @@ export class BolaRig {
       O.yaw = w * 0.03 * sin(cyc * PI * 2 + 0.6);
     } else { const O = this.osc; O.y = O.pitch = O.roll = O.yaw = 0; }
     if (this.dipT < 1) { this.dipT = min(1, this.dipT + dt / 0.2); this.osc.y -= this.dip * sin(this.dipT * PI); }
+    if (this.flipT < 1) { this.flipT = min(1, this.flipT + dt / 0.5); this.osc.pitch -= PI * 2 * smooth(this.flipT); }
+    if (this.rollT < 1) { this.rollT = min(1, this.rollT + dt / 0.42); this.osc.pitch += PI * 2 * smooth(this.rollT); this.osc.y -= 0.35 * sin(this.rollT * PI); }
 
     // Yo'lak almashtirishda engashish va yonga urilganda chayqalish (butun gavda, animatsiya ustidan)
     this.lean += ((st.lane || 0) - this.lean) * (1 - exp(-16 * dt));
@@ -293,6 +300,47 @@ export class BolaRig {
 
   flash(v) { this.flashU.value = v; }
   head(out) { return this.bones.Head.getWorldPosition(out); }
+
+  /** Turish pozasiga vaqtincha o'tib fn ni bajaradi (bog'lanadigan buyumlar o'rnini topish uchun) */
+  inRest(fn) {
+    const saved = { w: { ...this.w }, t: { ...this.t }, rot: this.pivot.rotation.clone(), pos: this.pivot.position.clone() };
+    for (const k in this.w) this.w[k] = 0;
+    this.w.idle = 1; this.t.idle = 0;
+    for (const k in this.act) { this.act[k].time = this.t[k]; this.act[k].setEffectiveWeight(this.w[k]); }
+    this.mixer.update(0);
+    this.pivot.rotation.set(0, 0, 0); this.pivot.position.set(0, PIVOT, 0);
+    this.group.updateWorldMatrix(true, true);
+    const inv = new THREE.Matrix4().copy(this.group.matrixWorld).invert();
+    fn(inv);
+    Object.assign(this.w, saved.w); Object.assign(this.t, saved.t);
+    this.pivot.rotation.copy(saved.rot); this.pivot.position.copy(saved.pos);
+    this.apply();
+  }
+
+  /** Bosh kiyimni boshga kiydiradi (mesh — null bo'lsa yechadi): boshning tepasi va kengligi modeldan o'lchanadi */
+  wear(mesh) {
+    if (this.hat) { this.hat.removeFromParent(); this.hat = null; }
+    if (!mesh) return;
+    this.inRest((inv) => {
+      if (!this.headFit) {
+        const v = new THREE.Vector3(), hb = this.bones.Head.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+        let top = -9, x0 = 9, x1 = -9, z0 = 9, z1 = -9;
+        for (const m of this.asset.meshes) {
+          const pos = m.geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv);
+            if (v.y > top) top = v.y;
+            if (v.y > hb.y + 0.02) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); }
+          }
+        }
+        this.headFit = { top, x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: Math.min(x1 - x0, z1 - z0) };
+      }
+      const f = this.headFit, r = f.w * 0.5 * 0.86 / 0.707;          // tekis yoni boshning eniga to'g'ri keladi
+      mesh.removeFromParent(); this.group.add(mesh);
+      mesh.position.set(f.x, f.top - f.w * 0.26, f.z); mesh.rotation.set(-0.12, 0, 0); mesh.scale.set(r, f.w * 0.34, r);
+      this.bones.Head.attach(mesh); this.hat = mesh;
+    });
+  }
 
   /** Jetpakni orqaga, magnitni chap qo'lga bog'laydi: Turish pozasida o'rni topiladi, keyin suyak bilan birga harakatlanadi */
   attach(jet, magnet) {

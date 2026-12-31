@@ -1,0 +1,150 @@
+import { t } from './i18n.js';
+import { fmt, fmtDate } from './text.js';
+import { HEROES, ITEMS } from '../config.js';
+import { STAGES } from '../logic/difficulty.js';
+import { MISSIONS, ACHIEVEMENTS, COSMETICS, SLOT_IDS, DAILY, missionGoal, dailyFor, dailyGoal, xpNeed, syncDaily, buyCosmetic, equip, cosmetic } from '../logic/progress.js';
+import { heroName } from './i18n.js';
+import { itemText } from './text.js';
+
+// Missiyalar, yutuqlar, inventar va statistika ekranlari. Hamma tugma haqiqiy amal bajaradi.
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const icon = (name) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'ic'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', `#i-${name}`); s.append(u); return s; };
+const bar = (k) => { const b = el('span', 'pbar'), i = el('i'); i.style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`; b.append(i); return b; };
+
+/** Missiya matni: "Bitta yugurishda 500 m yuguring" */
+export function missionText(m, goal) {
+  if (m.stat === 'stage') return t('ms.stage', { s: t(`st.${STAGES[Math.min(5, goal - 1)].id}`) });
+  return t(`ms.${m.stat}`, { n: fmt(goal) });
+}
+const STAT_ICON = { m: 'play', coins: 'coin', jumps: 'superJump', slides: 'slowmo', powers: 'mystery', pts: 'star', perfect: 'star', near: 'ghost', combo: 'triple', roof: 'jetpack', doubles: 'superJump', events: 'star', eventsOk: 'shield', gems: 'star', smashed: 'clearPath', regions: 'hero', stage: 'bolt', clean: 'shield', air: 'coin', lanes: 'superJump', doppi: 'coin' };
+const ACH_ICON = { firstRun: 'play', km1: 'play', km5: 'play', km10: 'cup', total10k: 'play', total100k: 'cup', coins1k: 'coin', coins10k: 'coin', score100k: 'star', regions12: 'hero', expert: 'bolt', events10: 'shield', combo50: 'triple', perfect100: 'star', gems25: 'star', doppi3: 'hat', powers100: 'mystery', missions10: 'task', missions25: 'task', streak7: 'cup' };
+const SLOT_ICON = { trail: 'trail', step: 'step', hat: 'hat' };
+
+/** Daraja va tajriba kartochkasi */
+function levelCard(p) {
+  const c = el('div', 'card lvlcard'), need = xpNeed(p.level);
+  c.append(el('b', '', t('levelN', { n: p.level })), bar(p.xp / need), el('small', '', t('xpOf', { a: fmt(p.xp), b: fmt(need) })));
+  return c;
+}
+function reward(coins, xp) { const r = el('span', 'rw'); r.append(icon('coin'), fmt(coins)); if (xp) r.append(el('em', '', ` +${fmt(xp)} XP`)); return r; }
+
+export class ProgressUI {
+  constructor(ui) { this.ui = ui; this.tab = 'missions'; }
+  get p() { return this.ui.save.data.prog; }
+
+  // ---------- Missiyalar va yutuqlar ----------
+  missions(tab = this.tab) {
+    this.tab = tab; const p = this.p, box = $('missionsList'); syncDaily(p, Date.now()); this.ui.coins();
+    for (const [id, k] of [['tabMissions', 'missions'], ['tabAch', 'ach']]) $(id).setAttribute('aria-selected', String(k === tab));
+    const nodes = [];
+    if (tab === 'missions') {
+      nodes.push(levelCard(p));
+      const dm = dailyFor(p.daily.day), dg = dailyGoal(dm), dv = Math.min(dg, p.daily.prog);
+      const d = el('div', `card mission daily${p.daily.done ? ' ok' : ''}`), m = el('div');
+      m.append(el('small', '', t('daily')), el('h3', '', missionText(dm, dg)), bar(p.daily.done ? 1 : dv / dg), el('p', '', p.daily.done ? t('dailyDone') : `${fmt(dv)} / ${fmt(dg)}`));
+      if (p.daily.streak) m.append(el('em', 'streak', t('streak', { n: p.daily.streak })));
+      d.append(icon('cup'), m, reward(DAILY.coins, DAILY.xp)); nodes.push(d);
+      p.missions.slots.forEach((idx, i) => {
+        const mm = MISSIONS[idx], goal = missionGoal(mm, p.missions.tier), v = Math.min(goal, p.missions.prog[i]);
+        const c = el('div', 'card mission'), body = el('div');
+        body.append(el('h3', '', missionText(mm, goal)), bar(v / goal), el('p', '', `${fmt(v)} / ${fmt(goal)}`));
+        c.append(icon(STAT_ICON[mm.stat] || 'task'), body, reward(Math.round(mm.coins * (1 + p.missions.tier * 0.5)), Math.round(mm.xp * (1 + p.missions.tier * 0.5)))); nodes.push(c);
+      });
+    } else {
+      const got = ACHIEVEMENTS.filter((a) => p.ach.includes(a.id)).length;
+      nodes.push(el('p', 'sub', `${t('achievements')}: ${got} / ${ACHIEVEMENTS.length}`));
+      for (const a of ACHIEVEMENTS) {
+        const ok = p.ach.includes(a.id), v = Math.min(a.goal, a.val(p)), c = el('div', `card mission ach${ok ? ' ok' : ''}`), body = el('div');
+        body.append(el('h3', '', t(`a.${a.id}`)), el('p', '', t(`a.${a.id}.d`)));
+        if (!ok) body.append(bar(v / a.goal));
+        c.append(icon(ACH_ICON[a.id] || 'cup'), body, ok ? el('span', 'rw done', t('done')) : reward(a.coins)); nodes.push(c);
+      }
+    }
+    box.replaceChildren(...nodes); box.scrollTop = 0;
+  }
+
+  // ---------- Inventar ----------
+  inventory() {
+    const p = this.p, d = this.ui.save.data, box = $('inventoryList'), top = box.scrollTop; this.ui.coins();
+    const nodes = [levelCard(p)];
+    for (const slot of SLOT_IDS) {
+      nodes.push(el('p', 'sub', t({ trail: 'trails', step: 'steps', hat: 'hats' }[slot])));
+      for (const c of COSMETICS.filter((k) => k.slot === slot)) {
+        const own = p.cos.own.includes(c.id), on = p.cos.on[slot] === c.id, name = t(`c.${c.id}`);
+        const card = el('div', `card item cos${on ? ' on' : ''}`), m = el('div');
+        const note = c.level ? t('unlockLevel', { n: c.level }) : c.ach ? t('unlockAch', { name: t(`a.${c.ach}`) }) : '';
+        m.append(el('h3', '', name), el('p', '', [slot === 'hat' ? t('hatNote') : '', !own ? note : ''].filter(Boolean).join('. ')));
+        let b;
+        if (own) {
+          b = el('button', `btn ${on ? 'on' : ''}`, on ? t('equipped') : t('equip')); b.setAttribute('aria-pressed', String(on));
+          b.addEventListener('click', () => { this.ui.audio.unlock(); equip(p, c.id); this.ui.save.write(); this.ui.audio.play('click'); this.ui.toast(t(p.cos.on[slot] === c.id ? 'equippedT' : 'removedT', { name })); this.ui.on.cosmetics?.(); this.inventory(); });
+        } else if (c.cost) {
+          b = el('button', 'btn buy'); b.append(icon('coin'), fmt(c.cost)); b.setAttribute('aria-label', t('price', { label: name, n: fmt(c.cost) }));
+          b.addEventListener('click', () => {
+            this.ui.audio.unlock(); const r = buyCosmetic(p, c.id, d.coins);
+            if (r.ok) { d.coins -= r.cost; this.ui.save.write(); this.ui.audio.play('buy'); this.ui.toast(t('boughtT', { name }), true); this.ui.on.cosmetics?.(); this.inventory(); }
+            else { this.ui.audio.play('deny'); this.ui.toast(t('needCoins', { n: fmt(r.need || 0) })); }
+          });
+        } else { b = el('span', 'lock'); b.append(icon('cup')); b.setAttribute('aria-hidden', 'true'); }     // faqat daraja yoki yutuq bilan ochiladi — tugma emas
+        card.append(icon(SLOT_ICON[slot]), m, b); nodes.push(card);
+      }
+    }
+    nodes.push(el('p', 'sub', t('itemsInv')));
+    for (const k in ITEMS) { const it = itemText(k), c = el('div', 'card item'), m = el('div'); m.append(el('h3', '', it.name), el('p', '', `${it.note}. ${t('haveN', { n: d.items[k] })}`)); c.append(icon(it.icon), m); nodes.push(c); }
+    box.replaceChildren(...nodes); box.scrollTop = top;
+  }
+
+  // ---------- Statistika va tarix (Rekordlar ekranida) ----------
+  stats() {
+    const p = this.p, L = p.life, B = p.best, nodes = [levelCard(p), el('p', 'sub', t('statsT'))];
+    const h = Math.floor(L.time / 3600), mi = Math.floor(L.time % 3600 / 60);
+    const rows = [
+      ['sx.jumps', fmt(L.jumps)], ['sx.slides', fmt(L.slides)], ['sx.powers', fmt(L.powers)], ['sx.perfect', fmt(L.perfect)], ['sx.near', fmt(L.near)], ['sx.smashed', fmt(L.smashed)],
+      ['sx.eventsOk', fmt(L.eventsOk)], ['sx.gems', fmt(L.gems)], ['sx.doppi', fmt(L.doppi)], ['sx.combo', fmt(B.combo)], ['sx.clean', t('meters', { n: fmt(B.clean) })],
+      ['sx.stage', B.stage ? t(`st.${STAGES[Math.min(5, B.stage - 1)].id}`) : '—'], ['sx.regions', `${p.regions.length} / 12`], ['sx.missions', fmt(L.missions)],
+      ['sx.ach', `${p.ach.length} / ${ACHIEVEMENTS.length}`], ['sx.time', h ? t('hm', { h, m: mi }) : t('mOnly', { m: mi })],
+    ];
+    const g = el('div', 'stats'); for (const [k, v] of rows) { const c = el('div'); c.append(el('small', '', t(k)), el('b', '', v)); g.append(c); }
+    nodes.push(g);
+    if (p.history.length) {
+      nodes.push(el('p', 'sub', t('historyT')));
+      for (const r of p.history) {
+        const c = el('article', 'card rec hist'), hero = HEROES.find((x) => x.id === r.h), k = el('span', 'c'); k.append(icon('coin'), fmt(r.c));
+        c.append(el('b', '', t('meters', { n: fmt(r.m) })), k, el('small', '', [t('pts', { n: fmt(r.p) }), r.st ? t(`st.${STAGES[Math.min(5, r.st - 1)].id}`) : '', hero ? heroName(hero) : '', fmtDate(r.t)].filter(Boolean).join(', ')));
+        nodes.push(c);
+      }
+    }
+    nodes.push(el('p', 'sub', t('recordsT')));
+    return nodes;
+  }
+
+  /** Menyudagi daraja belgisi va missiyalar tugmasidagi nuqta (kunlik sinov hali bajarilmagan) */
+  menu() {
+    const p = this.p, e = $('menuLevel'); syncDaily(p, Date.now());
+    e.querySelector('small').textContent = t('levelN', { n: p.level }); e.querySelector('i').style.transform = `scaleX(${p.xp / xpNeed(p.level)})`;
+    e.setAttribute('aria-label', `${t('levelN', { n: p.level })}, ${t('xpOf', { a: fmt(p.xp), b: fmt(xpNeed(p.level)) })}`);
+    $('missionDot').hidden = p.daily.done;
+  }
+
+  /** O'yin tugaganda: olingan tajriba, daraja va mukofotlar */
+  over(res, before) {
+    const p = this.p, box = $('overGains'); if (!res) { box.hidden = true; return; }
+    box.hidden = false;
+    $('overLevel').textContent = t('levelN', { n: p.level }); $('overXp').textContent = t('xpGain', { n: fmt(res.xp) });
+    const B = $('overXpBar'); B.style.transition = 'none'; B.style.transform = `scaleX(${res.levels.length ? 0 : before / xpNeed(p.level)})`; void B.offsetWidth;
+    B.style.transition = ''; B.style.transform = `scaleX(${p.xp / xpNeed(p.level)})`;
+    const lines = [
+      ...res.levels.map((l) => [t('gLevel', { n: l.level }), l.coins]),
+      ...res.missions.map((m) => [t('gMission', { d: missionText(MISSIONS.find((x) => x.id === m.id), m.goal) }), m.coins]),
+      ...(res.daily ? [[t('gDaily', { d: t('streak', { n: res.daily.streak }) }), res.daily.coins]] : []),
+      ...res.ach.map((a) => [t('gAch', { name: t(`a.${a.id}`) }), a.coins]),
+    ];
+    const list = $('overList'), max = 4, items = lines.slice(0, max).map(([text, c]) => { const li = el('li'), r = el('span', 'rw'); r.append(icon('coin'), `+${fmt(c)}`); li.append(el('span', '', text), r); return li; });
+    if (lines.length > max) items.push(el('li', 'more', t('gMore', { n: lines.length - max })));
+    list.replaceChildren(...items);
+  }
+}
+
+export { cosmetic };

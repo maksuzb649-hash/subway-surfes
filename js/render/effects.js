@@ -7,7 +7,29 @@ export const SOFT = 0, SPARK = 1, RING = 2, STAR = 3;
 const { random, PI, sin, cos, min, max, exp } = Math;
 const rnd = (a, b) => a + (b - a) * random();
 // Har bir kuchaytirgichning o'z rangi: yo'lda ham, olinganda ham bir-biridan aniq ajralib turadi
-const PICK_COL = { magnet: [1, 0.36, 0.3], shield: [0.35, 0.85, 1], double: [1, 0.55, 0.62], jetpack: [0.3, 1, 0.82], lightning: [1, 0.92, 0.35] };
+const PICK_COL = {
+  magnet: [1, 0.36, 0.3], shield: [0.35, 0.85, 1], double: [1, 0.55, 0.62], jetpack: [0.3, 1, 0.82], lightning: [1, 0.92, 0.35],
+  superJump: [0.3, 0.95, 0.45], lowGrav: [1, 0.95, 0.7], slowmo: [0.6, 0.85, 1], star: [1, 0.85, 0.25], ghost: [0.85, 0.92, 1], shrink: [1, 0.5, 0.85],
+  triple: [0.65, 0.4, 1], quint: [1, 0.3, 0.3], coinRush: [1, 0.8, 0.25], superMagnet: [1, 0.5, 0.35], vacuum: [0.25, 0.95, 0.85], coinTrail: [1, 0.85, 0.3],
+  autopilot: [0.3, 0.9, 1], coinBomb: [1, 0.6, 0.2], extraLife: [1, 0.3, 0.35], mystery: [0.75, 0.45, 1], scorePack: [1, 0.85, 0.4], bonusDist: [0.35, 1, 0.5], clearPath: [0.6, 0.95, 1],
+};
+const RAINBOW = [[1, 0.3, 0.3], [1, 0.7, 0.2], [1, 1, 0.3], [0.3, 1, 0.4], [0.3, 0.7, 1], [0.7, 0.4, 1]];
+
+// Kosmetik izlar: c — ranglar, rate — soniyasiga zarra, kind — shakli
+const TRAILS = {
+  trSpark: { c: [[1, 0.92, 0.45], [1, 1, 1], [1, 0.8, 0.3]], rate: 34, kind: STAR, size: [0.1, 0.2], vy: 0.2, spin: true },
+  trPetal: { c: [[1, 0.42, 0.58], [1, 0.68, 0.78], [0.92, 0.25, 0.42]], rate: 22, kind: SOFT, size: [0.1, 0.16], vy: 0.6, g: 2.2, add: 0, life: 1.6, spin: true },
+  trSilk: { c: [[0.86, 0.16, 0.5], [1, 0.82, 0.2], [0.15, 0.7, 0.85], [0.2, 0.75, 0.35]], rate: 40, kind: SOFT, size: [0.16, 0.26], vy: 0, add: 0.4, a: 0.85 },
+  trRainbow: { c: [[1, 1, 1]], rate: 44, kind: SOFT, size: [0.2, 0.3], vy: 0, add: 0.6, a: 0.85 },
+  trFire: { c: [[1, 0.55, 0.12], [1, 0.3, 0.08], [1, 0.85, 0.3]], rate: 46, kind: SOFT, size: [0.18, 0.3], vy: 1.4, grow: -0.6, add: 1 },
+};
+const STEPS = {
+  stGold: { c: [[1, 0.85, 0.3], [1, 1, 0.7]], n: 4, v: 0.8, kind: STAR, size: [0.08, 0.14] },
+  stFlower: { c: [[1, 0.45, 0.65], [1, 0.9, 0.35], [0.7, 0.5, 1], [1, 1, 1]], n: 4, v: 0.5, kind: SOFT, size: [0.08, 0.13], add: 0, g: 3, life: 1.6 },
+  stFrost: { c: [[0.75, 0.92, 1], [1, 1, 1]], n: 5, v: 0.7, kind: SPARK, size: [0.08, 0.16], a: 0.9 },
+  stStar: { c: [[1, 0.95, 0.4], [0.6, 0.9, 1]], n: 3, v: 1.2, kind: STAR, size: [0.12, 0.2] },
+  stFlame: { c: [[1, 0.5, 0.1], [1, 0.8, 0.25]], n: 4, v: 0.9, kind: SOFT, size: [0.14, 0.22], grow: -0.5 },
+};
 
 const VERT = `
   attribute vec3 aPos; attribute vec4 aCol; attribute vec4 aMisc; uniform vec2 uBend; varying vec2 vUv; varying vec4 vCol; varying float vAdd;
@@ -119,6 +141,20 @@ export class Effects {
   shock(x, y, z) { this.waveT = 0; this.wave.position.set(x, y + 0.1, z); this.dust(x, y, z, 16, 2.6); }
   crash(x, y, z) { this.burst(x, y, z, [[1, 0.9, 0.4], [1, 0.5, 0.25], [1, 1, 1]], 26, 6.5); this.spawn({ x, y, z, life: 0.32, size: 1, grow: 14, c: [1, 0.95, 0.8], a: 0.9, kind: RING, scroll: 0 }); }
   /** Boshi atrofida aylanuvchi yulduzlar */
+  /** Kosmetika: qahramon orqasida qoladigan iz (kind — COSMETICS dagi id) */
+  trail(kind, x, y, dt, t) {
+    const T = TRAILS[kind]; if (!T) return;
+    this.every(`tr-${kind}`, T.rate, dt, () => {
+      const c = kind === 'trRainbow' ? RAINBOW[Math.floor(t * 8) % RAINBOW.length] : T.c[Math.floor(random() * T.c.length)];
+      this.spawn({ x: x + rnd(-0.18, 0.18), y: y + rnd(0.55, 1.1), z: rnd(0.15, 0.45), vx: rnd(-0.3, 0.3), vy: T.vy + rnd(-0.3, 0.3), vz: 0, g: T.g || 0, drag: 1.2, life: rnd(0.45, 0.75) * (T.life || 1), size: rnd(T.size[0], T.size[1]), grow: T.grow || 0, c, a: T.a ?? 1, add: T.add ?? 1, kind: T.kind, spin: T.spin ? rnd(-6, 6) : 0, scroll: 1 });
+    });
+  }
+  /** Kosmetika: har qadamda oyoq ostidan chiqadigan iz */
+  step(kind, x, y) {
+    const S = STEPS[kind]; if (!S) return;
+    for (let i = 0; i < this.count(S.n); i++) this.spawn({ x: x + rnd(-0.22, 0.22), y: y + 0.06, z: rnd(-0.15, 0.25), vx: rnd(-1, 1) * S.v, vy: rnd(0.6, 1.6) * S.v, vz: rnd(-0.4, 0.4), g: S.g || 0, drag: 2, life: rnd(0.35, 0.6) * (S.life || 1), size: rnd(S.size[0], S.size[1]), grow: S.grow || 0, c: S.c[i % S.c.length], a: S.a ?? 1, add: S.add ?? 1, kind: S.kind, spin: rnd(-8, 8), scroll: 1 });
+  }
+
   dizzy(x, y, z, t) { for (let i = 0; i < 4; i++) { const a = t * 5 + i * PI / 2; this.spawn({ x: x + cos(a) * 0.42, y: y + sin(a * 2) * 0.05, z: z + sin(a) * 0.42, life: 0.05, size: 0.24, c: [1, 0.85, 0.25], add: 0.35, kind: SPARK, rot: t * 4, scroll: 0 }); } }
 
   jetFlame(dt, x, y, z) {
@@ -175,6 +211,12 @@ export class Effects {
 
     if (st.magnet) { this.every('mag', 5, dt, () => this.spawn({ x: h.x, y: h.y + 0.95, z: 0, life: 0.5, size: 3.6, grow: -5.4, c: [1, 0.35, 0.3], a: 0.5, kind: RING, scroll: 0 })); this.every('mag2', 14, dt, () => { const q = rnd(0, 6.28); this.spawn({ x: h.x + cos(q) * 0.9, y: h.y + 0.95 + sin(q) * 0.9, z: 0, vx: -cos(q) * 2, vy: -sin(q) * 2, life: 0.35, size: 0.2, c: random() < 0.5 ? [1, 0.4, 0.35] : [0.4, 0.65, 1], kind: SPARK, scroll: 0 }); }); }
     if (st.bolt > 0.02) this.lightning(dt, h, st.bolt, st.low); else if (this.arcs.visible) this.arcs.visible = false;
+    const fx = st.fx || {}, cy = h.y + (st.low ? 0.5 : 0.9) * (fx.small ? 0.5 : 1);
+    if (fx.star) this.every('star', 30, dt, () => { const a = rnd(0, 6.28); this.spawn({ x: h.x + cos(a) * 0.5, y: cy + rnd(-0.7, 0.8), z: sin(a) * 0.4, vy: rnd(0.5, 1.8), vz: 3, life: rnd(0.35, 0.6), size: rnd(0.14, 0.26), c: RAINBOW[(random() * 6) | 0], kind: STAR, spin: 6, scroll: 0 }); });
+    if (fx.ghost) this.every('ghost', 22, dt, () => this.spawn({ x: h.x + rnd(-0.4, 0.4), y: cy + rnd(-0.8, 0.7), z: rnd(-0.2, 0.4), vz: 2.5, drag: 1.5, life: rnd(0.4, 0.7), size: rnd(0.5, 0.9), grow: 0.8, c: [0.75, 0.85, 1], a: 0.28, add: 0.3, kind: SOFT, scroll: 0 }));
+    if (fx.auto) this.every('auto', 4, dt, () => this.spawn({ x: h.x, y: h.ground + 0.1, z: 0, life: 0.6, size: 0.6, grow: 4, c: [0.3, 0.9, 1], a: 0.7, kind: RING, scroll: 0 }));
+    if (fx.vacuum) this.every('vac', 40, dt, () => { const a = rnd(0, 6.28), r = rnd(1.5, 3); this.spawn({ x: h.x + cos(a) * r, y: cy + sin(a) * r * 0.6, z: -rnd(2, 8), vx: -cos(a) * r * 2.5, vy: -sin(a) * r * 1.5, vz: 6, life: 0.4, size: rnd(0.1, 0.2), c: [0.4, 1, 0.9], kind: SPARK, scroll: 0 }); });
+    if (fx.jump) this.every('spring', 10, dt, () => this.spawn({ x: h.x + rnd(-0.3, 0.3), y: h.y + 0.1, z: 0.1, vy: -1, life: 0.35, size: rnd(0.1, 0.18), c: [0.35, 1, 0.5], kind: SPARK, scroll: 0.5 }));
     if (st.double) this.every('dbl', 12, dt, () => this.spawn({ x: h.x + rnd(-0.5, 0.5), y: h.y + rnd(0.2, 1.7), z: rnd(-0.2, 0.3), vy: 1.6, life: 0.55, size: rnd(0.12, 0.26), c: [1, 0.84, 0.3], kind: SPARK, spin: 4, scroll: 0.15 }));
 
     if (this.waveT < 1) { this.waveT += dt / 0.55; const t = min(1, this.waveT); this.wave.visible = t < 1; this.wave.scale.setScalar(1 + t * 13); this.wave.material.opacity = (1 - t) * 0.9; }

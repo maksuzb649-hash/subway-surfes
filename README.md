@@ -16,21 +16,30 @@ O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://mak
 ## O'yinda nimalar bor
 
 - **3 yo'lak, cheksiz yo'l.** Yo'l har safar yangidan yasaladi, lekin doim o'tib bo'ladigan yo'l qoladi.
-- **Tezlik oshib boradi.** Qulay tezlikda (47 km/soat) boshlanadi va masofa oshgan sari silliq tezlashadi. Eng ko'pi 104 km/soat: undan oshmaydi. Tezlik oshgan sari to'siqlar zichlashadi. Panelda tezlik darajasi (1–10) va km/soat ko'rinib turadi, daraja ko'tarilganda xabar chiqadi.
+- **Tezlik oshib boradi.** Qulay tezlikda (47 km/soat) boshlanadi va masofa oshgan sari silliq tezlashadi: 104 km/soatgacha, Afsonaviy bosqichda (10 km dan keyin) yana sekin-asta 112 km/soatgacha. Panelda tezlik darajasi (1–10), km/soat va hozirgi qiyinlik bosqichi ko'rinib turadi.
+- **6 ta qiyinlik bosqichi:** Boshlovchi (0–500 m), Oddiy (500–1500), Ilg'or (1500–3000), Ekspert (3000–5000), Usta (5000–10000), Afsonaviy (10000+). Qiyinlik bitta silliq egri chiziq bo'yicha oshadi, bosqich almashganda banner chiqadi. Har bosqichda yangi to'siq turlari, harakatlanuvchi to'siqlar va murakkabroq naqshlar qo'shiladi.
+- **Aqlli yo'l generatori:** to'siqlar o'sha tezlikdagi reaksiya vaqti, sakrash va sirpanish davomiyligini hisobga olib joylashadi; har doim o'tib bo'ladigan yo'l qoladi, to'siqlar ustma-ust tushmaydi, bir xil naqsh ketma-ket takrorlanmaydi. Buni sinov boti 12,5 km gacha (Afsonaviy bosqich) tekshiradi.
 - **Ochko:** har metr uchun 1, har tanga uchun 10, sindirilgan to'siq uchun 25, har 500/1000 metr uchun 100 ochko. Eng yaxshi masofa ham, eng ko'p ochko ham saqlanadi.
 - **12 viloyat**, har biri o'z me'morchiligi, daraxtlari, ranglari, osmoni, odamlari va qushlari bilan (pastda batafsil). Viloyat har 60 soniyada almashadi.
 - **Yo'l qismlari:** eski shahar, tunnel, yangi shahar, ko'prik va bog'. Ular har bir viloyatda o'sha viloyat uslubida ko'rinadi (masalan, Farg'onada tunnel o'rniga tokzor ayvon, Sirdaryoda temir ko'prik).
-- **To'siqlar:** kelayotgan va turgan poyezdlar, tomga chiqadigan rampalar, to'siqlar, tandir va yashiklar, osma lavhalar, uch yo'lakli darvoza.
+- **To'siqlar:** kelayotgan va turgan poyezdlar, tomga chiqadigan rampalar, uch yo'lakli darvoza va 43 turdagi yangi to'siq: ikki yo'lakli past/baland to'siqlar, chuqur, yog'och, qum qoplari, quvurlar, konteyner; yuqoridan tushadigan yuk va toshlar, yerdan ko'tariladigan ustunlar, tushadigan shlagbaum, yon tomonga suriladigan darvoza va mashinalar, aylanadigan to'siqlar, qulaydigan havoza, tebranadigan shar va lavha, uchar dronlar; yumalab keladigan bochka va g'ildirak, harakatlanuvchi aravacha va yuk ko'targich, tezyurar poyezd. Harakatlanuvchi to'siqlar oldindan ogohlantiradi (ovoz va harakat) va yetib kelishidan ancha oldin o'z joyiga tushib bo'ladi.
 - **Kuchaytirgichlar** (har birining o'z ko'rinishi, rangi, nuri va ovozi bor):
   - **2X** — 20 soniya davomida hamma ochko va tangalar ikki barobar. Ochko yonida ×2 belgisi va soniya hisoblagichi chiqadi. Yana olinsa, vaqt qaytadan to'ladi.
   - **Qobiq** — atrofingizda yorug' himoya pufagi. Bitta to'qnashuvni yutadi va sinadi.
   - **Chaqmoq** — 100 yoki 1000 metr chaqmoqdek tez yugurasiz. Masofa yo'ldagi chaqmoqning o'zida belgilangan: oltin rangli katta chaqmoq 1000 metrlik. Bu paytda hech bir to'siq o'yinni tugatmaydi, yo'ldagi narsalar uchib ketadi. Qolgan masofa pastda ko'rinadi, tugagach tezlik silliq odatiy holiga qaytadi.
   - **Magnit** va **jetpak** — avvalgidek.
+  - Yo'lda uchraydigan yana 19 ta: Prujina (baland sakrash), Oy tortishi, Sekinlik, Yulduz (daxlsizlik), Arvoh (to'siqlardan o'tib ketish), Kichrayish, 3X va 5X ochko, Tanga yomg'iri, Kuchli magnit, Changyutgich, Tanga izi, Avtopilot, Tanga bombasi, Qo'shimcha yurak, Sirli quti, Ochko to'plami, Bonus masofa va Yo'l tozalagich. Kamyob kuchaytirgichlar kamroq chiqadi, ba'zilari faqat yuqori bosqichlarda.
   - Do'konda 2X, Qobiq, magnit va jetpak davomiyligini oshirish mumkin.
+- **Harakat mexanikalari:** havoda ikkinchi sakrash (salto bilan), ketma-ket yo'lak almashtirish tezroq, yerga juda yaqin bosilgan sakrash qo'nish bilan bajariladi, mukammal sakrash (+50), xavfli chetlanish (+30), kombo (ketma-ket toza o'tilgan to'siqlar), vagon tomida yugurish bonusi, havoda tanga ushlash bonusi, havodan sho'ng'ib yerga urilish (oldidagi past to'siqlarni uchiradi), balanddan tushganda umbaloq oshish.
+- **25 ta maxsus hodisa:** tanga yomg'iri, 2X ochko, bayram, kuchaytirgichlar paradi, oltin do'ppi, javohir ovi, magnit bo'roni, poyezd quvg'ini, to'siqlar to'lqini, ilon izi, chorraha, tomlar ustidan, tuman, yomg'ir, tun, qor, qum bo'roni, momaqaldiroq, yuqori tezlik, sekin hudud, sinov yo'lagi, qurilish, sirli qutilar, yurak imkoniyati, kombo isitmasi. Boshlanganda banner chiqadi, o'ngda qolgan masofa ko'rinadi; ba'zilarini to'siqqa tegmasdan o'tsangiz mukofot olasiz.
+- **Ob-havo:** yomg'ir, momaqaldiroq (chaqnash va gumburlash bilan), qor (tog'li viloyatlarda), qum bo'roni (cho'l viloyatlarida), tuman va tun; o'yin davomida quyosh botib, oqshom tushadi va yana tong otadi. Tuman to'siqlarni hech qachon yaqindan yashirmaydi: ko'rinish masofasi kamida tezlik × 3,8 soniya. Sozlamalarda o'chirib qo'yish mumkin.
+- **Missiyalar:** bir vaqtda 3 ta faol missiya (jami 25 tur), bajarilgani mukofot beradi va o'rniga yangisi keladi; ro'yxat tugagach maqsadlar qiyinroq bo'lib qaytadi. Har kuni yangi **kunlik sinov** va ketma-ket kunlar seriyasi.
+- **20 ta yutuq**, **tajriba darajasi** (har yugurish, missiya va sinovdan XP; yangi darajada tanga mukofoti), **inventar:** 5 xil orqadagi iz, 5 xil qadam izi va Bola uchun 2 ta do'ppi — tanga bilan sotib olinadi yoki daraja/yutuq bilan ochiladi.
+- **Statistika:** umumiy ko'rsatkichlar, eng yaxshi natijalar, oxirgi 15 ta yugurish tarixi va eng uzun yugurishlar.
 - **7 ta qahramon:** asosiy qahramon **Bola** (asl 3D model, `assets/models/bola.glb`), shuningdek Jasur, Nilufar, Sardor, Polvon, Zuhra va Temirjon.
 - **Uch til:** o'zbekcha, inglizcha, ruscha. Til sozlamalarda tanlanadi: menyu, do'kon, qahramonlar, panel, pauza, o'yin tugashi, kuchaytirgichlar va ko'rsatmalar o'sha tilga o'tadi. O'yin dunyosidagi yozuvlar (darvozalar, peshlavhalar) Toshkentdagidek o'zbekcha qoladi.
 - **Sozlamalar:** ovoz effektlari va musiqani alohida yoqish/o'chirish va balandligi, til, tebranish, tasvir sifati, surish sezgirligi.
-- **Saqlanadi:** eng yaxshi masofa, eng ko'p ochko, tangalar, qahramonlar, darajalar, buyumlar, til va ovoz sozlamalari.
+- **Saqlanadi:** eng yaxshi masofa, eng ko'p ochko, tangalar, qahramonlar, kuchaytirgich darajalari, buyumlar, missiyalar, kunlik sinov seriyasi, yutuqlar, tajriba darajasi, inventar, statistika va tarix, sozlamalar.
 - Birinchi o'yinda qisqa mashq bor.
 - Muhit, to'siqlar, musiqa va ovozlar kodning o'zida yasaladi. Tashqi fayldan faqat Bola modeli yuklanadi.
 
@@ -136,6 +145,14 @@ js/logic/             o'yin mantig'i: yugurish, fizika, to'qnashuv, yo'l generat
 js/render/            3D: muhitlar, poyezdlar, qahramonlar, effektlar, kamera, osmon
 js/render/bola.js     Bola modelini yuklash va animatsiyalari (AnimationMixer)
 js/logic/regions.js   viloyatlar navbati: 60 soniyani yo'ldagi masofaga aylantiradi
+js/logic/difficulty.js  6 qiyinlik bosqichi va masofaga qarab o'zgaradigan sozlamalar
+js/logic/obstacles.js 43 turdagi to'siq katalogi va harakat vaqtlari
+js/logic/powers.js    24 kuchaytirgich: davomiyligi, kamyobligi, qaysi bosqichdan
+js/logic/events.js    25 maxsus hodisa va ularning qoidalari
+js/logic/progress.js  missiyalar, kunlik sinov, yutuqlar, daraja, kosmetika, statistika
+js/logic/bot.js       sinov boti (Avtopilot kuchaytirgichi ham shuni ishlatadi)
+js/render/weather.js  yomg'ir, qor, qum, tuman, tun, momaqaldiroq, quyosh botishi
+js/ui/progressUI.js   missiyalar, yutuqlar, inventar va statistika ekranlari
 js/render/regions/    12 viloyat: binolar, osmon, odamlar, qushlar, darvoza
 js/render/kit/        qurilish to'plami: gumbaz, minora, peshtoq, uylar, daraxtlar, bozor rastalari
 js/render/atmosphere.js  osmon, tuman, yorug'lik va uzoqdagi manzara

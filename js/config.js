@@ -1,6 +1,6 @@
 // O'yinning barcha sozlamalari shu yerda: o'lchamlar metrda, vaqt soniyada.
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 
 // --- Yo'l o'lchamlari ---
 export const LANE_W = 2.6;
@@ -15,7 +15,7 @@ export const KEEP_BEHIND = 16;    // orqada shuncha masofadan keyin o'chiriladi
 
 // --- Harakat ---
 export const PHYS = {
-  speedStart: 13, speedMax: 29, speedRamp: 2300,
+  speedStart: 13, speedMax: 29, speedRamp: 3480, speedLegend: 2,   // Afsonaviy bosqichda (10 km dan keyin) yana +2 m/s
   jumpH: 2.2,                      // sakrash balandligi
   jumpT0: 0.74, jumpT1: 0.60,      // havoda turish vaqti (sekin / tez paytda)
   slideT0: 0.74, slideT1: 0.60,
@@ -73,13 +73,17 @@ export function slideHeight(p) {
   return Math.min(PHYS.standH, lerp(h[i], h[i + 1], f - i));
 }
 
-/** Masofaga qarab yugurish tezligi: asta-sekin oshib, chegaraga yaqinlashadi. */
-export function speedAt(s) {
-  return PHYS.speedStart + (PHYS.speedMax - PHYS.speedStart) * (1 - Math.exp(-Math.max(0, s) / PHYS.speedRamp));
-}
-/** Qiyinlik darajasi 0..1 */
+/**
+ * Qiyinlik 0..1: silliq egri chiziq, bosqich chegaralariga mos keladi
+ * (500 m ≈ 0,13 · 1500 m ≈ 0,35 · 3000 m ≈ 0,58 · 5000 m ≈ 0,76 · 10 000 m ≈ 0,94).
+ */
 export function diffAt(s) {
   return 1 - Math.exp(-Math.max(0, s) / PHYS.speedRamp);
+}
+/** Masofaga qarab yugurish tezligi: asta-sekin oshib, chegaraga yaqinlashadi; Afsonaviy bosqichda yana ozgina */
+export function speedAt(s) {
+  const legend = Math.min(1, Math.max(0, s - 10000) / 10000);
+  return PHYS.speedStart + (PHYS.speedMax - PHYS.speedStart) * diffAt(s) + PHYS.speedLegend * legend * legend * (3 - 2 * legend);
 }
 
 // --- To'siqlar o'lchami: hw — yarim eni, depth — uzunligi, y0..y1 — balandlik oralig'i ---
@@ -92,6 +96,11 @@ export const KINDS = {
   gantry: { hw: 4.3,  depth: 0.6, y0: 1.15, y1: 3.2,  walk: false },  // uch yo'lakni ham to'sadi
   train:  { hw: 1.08, depth: CAR_LEN, y0: 0, y1: ROOF_Y, walk: true },
   ramp:   { hw: 1.08, depth: RAMP_LEN, y0: 0, y1: ROOF_Y, walk: true },
+  // Ikki yo'lakni egallaydiganlar (markazi ikki yo'lak o'rtasida): biri ustidan sakraladi, biri tagidan sirpaniladi
+  wideLow:  { hw: 2.35, depth: 0.5, y0: 0, y1: 0.95, walk: true },
+  wideHigh: { hw: 2.4,  depth: 0.5, y0: 1.15, y1: 3.0, walk: false },
+  pit:      { hw: 1.05, depth: 1.6, y0: 0, y1: 0.45, walk: false },   // ochiq chuqur: faqat sakrab o'tiladi
+  log:      { hw: 1.0,  depth: 0.9, y0: 0, y1: 0.8,  walk: true },    // yiqilgan yog'och yoki quvur
 };
 
 // Har bir muhitda qaysi ko'rinishdagi to'siqlar chiqadi
@@ -156,7 +165,7 @@ export const PICK_TYPES = [...POWER_TYPES, 'lightning'];
 // Ochko: har metr, tanga, sindirilgan to'siq va har 500/1000 m uchun. 2X paytida hammasi ikki barobar.
 export const SCORE = { meter: 1, coin: 10, smash: 25, mile: 100 };
 /** Tezlik darajasi 1..10: masofa oshgan sari ko'tariladi */
-export const speedLevel = (s) => Math.min(10, 1 + Math.floor(diffAt(s) * 10));
+export const speedLevel = (s) => Math.min(10, 1 + Math.floor((speedAt(s) - PHYS.speedStart) / (PHYS.speedMax + PHYS.speedLegend - PHYS.speedStart) * 10));
 export const MAX_UPGRADE = 5;
 export const UPGRADE_COST = [250, 600, 1200, 2200, 4000];
 export const powerTime = (type, level = 0) => POWERS[type].base + POWERS[type].per * level;

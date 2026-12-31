@@ -87,11 +87,34 @@ export class Audio {
         this.tone(90, 900, 0.5, { type: 'sawtooth', vol: 0.14, attack: 0.02 }); this.tone(180, 1800, 0.45, { type: 'square', vol: 0.05, at: 0.05 });
         this.noise(0.7, { f0: 600, f1: 8000, vol: 0.12, attack: 0.25 }); this.buzz([40, 30, 60]); break;
       case 'zapEnd': this.tone(900, 120, 0.4, { type: 'sawtooth', vol: 0.1 }); this.noise(0.3, { f0: 5000, f1: 400, vol: 0.12 }); break;
+      case 'thunder': this.noise(2.2, { f0: 220, f1: 60, vol: 0.5, type: 'lowpass', attack: 0.05 }); this.tone(48, 36, 1.8, { vol: 0.25, attack: 0.08 }); this.noise(0.25, { f0: 1800, f1: 400, vol: 0.18 }); break;
+      case 'double2': this.tone(420, 980, 0.18, { type: 'triangle', vol: 0.16 }); this.noise(0.18, { f0: 1200, f1: 4200, vol: 0.08 }); break;
+      case 'perfect': [79, 84, 91].forEach((n, i) => this.tone(midi(n), midi(n), 0.16, { type: 'triangle', vol: 0.12, at: i * 0.05 })); break;
+      case 'near': this.noise(0.22, { f0: 3000, f1: 700, vol: 0.14, q: 1.4 }); this.tone(midi(76), midi(83), 0.14, { type: 'triangle', vol: 0.1, at: 0.05 }); break;
+      case 'gem': [88, 91, 96].forEach((n, i) => this.tone(midi(n), midi(n), 0.22, { type: 'sine', vol: 0.15, at: i * 0.05 })); this.noise(0.2, { f0: 6000, f1: 9000, vol: 0.06, type: 'highpass' }); break;
+      case 'doppi': [72, 76, 79, 84, 88, 91].forEach((n, i) => this.tone(midi(n), midi(n), 0.3, { type: 'triangle', vol: 0.17, at: i * 0.06 })); this.buzz([30, 30, 60]); break;
+      case 'eventStart': [67, 72, 76].forEach((n, i) => this.tone(midi(n), midi(n), 0.2, { type: 'square', vol: 0.06, at: i * 0.08 })); this.tone(midi(79), midi(79), 0.4, { type: 'triangle', vol: 0.16, at: 0.24 }); break;
+      case 'eventWin': [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => this.tone(midi(n), midi(n), 0.2, { type: 'triangle', vol: 0.17, at: i * 0.07 })); break;
+      case 'achieve': [76, 83, 88, 95].forEach((n, i) => this.tone(midi(n), midi(n), 0.32, { type: 'sine', vol: 0.16, at: i * 0.08 })); this.noise(0.3, { f0: 5000, f1: 9000, vol: 0.05, at: 0.2, type: 'highpass' }); break;
       case 'level': [69, 76, 81].forEach((n, i) => this.tone(midi(n), midi(n), 0.18, { type: 'triangle', vol: 0.12, at: i * 0.06 })); this.noise(0.25, { f0: 1500, f1: 6000, vol: 0.06, attack: 0.08 }); break;
+      default:
+        if (name.startsWith('pw_')) { const d = PW_SOUND[name.slice(3)]; if (d) { d.n.forEach((n, i) => this.tone(midi(n), midi(n + (d.bend || 0)), d.len || 0.2, { type: d.w || 'triangle', vol: d.v || 0.15, at: i * (d.gap || 0.06) })); if (d.noise) this.noise(0.4, { f0: d.noise[0], f1: d.noise[1], vol: 0.1, attack: 0.08 }); this.buzz(30); } }
+        break;
       case 'powerEnd': [76, 69].forEach((n, i) => this.tone(midi(n), midi(n), 0.16, { type: 'triangle', vol: 0.14, at: i * 0.09 })); break;
       case 'shieldBreak': [2093, 2637, 3322, 4186].forEach((f, i) => this.tone(f, f * 0.7, 0.4, { vol: 0.09, at: i * 0.025 })); this.noise(0.4, { f0: 6500, f1: 2500, vol: 0.32, type: 'highpass' }); this.buzz(80); break;
       case 'smash': this.noise(0.24, { f0: 1500, f1: 260, vol: 0.4, q: 0.7 }); this.tone(180, 60, 0.2, { type: 'square', vol: 0.12 }); break;
       case 'horn': for (const f of [311, 370, 466]) this.tone(f, f * 0.995, 0.85, { type: 'sawtooth', vol: 0.05, attack: 0.05 }); break;
+      case 'hornFast': for (let k = 0; k < 2; k++) for (const f of [523, 659, 784]) this.tone(f, f * 0.99, 0.32, { type: 'sawtooth', vol: 0.05, attack: 0.02, at: k * 0.38 }); break;
+      case 'rumble': this.noise(0.9, { f0: 160, f1: 90, vol: 0.22, type: 'lowpass', attack: 0.2 }); this.tone(55, 45, 0.8, { vol: 0.12, attack: 0.2 }); break;
+      // harakatlanuvchi to'siqlar ogohlantirishi
+      case 'obs_drop': this.tone(1400, 300, 0.7, { type: 'sine', vol: 0.09, attack: 0.05 }); this.tone(90, 40, 0.3, { vol: 0.35, at: 0.72 }); this.noise(0.3, { f0: 600, f1: 150, vol: 0.3, at: 0.72, type: 'lowpass' }); break;
+      case 'obs_rise': this.noise(0.6, { f0: 300, f1: 2400, vol: 0.18, q: 1.4, attack: 0.05 }); this.tone(120, 260, 0.55, { type: 'square', vol: 0.05 }); break;
+      case 'obs_lower': for (let k = 0; k < 4; k++) this.tone(1180, 1180, 0.16, { type: 'triangle', vol: 0.12, at: k * 0.28 }); break;
+      case 'obs_lateral': this.tone(70, 110, 0.9, { type: 'sawtooth', vol: 0.06, attack: 0.1 }); this.noise(0.8, { f0: 400, f1: 700, vol: 0.1, type: 'lowpass', attack: 0.1 }); break;
+      case 'obs_rotate': for (let k = 0; k < 5; k++) this.noise(0.08, { f0: 1800, f1: 900, vol: 0.12, q: 2, at: k * 0.12 }); break;
+      case 'obs_collapse': for (let k = 0; k < 3; k++) this.tone(400 - k * 60, 200, 0.22, { type: 'square', vol: 0.06, at: k * 0.15 }); this.noise(0.5, { f0: 900, f1: 200, vol: 0.3, at: 0.5, type: 'lowpass' }); break;
+      case 'obs_swing': this.noise(0.7, { f0: 300, f1: 1200, vol: 0.16, q: 0.7, attack: 0.3 }); break;
+      case 'obs_hover': this.tone(220, 240, 0.9, { type: 'sawtooth', vol: 0.04, attack: 0.1 }); this.tone(330, 350, 0.9, { type: 'sawtooth', vol: 0.03, attack: 0.1 }); break;
       case 'shock': this.tone(240, 40, 0.5, { vol: 0.5 }); this.noise(0.5, { f0: 400, f1: 3200, vol: 0.2, attack: 0.03 }); this.buzz(50); break;
       case 'click': this.tone(520, 760, 0.07, { type: 'triangle', vol: 0.2 }); break;
       case 'back': this.tone(620, 400, 0.08, { type: 'triangle', vol: 0.18 }); break;
@@ -110,6 +133,29 @@ export class Audio {
     else { const { n, g } = this.jetN; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.12); n.stop(t + 0.7); this.jetN = null; }
   }
 }
+
+// Har bir yangi kuchaytirgichning o'z ovozi: notalar, to'lqin shakli, sirpanish
+const PW_SOUND = {
+  superJump: { n: [60, 67, 72, 79], w: 'square', v: 0.08, bend: 5, len: 0.14, gap: 0.05 },
+  lowGrav: { n: [79, 76, 72, 79, 84], w: 'sine', v: 0.16, len: 0.35, gap: 0.09 },
+  slowmo: { n: [84, 79, 74, 67], w: 'sine', v: 0.16, bend: -2, len: 0.4, gap: 0.12, noise: [2000, 300] },
+  star: { n: [72, 76, 79, 84, 88, 91], w: 'square', v: 0.07, len: 0.12, gap: 0.045 },
+  ghost: { n: [67, 70, 74, 79], w: 'sine', v: 0.12, bend: 1, len: 0.5, gap: 0.1 },
+  shrink: { n: [88, 84, 79, 76, 72], w: 'triangle', v: 0.13, bend: -3, len: 0.12, gap: 0.05 },
+  triple: { n: [72, 76, 79, 84, 79, 84], w: 'square', v: 0.07, len: 0.16, gap: 0.05 },
+  quint: { n: [72, 76, 79, 84, 88, 91, 96], w: 'square', v: 0.08, len: 0.18, gap: 0.05, noise: [3000, 9000] },
+  coinRush: { n: [84, 88, 91, 96], w: 'triangle', v: 0.16, len: 0.18, gap: 0.04 },
+  superMagnet: { n: [55, 62, 67, 74], w: 'sawtooth', v: 0.06, bend: 2, len: 0.3, gap: 0.06 },
+  vacuum: { n: [48, 55], w: 'sawtooth', v: 0.07, bend: 12, len: 0.6, gap: 0.05, noise: [300, 4000] },
+  coinTrail: { n: [81, 83, 85, 86, 88], w: 'triangle', v: 0.13, len: 0.12, gap: 0.05 },
+  autopilot: { n: [72, 72, 79, 76], w: 'square', v: 0.06, len: 0.1, gap: 0.09 },
+  coinBomb: { n: [43, 84, 88, 91, 96, 100], w: 'triangle', v: 0.16, len: 0.2, gap: 0.03, noise: [1200, 200] },
+  extraLife: { n: [69, 73, 76, 81, 85], w: 'triangle', v: 0.17, len: 0.3, gap: 0.08 },
+  mystery: { n: [72, 74, 76, 78, 80, 82, 84], w: 'triangle', v: 0.12, len: 0.1, gap: 0.04 },
+  scorePack: { n: [76, 80, 83, 88], w: 'square', v: 0.07, len: 0.2, gap: 0.06 },
+  bonusDist: { n: [60, 64, 67, 72, 76], w: 'sawtooth', v: 0.06, bend: 2, len: 0.15, gap: 0.04 },
+  clearPath: { n: [40, 52, 64], w: 'sawtooth', v: 0.08, bend: 12, len: 0.4, gap: 0.05, noise: [200, 6000] },
+};
 
 // ---------- Musiqa ----------
 

@@ -1,8 +1,14 @@
 import {
-  PHYS as P, KINDS, SKINS, LANE_X, CAR_LEN, ROOF_Y, RAMP_LEN, POWERS, PICK_TYPES, LIGHTNING,
-  GEN_AHEAD, KEEP_BEHIND, speedAt, diffAt, lerp, clamp, powerTime, REGION_SKINS,
+  PHYS as P, KINDS, SKINS, LANE_X, CAR_LEN, ROOF_Y, RAMP_LEN, LIGHTNING,
+  GEN_AHEAD, KEEP_BEHIND, LANE_W, speedAt, diffAt, lerp, clamp, powerTime, REGION_SKINS,
 } from '../config.js';
 import { zoneAt, nextMetroStart } from './zones.js';
+import { tune, PATTERNS, stageAt } from './difficulty.js';
+import { pickList } from './powers.js';
+import { EVENTS, eventList } from './events.js';
+import { CATALOG, candidates, catalog } from './obstacles.js';
+
+const HAS_CAT = new Set(Object.values(CATALOG).filter((c) => !c.k).map((c) => c.kind));
 
 /**
  * Cheksiz yo'l generatori.
@@ -26,32 +32,51 @@ export class Track {
     this.nextPower = 120;
     this.last = '';
     this.hints = [];
+    this.hist = [];               // oxirgi naqshlar: ketma-ket takrorlanmasin
+    this.events = [];             // maxsus hodisalar: { id, a, b }
+    this.nextEvent = 650; this.gapK = 1; this.gapUntil = 0;
     if (tutorial) this.buildTutorial();
   }
 
   // ---------- Yordamchilar ----------
 
-  gap(s, k = 1) { return speedAt(s) * lerp(1.2, 0.84, diffAt(s)) * k; }
+  /** Ikki to'siq orasidagi masofa: tezlik × reaksiya vaqti (bosqich oshgan sari qisqaradi) */
+  gap(s, k = 1) { return speedAt(s) * tune(s).gap * k * (s < this.gapUntil ? this.gapK : 1); }
 
-  skin(kind, s) {
+  region(s) { return this.regions ? this.regions.key(this.regions.at(s)) : 'toshkent'; }
+
+  /**
+   * To'siqning ko'rinishi: eski ko'rinishlar + bosqichga mos yangilari (katalogdan).
+   * Tasodifiy son har doim bittadan olinadi: viloyat qaysi bo'lishidan qat'i nazar yo'l bir xil chiqadi.
+   */
+  skin(kind, s, onlyDyn = false) {
     const set = SKINS[kind];
-    if (!set) return kind;
-    // Tasodifiy son har doim bittadan olinadi: viloyat qaysi bo'lishidan qat'i nazar yo'l bir xil chiqadi
-    const biome = zoneAt(s).biome, reg = this.regions && biome !== 'metro' ? REGION_SKINS[this.regions.key(this.regions.at(s))] : null;
-    return this.rng.pick(set.any || reg?.[kind] || set[biome]);
+    if (!set && !HAS_CAT.has(kind)) return kind;
+    const biome = zoneAt(s).biome, metro = biome === 'metro', region = this.region(s);
+    const reg = this.regions && !metro ? REGION_SKINS[region] : null;
+    const t = tune(s);
+    let list = candidates(kind, t.stage, region, metro, onlyDyn ? 1 : t.dyn);
+    if (onlyDyn) list = list.filter(([k]) => catalog(kind, k).beh);
+    if (!onlyDyn || !list.length) { const base = set ? set.any || reg?.[kind] || set[biome] : null; if (base) list = list.concat(base.map((k) => [k, 1])); }
+    if (!list.length) list = candidates(kind, 9, region, false, 1).concat(candidates(kind, 9, region, true, 1));
+    return list.length ? this.rng.weighted(list) : (this.rng.next(), kind);
   }
 
   add(kind, lane, s, extra) {
     const K = KINDS[kind];
     const o = {
-      id: this.nextId++, kind, skin: this.skin(kind, s), lane,
+      id: this.nextId++, kind, skin: this.skin(kind, s, extra?.dyn), lane,
       x: lane < 0 ? 0 : LANE_X[lane], hw: K.hw,
       s0: s, s1: s + K.depth, y0: K.y0, y1: K.y1, walk: K.walk,
       ramp: kind === 'ramp', k: 0, act: 0, cars: 0, tint: this.rng.next(),
-      dead: 0, horn: false, ...extra,
+      dead: 0, horn: false, v: speedAt(s), ...extra,
     };
+    delete o.dyn;
+    // Harakat turi (tushish, ko'tarilish, surilish...) va boshlanish tomoni: tint dan, qo'shimcha tasodifiy son olinmaydi
+    const c = catalog(kind, o.skin); if (c?.beh) { o.beh = c.beh; o.side = o.tint < 0.5 ? -1 : 1; }
     this.obs.push(o);
-    for (let i = 0; i < 3; i++) if (lane < 0 || lane === i) this.free[i] = Math.max(this.free[i], o.s1);
+    const lanes = o.lanes || (lane < 0 ? [0, 1, 2] : [lane]);
+    for (const i of lanes) this.free[i] = Math.max(this.free[i], o.s1);
     return o;
   }
 
@@ -62,14 +87,27 @@ export class Track {
   }
 
   /** meet — poyezd bilan o'yinchi uchrashadigan nuqta; tezlik o'zgarsa ham o'zgarmaydi */
-  movingTrain(lane, meet, cars, k) {
+  movingTrain(lane, meet, cars, k, skin = 'metro') {
     const len = cars * CAR_LEN;
-    const o = this.add('train', lane, meet, { s1: meet + len, cars, k, act: P.trainAct, skin: 'metro' });
-    this.free[lane] = meet + k * P.trainAct + len + 4;
+    const o = this.add('train', lane, meet, { s1: meet + len, cars, k, act: P.trainAct * (skin === 'express' ? 1.25 : 1), skin });
+    this.free[lane] = meet + k * o.act + len + 4;
     return o;
   }
 
-  coin(s, x, y) { this.coins.push({ s, x, y, st: 0, t: 0 }); }
+  /** O'yinchi tomon keladigan to'siq (bochka, shina, platforma, forklift, katok): uchrashuv nuqtasi meet */
+  mover(id, lane, meet) {
+    const c = CATALOG[id], skin = id.slice(id.indexOf(':') + 1), K = KINDS[c.kind];
+    const o = this.add(c.kind, lane, meet, { k: c.k, act: P.trainAct * 0.8, skin });
+    this.free[lane] = meet + c.k * o.act + K.depth + 4;
+    return o;
+  }
+
+  /** Ikki yo'lakli to'siq: pair 0 — 0 va 1-yo'lak, pair 1 — 1 va 2-yo'lak */
+  wide(kind, skin, pair, s) {
+    return this.add(kind, -1, s, { x: pair ? LANE_W / 2 : -LANE_W / 2, lanes: pair ? [1, 2] : [0, 1], skin });
+  }
+
+  coin(s, x, y, kind) { const c = { s, x, y, st: 0, t: 0 }; if (kind) c.kind = kind; this.coins.push(c); return c; }
 
   spacing(s) { return clamp(speedAt(s) * 0.115, 1.6, 3); }
 
@@ -114,17 +152,21 @@ export class Track {
     this.picks.length = n;
   }
 
+  /** Navbatdagi bo'lak: naqsh bosqichga qarab tanlanadi, oxirgi uchtasi kamroq chiqadi (bir xil ketma-ketlik bo'lmasin) */
   section() {
-    const s = this.cursor, d = diffAt(s);
+    const s = this.cursor, t = tune(s);
     this.power(s);
-    const list = [
-      ['rows', 3.2],
-      ['corridor', 2.2 + 2.5 * d],
-      ['rest', 0.9 - 0.6 * d],
-      ['rhythm', d > 0.04 ? 0.7 + d : 0],
-      ['depot', d > 0.09 ? 0.8 + d : 0],
-    ].filter((e) => e[1] > 0 && !(e[0] === this.last && e[0] !== 'rows' && e[0] !== 'corridor'));
+    if (s >= this.nextEvent && this.event(s)) return;
+    const list = [];
+    for (const k in PATTERNS) {
+      let w = PATTERNS[k](t);
+      const i = this.hist.indexOf(k);
+      if (i === 0) w *= k === 'rows' || k === 'corridor' ? 0.5 : 0;
+      else if (i > 0) w *= 0.4;
+      if (w > 0) list.push([k, w]);
+    }
     const kind = this.rng.weighted(list);
+    this.hist.unshift(kind); this.hist.length = Math.min(3, this.hist.length);
     this.last = kind;
     this[kind]();
   }
@@ -141,10 +183,10 @@ export class Track {
     }
   }
 
-  makeRow(d) {
-    const r = this.rng;
+  makeRow(d, s = this.cursor) {
+    const r = this.rng, t = tune(s);
     if (d > 0.05 && r.chance(0.1)) return ['G', 'G', 'G'];
-    const k = r.weighted([[1, 3 - 2.7 * d], [2, 2.6], [3, 0.3 + 3 * d]]);
+    const k = r.weighted([[1, 3 - 2.7 * d], [2, 2.6], [3, t.maxRow > 2 ? 0.3 + 3 * d : 0]]);
     const soft = () => r.weighted([['L', 3], ['H', 2.6], ['M', 1.3], ['C', 0.6 + d]]);
     const order = [0, 1, 2].sort(() => r.next() - 0.5);
     const toks = ['.', '.', '.'];
@@ -157,18 +199,21 @@ export class Track {
     return toks;
   }
 
-  placeRow(toks, s) {
+  placeRow(toks, s, dynOnly = false) {
     if (toks[0] === 'G') {
       if (Math.max(...this.free) <= s - 2) { this.add('gantry', -1, s); return KINDS.gantry.depth; }
       toks.fill('H');                       // yo'laklardan biri poyezdga band: to'liq to'siq o'rniga bo'laklari
     }
     const map = { L: 'low', C: 'cart', H: 'high', M: 'mid', B: 'block' };
+    const t = tune(s);
     let depth = 0;
     for (let i = 0; i < 3; i++) {
-      const kind = map[toks[i]];
+      let kind = map[toks[i]];
       if (!kind) continue;
       if (this.free[i] > s - 2) { toks[i] = '.'; continue; }   // bu yo'lak kelayotgan poyezd uchun band
-      this.add(kind, i, s);
+      // sakrab o'tiladiganlar orasida Oddiy bosqichdan yiqilgan yog'och va ochiq chuqur ham chiqadi
+      if (kind === 'low' && t.stage >= 1) kind = this.rng.weighted([['low', 4], ['log', 1], ['pit', 0.8]]);
+      this.add(kind, i, s, dynOnly ? { dyn: true } : undefined);
       depth = Math.max(depth, KINDS[kind].depth);
     }
     return depth;
@@ -244,19 +289,29 @@ export class Track {
     a = Math.max(a, this.free[L] + 2);
     const len = b - a;
     if (len < 4) return;
-    const k = lerp(0.4, 0.75, d) * r.range(0.85, 1.15);
+    const t = tune(a);
+    const fast = r.chance(t.fastK), k = fast ? 0.95 : t.trainK * r.range(0.85, 1.15);
     const moveCars = Math.min(3, Math.floor((len - 8) * (1 + k) / CAR_LEN));
     const cars = Math.floor(len / CAR_LEN);
     const kind = r.weighted([
-      ['move', moveCars >= 1 && d > 0.05 ? 1.6 + 2 * d : 0],
+      ['move', moveCars >= 1 ? (1.6 + 2 * d) * t.move : 0],
       ['static', cars >= 1 ? 4 : 0],
       ['blocks', 1.2],
-      ['none', 0.6 - 0.4 * d],
+      ['roll', t.stage >= 2 && len > 30 ? 1.4 * t.dyn : 0],
+      ['none', Math.max(0.1, 0.6 - 0.4 * d)],
     ]);
     if (kind === 'move') {
       const n = r.int(1, moveCars);
       const need = n * CAR_LEN / (1 + k);
-      this.movingTrain(L, r.range(a + 4, Math.max(a + 4, b - need - 3)), n, k);
+      this.movingTrain(L, r.range(a + 4, Math.max(a + 4, b - need - 3)), n, k, fast ? 'express' : 'metro');
+    } else if (kind === 'roll') {
+      const id = r.weighted([['low:barrel', 1], ['low:tyreRoll', t.stage >= 3 ? 1 : 0], ['cart:flatcar', 1], ['cart:forklift', 0.8], ['block:roller', t.stage >= 3 ? 0.9 : 0]]);
+      const c = CATALOG[id], need = (KINDS[c.kind].depth + c.k * P.trainAct * 0.8) / (1 + c.k) + 4;
+      if (b - a > need + 6) {
+        const meet = r.range(a + 4, b - need);
+        this.mover(id, L, meet);
+        if (c.kind !== 'block') this.coinArc(L, meet + KINDS[c.kind].depth / 2);
+      }
     } else if (kind === 'static') {
       const ramp = len >= CAR_LEN + RAMP_LEN + 1 && r.chance(0.42);
       const room = len - (ramp ? RAMP_LEN : 0);
@@ -346,6 +401,157 @@ export class Track {
     this.cursor = end + this.gap(end, 1.15);
   }
 
+  // ---------- Yangi naqshlar (bosqichlarga qarab ochiladi) ----------
+
+  /** Qatorda aniq ko'rinishlar: spec[i] = [kind, skin] yoki null. Kelayotgan poyezd band qilgan yo'lak o'tkazib yuboriladi */
+  placeSpec(spec, s) {
+    let depth = 0;
+    spec.forEach((e, i) => {
+      if (!e || this.free[i] > s - 2) return;
+      this.add(e[0], i, s, { skin: e[1] }); depth = Math.max(depth, KINDS[e[0]].depth);
+    });
+    return depth;
+  }
+  freeLanes(s) { return [0, 1, 2].filter((i) => this.free[i] <= s - 2); }
+
+  // Ilon: ikki yo'lak to'silgan, bo'sh yo'lak har qatorda boshqa joyda — tez-tez yo'lak almashtirish kerak
+  zigzag() {
+    const r = this.rng, t = tune(this.cursor), n = r.int(3, 4 + Math.round(t.d * 3));
+    if (this.freeLanes(this.cursor).length < 3) { this.rows(); return; }
+    let lane = this.pathLane;
+    for (let i = 0; i < n; i++) {
+      const s = this.cursor, sp = this.spacing(s);
+      const next = lane === 1 ? (r.chance(0.5) ? 0 : 2) : t.stage >= 3 && r.chance(0.3) ? 2 - lane : 1;
+      const toks = ['B', 'B', 'B']; toks[next] = t.d > 0.3 && r.chance(0.35) ? r.pick(['L', 'H']) : '.';
+      const depth = this.placeRow(toks, s);
+      if (toks[next] === 'L') this.coinArc(next, s + depth / 2); else this.coinLine(next, s - sp * 3, s + depth, toks[next] === 'H' ? 0.55 : 0.95);
+      lane = next; this.pathLane = next;
+      this.cursor = s + depth + this.gap(s, 0.95 + (next === 1 || lane === 1 ? 0 : 0.15));
+    }
+  }
+
+  // Harakatlanuvchi to'siqlar qatorlari: tushadigan, ko'tariladigan, suriladigan, aylanadigan
+  dynamic() {
+    const r = this.rng, n = r.int(2, 3 + Math.round(diffAt(this.cursor) * 2));
+    for (let i = 0; i < n; i++) {
+      const s = this.cursor;
+      const toks = this.makeRow(diffAt(s), s);
+      if (toks[0] === 'G') toks.fill('H');
+      const depth = this.placeRow(toks, s, true);
+      this.rowCoins(toks, s, depth);
+      this.cursor = s + depth + this.gap(s, 1.05);
+    }
+  }
+
+  // Temir yo'l kesishmasi: shlagbaumlar tushadi (tagidan sirpaniladi), bitta yo'lakdan mashina o'tib to'xtaydi
+  crossing() {
+    const r = this.rng, s = this.cursor, t = tune(s);
+    const cars = t.stage >= 3 && r.chance(0.5) ? 2 : 1, order = [0, 1, 2].sort(() => r.next() - 0.5);
+    const spec = [['high', 'crossArm'], ['high', 'crossArm'], ['high', 'crossArm']];
+    for (let i = 0; i < cars; i++) spec[order[i]] = ['block', 'damas'];
+    const depth = this.placeSpec(spec, s);
+    const open = [0, 1, 2].filter((i) => spec[i][0] === 'high');
+    const lane = open.sort((a, b) => Math.abs(a - this.pathLane) - Math.abs(b - this.pathLane))[0];
+    this.coinLine(lane, s - this.spacing(s) * 3, s + 3, 0.55); this.pathLane = lane;
+    this.cursor = s + Math.max(depth, KINDS.block.depth) + this.gap(s, 1.1);
+  }
+
+  // Sinov yo'lagi: uch yo'lak ham to'silgan (ikkitasi bitta keng to'siq) — sakra, sirpan, sakra...
+  gauntlet() {
+    const r = this.rng, t = tune(this.cursor), n = r.int(3, 4 + Math.round(t.d * 2));
+    let prev = '';
+    for (let i = 0; i < n; i++) {
+      const s = this.cursor, open = this.freeLanes(s);
+      if (open.length < 3) { this.cursor = s + this.gap(s); continue; }
+      let jump = r.chance(0.5); if ((jump ? 'L' : 'H') === prev) jump = !jump; prev = jump ? 'L' : 'H';
+      const pair = r.int(0, 1), single = pair ? 0 : 2;
+      this.wide(jump ? 'wideLow' : 'wideHigh', jump ? r.pick(['barrier', 'sandbags']) : r.pick(['banner', 'pipeline']), pair, s);
+      this.add(jump ? r.pick(['low', 'log']) : 'high', single, s);
+      const lane = this.pathLane;
+      if (jump) this.coinArc(lane, s + 0.4); else this.coinLine(lane, s - 4, s + 4, 0.55);
+      this.cursor = s + 0.9 + this.gap(s, 0.95);
+    }
+  }
+
+  // Qurilish maydoni: chuqurlar, ekskavator, iskala, quvurlar, katok
+  construct() {
+    const r = this.rng, s0 = this.cursor, t = tune(s0), n = r.int(2, 3 + Math.round(t.d));
+    if (this.freeLanes(s0).length < 3) { this.rows(); return; }
+    const blocks = ['excavator', 'pipes', 'scaffold', 'craneCrate', 'rubble'].filter((k) => k !== 'scaffold' || t.stage >= 3);
+    for (let i = 0; i < n; i++) {
+      const s = this.cursor, spec = [null, null, null], open = r.int(0, 2);
+      for (let L = 0; L < 3; L++) {
+        if (L === open) spec[L] = r.chance(0.55) ? (r.chance(0.6) ? ['pit', 'pit'] : ['low', 'sandbag']) : null;
+        else spec[L] = r.chance(0.75) ? ['block', r.pick(blocks)] : ['wideLow', null];
+      }
+      // ikki qo'shni yo'lak "keng" bo'lib chiqsa — bitta keng to'siq, aks holda oddiy past to'siq
+      spec.forEach((e, L) => { if (e && e[0] === 'wideLow') spec[L] = ['low', 'sandbag']; });
+      const depth = this.placeSpec(spec, s);
+      if (spec[open]) this.coinArc(open, s + KINDS[spec[open][0]].depth / 2); else this.coinLine(open, s - 6, s + 4);
+      this.pathLane = open;
+      this.cursor = s + Math.max(depth, 1) + this.gap(s, 1.05);
+    }
+    if (t.stage >= 3 && r.chance(0.6)) { const L = r.int(0, 2), meet = this.cursor + speedAt(this.cursor) * 1.2; if (this.free[L] < meet - 30) { this.mover('block:roller', L, meet); this.cursor = Math.max(this.cursor, meet - 20); } }
+  }
+
+  // Aralash: bir yo'lakdan poyezd keladi, qolgan ikkitasini keng to'siq to'sadi — keyin ilon qatori
+  combo() {
+    const r = this.rng, s = this.cursor, t = tune(s);
+    if (this.freeLanes(s).length < 3) { this.rows(); return; }
+    const trainLane = r.pick([0, 2]), pair = trainLane === 0 ? 1 : 0, meet = s + speedAt(s) * 1.4;
+    const k = t.trainK, cars = r.int(1, 2);
+    this.movingTrain(trainLane, meet, cars, k, r.chance(t.fastK) ? 'express' : 'metro');
+    const jump = r.chance(0.5);
+    this.wide(jump ? 'wideLow' : 'wideHigh', jump ? 'barrier' : 'banner', pair, meet + 4);
+    const lane = trainLane === 0 ? 2 : 0;
+    if (jump) this.coinArc(lane, meet + 4.4); else this.coinLine(lane, meet, meet + 8, 0.55);
+    this.pathLane = lane;
+    this.cursor = meet + 4 + 0.5 + this.gap(meet, 1.1);
+    if (r.chance(0.6)) this.zigzag();
+  }
+
+  // ---------- Maxsus hodisalar ----------
+
+  /** Hodisani joylashtiradi. true — bo'lakni o'zi to'ldirdi, false — oddiy naqsh davom etadi (faqat qoidasi o'zgaradi) */
+  event(s) {
+    const r = this.rng, t = tune(s), metro = zoneAt(s).biome === 'metro';
+    this.nextEvent = s + t.eventGap * r.range(0.8, 1.25);
+    if (this.freeLanes(s).length < 3) return false;
+    const id = r.weighted(eventList(t.stage, metro)), E = EVENTS[id], rec = { id, a: s, b: s + E.len };
+    this.events.push(rec);
+    const v = speedAt(s), lane = () => this.pathLane;
+    const pick = (type, at, L = lane()) => this.picks.push({ s: at, x: LANE_X[L], y: 1.15, type, dist: type === 'lightning' ? 100 : 0, taken: false, ev: true });
+    const run = (fn, until) => { while (this.cursor < until) fn(); rec.b = Math.max(rec.b, this.cursor); };
+    switch (id) {
+      case 'coinRush': { const end = s + E.len; for (let L = 0; L < 3; L++) this.coinLine(L, s + 4, end); this.cursor = end + this.gap(end, 0.8); rec.b = end; return true; }
+      case 'powerParade': for (let i = 0; i < 3; i++) pick(r.pick(['magnet', 'double', 'superJump', 'coinRush', 'shield', 'star']), s + 25 + i * 45); this.coinLine(lane(), s + 5, s + 150); this.cursor = s + 170; rec.b = this.cursor; return true;
+      case 'mysteryDrop': pick('mystery', s + 30); pick('mystery', s + 110, (lane() + 1) % 3); this.rest(); rec.b = Math.max(this.cursor, s + 120); this.cursor = Math.max(this.cursor, s + 130); return true;
+      case 'goldenDoppi': { this.rows(); const at = this.cursor - this.gap(this.cursor) * 0.4; this.coin(at, LANE_X[this.pathLane], 1.25, 'doppi'); rec.b = this.cursor; return true; }
+      case 'gemHunt': { const from = this.coins.length; run(() => this.rows(), s + E.len); const cs = this.coins.slice(from).filter((c) => !c.kind); for (let i = 0; i < 5 && cs.length; i++) cs[Math.floor((i + 0.5) / 5 * cs.length)].kind = 'gem'; return true; }
+      case 'trainChase': {
+        let at = s + v * 1.2, last = -1;
+        for (let i = 0; i < 4; i++) {
+          const meet = at, ok = [0, 1, 2].filter((L) => this.free[L] <= meet - 2 && L !== last);
+          if (ok.length) {
+            const L = r.pick(ok); this.movingTrain(L, meet, r.int(1, 2), t.trainK + 0.1, r.chance(t.fastK) ? 'express' : 'metro');
+            const safe = [0, 1, 2].filter((x) => x !== L).sort((a, b) => this.free[a] - this.free[b])[0]; this.coinLine(safe, meet - 20, meet + 10); last = L; this.pathLane = safe;
+          }
+          at += v * 1.35;
+        }
+        this.cursor = Math.max(at, ...[0, 1, 2].map((L) => (this.movingUntil(L) ? 0 : this.free[L]))) + this.gap(at); rec.b = this.cursor; return true;
+      }
+      case 'obstacleRush': this.gapK = 0.82; this.gapUntil = s + E.len; run(() => this.rows(), s + E.len); return true;
+      case 'zigzagRun': run(() => this.zigzag(), s + E.len); return true;
+      case 'crossingRush': run(() => this.crossing(), s + E.len); return true;
+      case 'rooftop': run(() => this.depot(), s + E.len); return true;
+      case 'gauntletRun': run(() => this.gauntlet(), s + E.len); return true;
+      case 'construction': run(() => this.construct(), s + E.len); return true;
+      case 'heartChance': this.gauntlet(); pick('extraLife', this.cursor - this.gap(this.cursor) * 0.5); rec.b = this.cursor; return true;
+      case 'highSpeed': this.gapK = 1.3; this.gapUntil = s + E.len; return false;
+      default: return false;                       // qoidasi o'zgaradigan hodisalar: yo'l odatdagidek
+    }
+  }
+
   // ---------- Kuchaytirgichlar ----------
 
   jetReach(s, time = powerTime('jetpack', this.jetLevel)) {
@@ -356,7 +562,7 @@ export class Track {
     if (s < this.nextPower) return;
     const r = this.rng;
     const at = s - this.gap(s) * 0.45;
-    const list = PICK_TYPES.map((t) => [t, t === 'lightning' ? LIGHTNING.weight : POWERS[t].weight]);
+    const list = pickList(stageAt(s));
     let type = r.weighted(list);
     // Jetpak metroga uchib kirib ketmasin
     if (type === 'jetpack' && nextMetroStart(at) - at < this.jetReach(at)) type = r.pick(['magnet', 'shield', 'double']);
@@ -365,7 +571,7 @@ export class Track {
     const lanes = [0, 1, 2].filter((i) => this.free[i] < at - 1);
     if (!lanes.length) return;
     this.picks.push({ s: at, x: LANE_X[r.pick(lanes)], y: 1.15, type, dist, taken: false });
-    this.nextPower = s + r.range(210, 330);
+    const sp = tune(s).power; this.nextPower = s + r.range(sp[0], sp[1]);
   }
 
   /** Jetpak paytida osmondagi tangalar */

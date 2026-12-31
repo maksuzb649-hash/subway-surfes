@@ -1,4 +1,5 @@
 import { PHYS as P, LANE_X, SLIDE, clamp, lerp, slideHeight } from '../config.js';
+import { SHRINK } from './powers.js';
 
 // O'yinchi fizikasi. Three.js'ga bog'liq emas — shu sabab testlarda ham aynan shu kod ishlaydi.
 
@@ -35,6 +36,9 @@ export class Player {
     this.flying = false; this.gliding = false;
     this.ignore = 0;               // vaqtincha e'tiborga olinmaydigan to'siq raqami
     this.jumps = 0;
+    this.jumpK = 1; this.airK = 1; // Prujina (balandroq) va Oy (havoda uzoqroq) kuchaytirgichlari
+    this.small = false;            // Kichrayish: bo'y ikki barobar past
+    this.doubled = false;          // havoda ikkinchi sakrash ishlatildimi
   }
 
   clone() { return Object.assign(Object.create(Player.prototype), this); }
@@ -42,7 +46,7 @@ export class Player {
   /** Sirg'alish ulushi 0..1 (sirg'almayotgan bo'lsa -1) */
   get slideP() { return this.slide > 0 ? 1 - this.slide / this.slideDur : -1; }
   /** To'qnashuv qutisining balandligi: sirg'alishda animatsiya bilan birga pasayib-ko'tariladi */
-  get height() { return this.slide > 0 ? slideHeight(this.slideP) : P.standH; }
+  get height() { return (this.slide > 0 ? slideHeight(this.slideP) : P.standH) * (this.small ? SHRINK : 1); }
   get vx() { return this.laneT < 1 ? Math.sign(LANE_X[this.lane] - this.fromX) : 0; }
 
   /** a: 'left' | 'right' | 'jump' | 'slide'. Nima sodir bo'lganini qaytaradi. */
@@ -51,12 +55,16 @@ export class Player {
       const n = this.lane + (a === 'left' ? -1 : 1);
       if (n < 0 || n > 2) return 'edge';
       this.prevLane = this.lane;
-      this.moveTo(n, lerp(P.laneT0, P.laneT1, diff));
+      // ketma-ket ikki surish: ikkinchi o'tish tezroq (ikki yo'lakka tez o'tish)
+      this.moveTo(n, lerp(P.laneT0, P.laneT1, diff) * (this.laneT < 1 ? 0.72 : 1));
       return 'lane';
     }
     if (this.flying || this.gliding) return null;
     if (a === 'jump') {
       if (this.grounded || this.airT < P.coyote && this.vy <= 0) { this.jump(diff); return 'jump'; }
+      // Havoda (ko'tarilayotganda yoki baland turganda) — ikkinchi sakrash; yerga yaqinlashib qolganda — qo'nganda sakraydi
+      const h = Math.max(0, this.y - (this.base || 0)), land = (this.vy + Math.sqrt(this.vy * this.vy + 2 * this.g * h)) / this.g;
+      if (!this.doubled && !this.noDouble && land > 0.2) { this.doubleJump(diff); return 'double'; }
       this.jumpBuf = P.buffer; this.slideBuf = false;
       return null;
     }
@@ -72,11 +80,19 @@ export class Player {
   moveTo(lane, dur) { this.lane = lane; this.fromX = this.x; this.laneT = 0; this.laneDur = dur; }
 
   jump(diff) {
-    const T = lerp(P.jumpT0, P.jumpT1, diff);
-    this.g = 8 * P.jumpH / (T * T);
-    this.vy = 4 * P.jumpH / T;
+    const T = lerp(P.jumpT0, P.jumpT1, diff) * this.airK, H = P.jumpH * this.jumpK;
+    this.g = 8 * H / (T * T);
+    this.vy = 4 * H / T;
     this.grounded = false; this.airT = 0; this.slide = 0;
-    this.jumpBuf = 0; this.slideBuf = false;
+    this.jumpBuf = 0; this.slideBuf = false; this.doubled = false;
+    this.jumps++;
+  }
+
+  /** Ikkinchi sakrash: biroz pastroq va qisqaroq, turgan balandligidan boshlanadi */
+  doubleJump(diff) {
+    const T = lerp(P.jumpT0, P.jumpT1, diff) * this.airK * 0.8, H = P.jumpH * this.jumpK * 0.75;
+    this.g = 8 * H / (T * T); this.vy = 4 * H / T;
+    this.doubled = true; this.slide = 0; this.jumpBuf = 0; this.slideBuf = false;
     this.jumps++;
   }
 
@@ -130,7 +146,7 @@ export class Player {
       this.y += (P.flyY - this.y) * (1 - Math.exp(-3.6 * dt));
       this.vy = 0; this.grounded = false; this.airT += dt; this.slide = 0;
     } else {
-      const base = this.support(s1, this.x, Math.max(this.y, py), obs);
+      const base = this.support(s1, this.x, Math.max(this.y, py), obs); this.base = base;
       if (this.grounded) {
         if (base < this.y - 0.06) { this.grounded = false; this.airT = 0; this.vy = 0; }
         else this.y = base;
@@ -142,10 +158,11 @@ export class Player {
         this.y += this.vy * dt;
         if (this.vy <= 0 && this.y <= base) {
           const impact = -this.vy;
-          this.y = base; this.vy = 0; this.grounded = true;
+          this.y = base; this.vy = 0; this.grounded = true; this.doubled = false;
           const wasGliding = this.gliding;
           this.gliding = false;
-          if (out) { out.landed = true; out.impact = impact; out.glideLanding = wasGliding; }
+          // Pastga sho'ng'ib qattiq tushsa — yer silkinadi: oldidagi past to'siqlar uchib ketadi
+          if (out) { out.landed = true; out.impact = impact; out.glideLanding = wasGliding; out.pound = this.slideBuf && impact > 15; }
           if (this.slideBuf) { this.startSlide(diff); if (out) out.slid = true; }
           else if (this.jumpBuf > 0) { this.jump(diff); if (out) out.jumped = true; }
         }

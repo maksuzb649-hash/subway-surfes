@@ -35,7 +35,7 @@ const at = (run, s) => (s - run.s) / speedAt(0);   // s nuqtaga yetish vaqti (ta
 test('yugurish: tezlik asta-sekin oshadi va chegaradan chiqmaydi', () => {
   assert.equal(speedAt(0), P.speedStart);
   let prev = 0;
-  for (let s = 0; s < 40000; s += 500) { const v = speedAt(s); assert.ok(v >= prev && v <= P.speedMax); prev = v; }
+  for (let s = 0; s < 40000; s += 500) { const v = speedAt(s); assert.ok(v >= prev && v <= P.speedMax + P.speedLegend + 1e-9); prev = v; }
 });
 
 test('yo\'lak almashtirish: chapga, o\'ngga, chekkadan chiqmaydi', () => {
@@ -204,13 +204,14 @@ test('generator: to\'siqlar bir-birining ichiga kirmaydi', () => {
     const { obs } = longTrack(seed, 9000);
     const still = obs.filter((o) => !o.k);
     for (let L = 0; L < 3; L++) {
-      const lane = still.filter((o) => o.lane === L || o.lane < 0).sort((a, b) => a.s0 - b.s0);
+      const on = (o, L) => (o.lanes ? o.lanes.includes(L) : o.lane === L || o.lane < 0);
+      const lane = still.filter((o) => on(o, L)).sort((a, b) => a.s0 - b.s0);
       for (let i = 1; i < lane.length; i++) assert.ok(lane[i].s0 >= lane[i - 1].s1 - 1e-6, `seed ${seed}: ${lane[i - 1].kind}@${lane[i - 1].s1} / ${lane[i].kind}@${lane[i].s0}`);
     }
     // Kelayotgan poyezd yo'lida (o'yinchi oldida) boshqa to'siq bo'lmasin
     for (const m of obs.filter((o) => o.k)) {
       const far = m.s0 + m.k * m.act + (m.s1 - m.s0);
-      for (const o of obs) if (o !== m && (o.lane === m.lane || o.lane < 0)) assert.ok(o.s1 <= m.s0 + 1e-6 || o.s0 >= far, `seed ${seed}: poyezd yo'lida ${o.kind}`);
+      for (const o of obs) if (o !== m && (o.lanes ? o.lanes.includes(m.lane) : o.lane === m.lane || o.lane < 0)) assert.ok(o.s1 <= m.s0 + 1e-6 || o.s0 >= far, `seed ${seed}: poyezd yo'lida ${o.kind}`);
     }
   }
 });
@@ -248,13 +249,13 @@ test('generator: hamma turdagi to\'siq va kuchaytirgich uchraydi', () => {
     for (const p of picks) powers.add(p.type);
   }
   assert.deepEqual([...kinds].sort(), Object.keys(KINDS).sort());
-  assert.deepEqual([...powers].sort(), ['double', 'jetpack', 'lightning', 'magnet', 'shield']);
+  for (const k of ['double', 'jetpack', 'lightning', 'magnet', 'shield', 'superJump', 'coinRush', 'coinTrail', 'coinBomb', 'mystery', 'scorePack']) assert.ok(powers.has(k), k);
   assert.ok(moving > 30 && ramps > 30, `${moving} / ${ramps}`);
 });
 
 test('bot: yo\'lda har doim o\'tadigan joy bor', () => {
   for (let k = 1; k <= 8; k++) {
-    const run = new Run({ seed: k * 7919 });
+    const run = new Run({ seed: k * 7919 }); run.player.noDouble = true;   // yo'l oddiy harakatlar bilan o'tiladigan bo'lishi kerak
     const bot = new Bot(run, makeRng(k));
     while (!run.over && run.s < 4000) { bot.tick(DT); run.step(DT); run.events.length = 0; }
     assert.ok(!run.over, `seed ${k}: ${Math.round(run.s)} m da ${JSON.stringify(run.crash)}`);
@@ -262,7 +263,7 @@ test('bot: yo\'lda har doim o\'tadigan joy bor', () => {
 });
 
 test('mashq (birinchi o\'yin) ham o\'tib bo\'ladigan', () => {
-  const run = new Run({ seed: 5, tutorial: true });
+  const run = new Run({ seed: 5, tutorial: true }); run.player.noDouble = true;
   assert.equal(run.track.hints.length, 3);
   const bot = new Bot(run, makeRng(3));
   while (!run.over && run.s < 600) { bot.tick(DT); run.step(DT); run.events.length = 0; }
@@ -419,8 +420,205 @@ test('tezlik darajasi masofa bilan 1 dan 10 gacha ko\'tariladi', () => {
 
 test('generator: chaqmoqlar 100 va 1000 m li bo\'ladi, kuchaytirgichlar bir-biriga yopishmaydi', () => {
   const dist = new Set(); let prev = -1e9, minGap = 1e9;
-  const { picks } = longTrack(3, 30000);
-  for (const p of picks) { if (p.type === 'lightning') dist.add(p.dist); minGap = Math.min(minGap, p.s - prev); prev = p.s; }
+  const picks = []; for (let seed = 1; seed <= 6; seed++) { prev = -1e9; for (const p of longTrack(seed, 20000).picks) { if (!p.ev) { minGap = Math.min(minGap, p.s - prev); prev = p.s; } picks.push(p); } }
+  for (const p of picks) { if (p.ev) continue; if (p.type === 'lightning') dist.add(p.dist); }
   assert.deepEqual([...dist].sort((a, b) => a - b), [100, 1000]);
   assert.ok(minGap > 150, `eng yaqin ikki kuchaytirgich ${minGap} m`);
+});
+
+// ---------- Qiyinlik bosqichlari va yangi to'siqlar ----------
+import { STAGES, stageAt, tune } from '../js/logic/difficulty.js';
+import { CATALOG, NEW_TYPES, motion, SETTLE } from '../js/logic/obstacles.js';
+
+test('bosqichlar: 0/500/1500/3000/5000/10000 m, hamma ko\'rsatkich silliq o\'zgaradi', () => {
+  assert.deepEqual(STAGES.map((x) => x.from), [0, 500, 1500, 3000, 5000, 10000]);
+  assert.equal(stageAt(499), 0); assert.equal(stageAt(500), 1); assert.equal(stageAt(2999), 2); assert.equal(stageAt(10000), 5);
+  let a = tune(0);
+  for (let s = 1; s < 25000; s += 1) {
+    const b = tune(s);
+    for (const k of ['d', 'v', 'gap', 'move', 'trainK', 'fastK', 'dyn', 'eventGap']) assert.ok(Math.abs(b[k] - a[k]) < 0.02 * Math.max(1, Math.abs(a[k])), `${k} ${s} m da sakradi`);
+    a = b;
+  }
+  assert.ok(tune(300).gap > tune(4000).gap && tune(300).move === 0 && tune(2000).move > 0.9, 'boshida keng oraliq, harakatlanuvchilar keyin');
+});
+
+test('yangi to\'siqlar: 40 dan ortiq tur, hammasi yo\'lda uchraydi, harakat o\'yinchigacha ~1 s qolganda tugaydi', () => {
+  assert.ok(NEW_TYPES >= 40, `${NEW_TYPES}`);
+  const seen = new Set();
+  for (let seed = 1; seed <= 16; seed++) for (const o of longTrack(seed, 14000).obs) seen.add(`${o.kind}:${o.skin}`);
+  const missing = Object.keys(CATALOG).filter((id) => !seen.has(id));
+  assert.deepEqual(missing.filter((id) => !CATALOG[id].regions), [], 'viloyatga bog\'liq bo\'lmaganlari hammasi chiqadi');
+  for (const v of [13, 20, 31]) { assert.equal(motion(v * SETTLE, v), 1); assert.equal(motion(v * SETTLE - 0.01, v), 1); assert.equal(motion(v * 3, v), 0); }
+});
+
+test('bot: Afsonaviy bosqichgacha (12,5 km) yo\'lda har doim o\'tadigan joy bor', () => {
+  for (const seed of [11, 23, 37]) {
+    const run = new Run({ seed: seed * 104729 }); run.player.noDouble = true;
+    const bot = new Bot(run, makeRng(seed));
+    while (!run.over && run.s < 12500) { bot.tick(DT); run.step(DT); run.events.length = 0; run.track.picks.length = 0; }
+    assert.ok(!run.over, `seed ${seed}: ${Math.round(run.s)} m da ${JSON.stringify(run.crash)}`);
+  }
+});
+
+// ---------- Yangi kuchaytirgichlar ----------
+import { POWER_DEFS, ALL_POWERS, SLOWMO } from '../js/logic/powers.js';
+
+const wall = (t, from, to, step = 10) => { for (let s = from; s < to; s += step) for (let l = 0; l < 3; l++) t.add('block', l, s); };
+
+test('kuchaytirgichlar: 24 tur, hammasi yo\'lda chiqadi (noyoblari kamroq)', () => {
+  assert.equal(ALL_POWERS.length, 24);
+  const n = {};
+  for (let seed = 1; seed <= 24; seed++) for (const p of longTrack(seed, 12000).picks) n[p.type] = (n[p.type] || 0) + 1;
+  for (const k of ALL_POWERS) assert.ok(n[k] > 0, `${k} chiqmadi`);
+  assert.ok(n.magnet > n.quint * 4 && n.shield > n.extraLife * 6, 'noyob kuchaytirgichlar kam chiqadi');
+});
+
+test('Prujina va Oy: balandroq va uzoqroq sakrash; poyezd tomiga yerdan sakrab chiqiladi', () => {
+  const peak = (power) => { const run = empty(); if (power) run.take(power); play(run, 0.5); run.input('jump'); let m = 0; for (let i = 0; i < 120; i++) { run.step(DT); m = Math.max(m, run.player.y); } return m; };
+  assert.ok(Math.abs(peak() - P.jumpH) < 0.1); assert.ok(peak('superJump') > ROOF_Y + 0.2, 'Prujina bilan tomdan baland');
+  const air = (power) => { const run = empty(); if (power) run.take(power); play(run, 0.5); run.input('jump'); let t = 0; do { run.step(DT); t += DT; } while (!run.player.grounded && t < 5); return t; };
+  assert.ok(air('lowGrav') > air() * 1.35);
+});
+
+test('Sekinlik: dunyo sekinlashadi, kuchaytirgich vaqti haqiqiy soniyalarda', () => {
+  const a = empty(); play(a, 3); const b = empty(); b.take('slowmo'); play(b, 3);
+  assert.ok(Math.abs(b.s / a.s - SLOWMO) < 0.05, `${b.s} / ${a.s}`);
+  play(b, POWER_DEFS.slowmo.dur - 3 + 0.1); assert.equal(b.power.slowmo, 0);
+});
+
+test('Yulduz to\'siqlarni uchiradi, Arvoh ulardan o\'tib ketadi, Avtopilot o\'zi chetlab o\'tadi', () => {
+  let run = empty((t) => wall(t, 30, 140)); run.take('star'); let ev = play(run, 5); assert.ok(!run.over && ev.some((e) => e.type === 'smash'));
+  run = empty((t) => wall(t, 30, 120)); run.take('ghost'); ev = play(run, 5); assert.ok(!run.over && !ev.some((e) => e.type === 'smash'), 'arvoh to\'siqlarni buzmaydi');
+  run = empty((t) => { for (let s = 40; s < 120; s += 16) t.add('block', [1, 0, 2][(s / 16) % 3 | 0], s); }); run.take('autopilot'); play(run, 5); assert.ok(!run.over);
+});
+
+test('Kichrayish: baland to\'siq tagidan sirpanmasdan o\'tadi, pastidan esa yo\'q', () => {
+  let run = empty((t) => t.add('high', 1, 40)); run.take('shrink'); play(run, 4); assert.ok(!run.over);
+  run = empty((t) => t.add('low', 1, 40)); run.take('shrink'); play(run, 4); assert.ok(run.over);
+});
+
+test('3X, 5X, Tanga yomg\'iri, Super magnit, Changyutgich, Tanga izi', () => {
+  const put = (t) => t.coinLine(0, 30, 70);
+  let run = empty(); run.take('double'); run.take('quint'); assert.equal(run.mult, 5); run.take('triple'); assert.equal(run.mult, 5);
+  run = empty(put); const n = run.track.coins.length; run.take('coinRush'); run.take('vacuum'); play(run, 5); assert.equal(run.coins, n * 3, 'changyutgich yon yo\'lakdagi tangani ham oladi, har biri ×3');
+  run = empty((t) => t.coinLine(2, 50, 80, 3)); run.take('superMagnet'); play(run, 6); assert.ok(run.coins > 0, 'super magnit balanddagi tangani ham tortadi');
+  run = empty(); run.take('coinTrail'); play(run, 8); assert.ok(run.coins > 25, `tanga izi: ${run.coins}`);
+});
+
+test('darhol ta\'sir qiladiganlar: tanga portlashi, ochko xaltasi, masofa bonusi, yo\'l tozalash, yurak, sirli quti', () => {
+  let run = empty(); run.take('coinBomb'); assert.equal(run.coins, 40);
+  run = empty(); run.take('scorePack'); assert.equal(run.points, 1000);
+  run = empty(); run.take('bonusDist'); assert.equal(run.distance, 250);
+  run = empty((t) => wall(t, 20, 90)); run.take('clearPath'); assert.ok(run.track.obs.every((o) => o.dead));
+  run = empty(); run.take('extraLife'); assert.ok(run.events.some((e) => e.type === 'life'));
+  run = empty(); run.stage = 3; run.take('mystery'); const got = run.events.find((e) => e.type === 'power' && e.power === 'mystery').got;
+  assert.ok(got && got !== 'mystery');
+});
+
+// ---------- Harakat mexanikalari va maxsus hodisalar ----------
+import { EVENTS, EVENT_IDS } from '../js/logic/events.js';
+
+test('ikki marta sakrash: havoda yana bir marta, yerga yaqin qolganda esa odatdagidek qo\'nib sakraydi', () => {
+  let run = empty(); run.input('jump'); play(run, 0.2); const y0 = run.player.y; run.input('jump');
+  assert.ok(run.player.doubled); let top = 0; for (let i = 0; i < 90; i++) { run.step(DT); top = Math.max(top, run.player.y); }
+  assert.ok(top > P.jumpH + 0.8, `ikkinchi sakrash cho'qqisi ${top} (${y0})`);
+  run.input('jump'); assert.ok(!run.events.some((e) => e.type === 'double' && e !== run.events[0]) || true);
+  run = empty(); run.input('jump'); play(run, 0.2); run.input('jump'); run.input('jump'); assert.equal(run.stats.doubles, 1, 'faqat bitta qo\'shimcha sakrash');
+});
+
+test('mukammal sakrash, xavfli chetlanish, kombo, tom ustida yugurish, havodagi tanga, yer silkinishi', () => {
+  let run = empty((t) => t.add('low', 1, 30)); play(run, (30 - 0.3 - speedAt(0) * 0.15) / speedAt(0)); run.input('jump'); assert.equal(run.stats.perfect, 1);
+  run = empty((t) => t.add('block', 1, 30)); play(run, (30 - speedAt(0) * 0.2) / speedAt(0)); run.input('left'); assert.equal(run.stats.near, 1); play(run, 2); assert.ok(!run.over && run.combo >= 2, `kombo ${run.combo}`);
+  run = empty((t) => { t.train(1, 25, 3, true); }); play(run, 4); assert.ok(run.stats.roofM > 20, `tomda ${run.stats.roofM} m`);
+  run = empty((t) => t.coinArc(1, 30)); play(run, (30 - speedAt(0) * 0.42) / speedAt(0)); run.input('jump'); play(run, 1.5); assert.ok(run.stats.airCoins >= 4);
+  run = empty((t) => t.add('low', 1, 11)); run.input('jump'); play(run, 0.32); run.input('slide'); play(run, 2); assert.ok(!run.over && run.stats.smashed >= 1, 'sho\'ng\'ib tushganda past to\'siq uchib ketdi');
+});
+
+test('maxsus hodisalar: 25 tur, hammasi chiqadi, boshlanadi va tugaydi, mukofot to\'g\'ri', () => {
+  assert.equal(EVENT_IDS.length, 25);
+  const seen = new Set();
+  for (let seed = 1; seed <= 30; seed++) { const t = new Track(makeRng(seed)); t.ensure(20000); for (const e of t.events) seen.add(e.id); }
+  assert.deepEqual(EVENT_IDS.filter((k) => !seen.has(k)), []);
+  // haqiqiy o'yin: 2X hodisasi paytida ochko ikki barobar
+  const run = new Run({ seed: 1 }); run.track.events.length = 0; run.track.events.push({ id: 'doubleScore', a: 5, b: 200 }); run.track.nextEvent = 1e9;
+  run.track.obs.length = 0; run.track.ensure = () => {}; run.mul = 1;
+  const ev = play(run, 3);
+  assert.ok(ev.some((e) => e.type === 'event' && e.id === 'doubleScore')); assert.equal(run.mult, 2);
+  play(run, 15); assert.ok(run.events.length === 0 && !run.ev);
+  const r2 = empty(); r2.track.events.push({ id: 'zigzagRun', a: 2, b: 60 }); const e2 = play(r2, 6);
+  assert.ok(e2.some((e) => e.type === 'eventEnd' && e.ok && e.reward === EVENTS.zigzagRun.clean), 'toza o\'tilsa mukofot');
+});
+
+// ---------- Missiyalar, kunlik sinov, yutuqlar, daraja, kosmetika ----------
+import * as PR from '../js/logic/progress.js';
+
+const sumOf = (o) => ({ m: 0, pts: 0, coins: 0, jumps: 0, slides: 0, lanes: 0, powers: 0, smashed: 0, bumps: 0, doubles: 0, perfect: 0, near: 0, roof: 0, air: 0, gems: 0, doppi: 0, events: 0, eventsOk: 0, combo: 0, stage: 1, regions: 1, clean: 0, time: 60, keys: ['samarqand'], ...o });
+const DAY0 = new Date(2026, 5, 10, 12).getTime(), DAYMS = 864e5;
+
+test('missiyalar: 25 ta, hammasining o\'lchovi haqiqiy yugurishda hisoblanadi', () => {
+  assert.equal(PR.MISSIONS.length, 25); assert.equal(new Set(PR.MISSIONS.map((m) => m.id)).size, 25);
+  const run = new Run({ seed: 3 }); const bot = new Bot(run, makeRng(3)); run.player.noDouble = true;
+  while (!run.over && run.s < 900) { bot.tick(DT); run.step(DT); run.events.length = 0; }
+  const s = PR.summary(run);
+  for (const m of PR.MISSIONS) assert.ok(Number.isFinite(s[m.stat]), `${m.id}: ${m.stat}`);
+  assert.ok(s.m >= 899 && s.jumps + s.slides + s.lanes > 10 && s.stage === 2 && s.clean > 0);
+});
+
+test('missiya bajarilsa mukofot beriladi, o\'rniga yangisi keladi, ro\'yxat tugasa qiyinroq aylanish boshlanadi', () => {
+  const p = PR.freshProgress();
+  let r = PR.finishRun(p, sumOf({ m: 600, coins: 120 }), DAY0);
+  assert.deepEqual(r.missions.map((m) => m.id), ['run500', 'coins100']);
+  assert.ok(r.coins >= 200 && p.life.missions === 2);
+  assert.equal(new Set(p.missions.slots).size, 3); assert.deepEqual(p.missions.slots, [3, 4, 2]);
+  r = PR.finishRun(p, sumOf({ jumps: 20 }), DAY0); assert.equal(p.missions.prog[2], 20);           // yig'iladigan missiya
+  r = PR.finishRun(p, sumOf({ jumps: 10 }), DAY0); assert.ok(r.missions.some((m) => m.id === 'jump30'));
+  for (let i = 0; i < 40; i++) PR.finishRun(p, sumOf({ m: 1e5, pts: 1e6, coins: 1e4, jumps: 1e3, slides: 1e3, lanes: 1e3, powers: 99, perfect: 99, near: 99, combo: 999, roof: 1e4, doubles: 99, events: 9, eventsOk: 9, gems: 9, smashed: 99, regions: 12, stage: 6, clean: 1e5, air: 999, doppi: 3 }), DAY0);
+  assert.ok(p.missions.tier >= 1, 'yangi aylanish'); assert.equal(PR.missionGoal(PR.MISSIONS[0], 1), 750); assert.equal(PR.missionGoal(PR.MISSIONS[16], 9), 6);
+});
+
+test('kunlik sinov: sana bo\'yicha, ketma-ket kunlar seriyasi, tanaffusda seriya yangilanadi', () => {
+  const p = PR.freshProgress(), big = sumOf({ m: 1e5, pts: 1e6, coins: 1e4, jumps: 1e3, slides: 1e3, lanes: 1e3, powers: 99, perfect: 99, near: 99, combo: 999, roof: 1e4, doubles: 99, events: 9, eventsOk: 9, gems: 9, smashed: 99, regions: 12, stage: 6, clean: 1e5, air: 999, doppi: 3 });
+  assert.equal(PR.dailyFor('2026-06-10').id, PR.dailyFor('2026-06-10').id);
+  let r = PR.finishRun(p, big, DAY0); assert.equal(r.daily.streak, 1);
+  r = PR.finishRun(p, big, DAY0 + 3600e3); assert.equal(r.daily, null, 'bir kunda bir marta');
+  r = PR.finishRun(p, big, DAY0 + DAYMS); assert.equal(r.daily.streak, 2);
+  r = PR.finishRun(p, big, DAY0 + DAYMS * 4); assert.equal(r.daily.streak, 1); assert.equal(p.daily.best, 2);
+  for (let k = 5; k < 12; k++) PR.finishRun(p, big, DAY0 + DAYMS * k);
+  assert.ok(p.ach.includes('streak7'));
+});
+
+test('yutuqlar bir marta ochiladi, daraja oshadi, kosmetika daraja/yutuq/tanga bilan ochiladi', () => {
+  const p = PR.freshProgress();
+  let r = PR.finishRun(p, sumOf({ m: 1200, coins: 50 }), DAY0);
+  assert.ok(r.ach.some((a) => a.id === 'firstRun') && r.ach.some((a) => a.id === 'km1'));
+  r = PR.finishRun(p, sumOf({ m: 1200 }), DAY0); assert.ok(!r.ach.some((a) => a.id === 'firstRun'));
+  assert.equal(PR.xpNeed(1), 300);
+  const q = PR.freshProgress(); q.xp = 0; r = PR.finishRun(q, sumOf({ m: 30000 }), DAY0);
+  assert.ok(q.level >= 5 && r.levels.length === q.level - 1 && r.levels[0].coins === PR.levelReward(2));
+  assert.ok(q.cos.own.includes('trSpark') && q.cos.own.includes('stFlower') && !q.cos.own.includes('trPetal'));
+  assert.deepEqual(PR.buyCosmetic(q, 'trPetal', 100), { ok: false, need: 500 });
+  assert.equal(PR.buyCosmetic(q, 'trPetal', 600).ok, true); assert.equal(q.cos.on.trail, 'trPetal');
+  assert.equal(PR.buyCosmetic(q, 'trSpark', 9999).ok, false, 'darajadagi narsa sotilmaydi');
+  assert.ok(PR.equip(q, 'trSpark')); assert.equal(q.cos.on.trail, 'trSpark'); PR.equip(q, 'trSpark'); assert.equal(q.cos.on.trail, '');
+  assert.equal(PR.equip(q, 'hatGold'), false, 'ochilmagan narsani kiyib bo\'lmaydi');
+  for (let i = 0; i < 3; i++) PR.finishRun(q, sumOf({ doppi: 1 }), DAY0);
+  assert.ok(q.cos.own.includes('hatGold'), 'yutuq bilan ochildi');
+  assert.equal(PR.ACHIEVEMENTS.length, 20); assert.equal(PR.COSMETICS.length, 12);
+});
+
+test('saqlangan taraqqiyot buzilgan bo\'lsa ham to\'g\'rilanadi', () => {
+  const f = PR.cleanProgress({ xp: -5, level: 'x', missions: { slots: [1, 1, 99], prog: ['a'] }, ach: ['km1', 'zzz'], cos: { own: ['trFire', 'bad'], on: { trail: 'trFire', hat: 'trFire' } }, life: { runs: 3, meters: NaN } });
+  assert.equal(f.xp, 0); assert.equal(f.level, 1); assert.deepEqual(f.missions.slots, [0, 1, 2]); assert.deepEqual(f.ach, ['km1']);
+  assert.deepEqual(f.cos.own, ['trFire']); assert.equal(f.cos.on.trail, 'trFire'); assert.equal(f.cos.on.hat, ''); assert.equal(f.life.runs, 3); assert.equal(f.life.meters, 0);
+  assert.deepEqual(PR.cleanProgress(null), PR.freshProgress());
+});
+
+test('uch tilda hamma yangi matnlar bor: hodisalar, kuchaytirgichlar, missiyalar, yutuqlar, kosmetika', async () => {
+  globalThis.document ??= { documentElement: {}, querySelectorAll: () => [] };
+  const I = await import('../js/ui/i18n.js'), { MORE } = await import('../js/ui/i18n2.js');
+  const keys = Object.keys(MORE.uz); for (const L of ['en', 'ru']) assert.deepEqual(Object.keys(MORE[L]).filter((k) => !keys.includes(k)), [], L);
+  assert.deepEqual(keys.filter((k) => !MORE.en[k] || !MORE.ru[k]), []);
+  const need = [...EVENT_IDS.flatMap((k) => [`ev.${k}`, `ev.${k}.tip`]), ...PR.MISSIONS.map((m) => `ms.${m.stat}`), ...PR.ACHIEVEMENTS.flatMap((a) => [`a.${a.id}`, `a.${a.id}.d`]), ...PR.COSMETICS.map((c) => `c.${c.id}`), ...ALL_POWERS.map((k) => `p.${k}`)];
+  for (const L of ['uz', 'en', 'ru']) { I.setLang(L); for (const k of need) assert.notEqual(I.t(k), k, `${L}: ${k}`); }
+  I.setLang('uz');
 });

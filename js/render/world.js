@@ -3,6 +3,7 @@ import { CHUNK, CAR_LEN, VIEW_AHEAD, LANE_X, clamp, smooth } from '../config.js'
 import { zoneAt } from '../logic/zones.js';
 import { REGIONS } from '../logic/regions.js';
 import { shiftOf } from '../logic/player.js';
+import { motion } from '../logic/obstacles.js';
 import { makeRng } from '../logic/rng.js';
 import { Builder } from './builder.js';
 import { MODELS } from './models.js';
@@ -194,6 +195,38 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler()
 const LIVERY = [0x17a9a6, 0x1f63c4, 0xc22f45, 0x2f9e5b, 0xe8862a, 0x6b4bb8].map((h) => new THREE.Color(h));
 const FREIGHT = [0xb5533c, 0x2f7f8f, 0xc99a2e, 0x4f7f4a, 0x8a4a6b].map((h) => new THREE.Color(h));
 const WHITE = new THREE.Color(0xffffff);
+const EXPRESS = new THREE.Color(0xd8232a);
+const LANE = 2.6, ROLL_R = { barrel: 0.45, tyreRoll: 0.64, roller: 0.6 };
+const easeOut = (t) => 1 - (1 - t) ** 3;
+
+/**
+ * Ko'rinishi o'zgaradigan to'siqning shu kadrdagi holati (to'qnashuv qutisi doim oxirgi holatda turadi).
+ * q: natija {x, y, rx, ry, rz, key2 (qo'shimcha qism), x2, y2}
+ */
+function animate(o, m, t, q) {
+  q.x = o.x; q.y = 0; q.rx = q.ry = q.rz = 0; q.key2 = null;
+  const side = o.side || 1, e = easeOut(m), u = 1 - m;
+  switch (o.beh) {
+    case 'drop': q.y = 8.5 * (1 - m * m); if (o.skin === 'rockfall') { q.rx = u * 5; q.rz = u * 3 * side; } else { q.key2 = 'deco:crane'; q.x2 = o.x + side * 1.5; q.ry2 = side > 0 ? Math.PI : 0; } break;
+    case 'rise': q.y = -(o.kind === 'low' ? 1.0 : 2.7) * (1 - e); if (o.skin === 'geyser') { q.key2 = 'deco:geyserBase'; q.x2 = o.x; } break;
+    case 'lower': {                                   // shlagbaum: tik turgan holatdan yotqiziladi
+      const px = o.x - side * 1.12; q.x = px; q.y = o.skin === 'crossArm' ? 1.62 : 1.38; q.ry = side > 0 ? 0 : Math.PI; q.rz = u * Math.PI / 2 * 0.96;
+      q.key2 = 'deco:crossPost'; q.x2 = px; q.ry2 = 0;
+      break;
+    }
+    case 'lateral': {
+      const far = o.skin === 'door' ? side * 7.5 : o.skin === 'damas' ? side * 9 : clamp(o.x + side * LANE * 1.5, -6.5, 6.5);
+      q.x = far + (o.x - far) * e; if (o.skin === 'damas') q.ry = side > 0 ? Math.PI : 0;
+      break;
+    }
+    case 'rotate': q.y = o.kind === 'low' ? 0.5 : 1.6; q.rz = u * u * Math.PI * 6 * side; break;
+    case 'collapse': q.x = o.x + side * 2.2 * (1 - e); q.rz = -side * 0.75 * (1 - e); break;
+    case 'swing': { const top = o.kind === 'mid' ? 3.35 : 9.1; q.y = top; q.rz = side * 0.95 * u * Math.cos(u * Math.PI * 2.5); break; }
+    case 'hover': q.y = u * 2.4 * Math.sin(u * 9 + o.tint * 6) + 0.06 * Math.sin(t * 9 + o.tint * 10); q.x = o.x + side * u * 1.8; break;
+  }
+  return q;
+}
+const Q2 = {};
 
 /** Bir xil modellar to'plami: hammasi bitta chizish buyrug'i bilan chiqadi */
 class Pool {
@@ -223,7 +256,7 @@ export class TrackView {
     const keys = Object.keys(MODELS); let i = 0;
     for (const k of keys) {
       const pick = k.startsWith('pick'), coin = k.startsWith('coin'), gloss = k.startsWith('train') || coin || pick;
-      const max = coin ? 220 : k.includes(':car') ? 40 : k.startsWith('train') ? 20 : pick ? 6 : 26;
+      const max = k === 'coin' || k === 'coin:far' ? 220 : coin ? 8 : k.includes(':car') ? 40 : k.startsWith('train') ? 20 : pick ? 6 : 26;
       this.pools[k] = new Pool(this.scene, MODELS[k](), gloss ? this.shiny : this.world, max, { cast: !pick, receive: !coin && !pick });
       if (coin) this.pools[k].mesh.castShadow = k === 'coin';
       if (i % 5 === 0) await step(i / keys.length); i++;
@@ -242,12 +275,19 @@ export class TrackView {
       let y = 0, sc = 1, rx = 0, rz = 0, dz = 0;
       if (o.dead) { const d = o.dead; sc = 1 - d * d; y = 7 * d - 3 * d * d; rx = -d * 2.4; rz = d * 2.2 * (o.tint > 0.5 ? 1 : -1); dz = -d * 5; }
       if (o.kind === 'train') {
-        const f = o.skin === 'freight', col = f ? FREIGHT[Math.floor(o.tint * FREIGHT.length)] : LIVERY[Math.floor(o.tint * LIVERY.length)];
+        const f = o.skin === 'freight', col = o.skin === 'express' ? EXPRESS : f ? FREIGHT[Math.floor(o.tint * FREIGHT.length)] : LIVERY[Math.floor(o.tint * LIVERY.length)];
         for (let i = 0; i < o.cars; i++) { const zz = z - i * CAR_LEN; if (zz < -VIEW_AHEAD - 6 || zz - CAR_LEN > 14) continue; P[`train:${o.skin}:${i ? 'car' : 'head'}`].add(o.x, y, zz + dz, o.dead ? rx * 0.3 : 0, 0, rz * 0.3, sc, col); }
         continue;
       }
       const key = o.kind === 'ramp' || o.kind === 'gantry' ? o.kind : `${o.kind}:${o.skin}`;
-      P[key].add(o.x, y, z + dz, rx, 0, rz, sc);
+      if (o.beh) {                                  // tushadigan, ko'tariladigan, suriladigan... — o'yinchigacha ~1 s qolganda joyiga tushadi
+        const q = animate(o, o.dead ? 1 : motion(o.s0 - s, o.v), t, Q2);
+        if (q.key2 && P[q.key2]) P[q.key2].add(q.x2, 0, z, 0, q.ry2 || 0, 0, 1);
+        P[key]?.add(q.x, q.y + y, z + dz, q.rx + rx, q.ry, q.rz + rz, sc);
+        continue;
+      }
+      const roll = o.k && ROLL_R[o.skin] ? -shiftOf(o, s) / ROLL_R[o.skin] : 0;   // bochka, shina, katok — dumalab keladi
+      P[key]?.add(o.x, y, z + dz, rx + roll, 0, rz, sc);
     }
     const spin = t * 3.4, p = run.player, cy = p.y + 0.95;
     for (const c of run.track.coins) {
@@ -255,7 +295,7 @@ export class TrackView {
       let x = c.x, y = c.y, z = -(c.s - s);
       if (z < -VIEW_AHEAD + 30) continue;
       if (c.st === 1) { const e = c.t * c.t; x += (p.x - x) * e; y += (cy - y) * e; z += (0 - z) * e; }
-      (z > -34 ? P.coin : P['coin:far']).add(x, y + Math.sin(t * 2.6 + c.s * 0.35) * 0.05, z, 0, spin + c.s * 0.22, 0, c.st === 1 ? 1 - c.t * 0.35 : 1);
+      (c.kind ? P[`coin:${c.kind}`] : z > -34 ? P.coin : P['coin:far']).add(x, y + Math.sin(t * 2.6 + c.s * 0.35) * 0.05, z, 0, spin + c.s * 0.22, 0, c.st === 1 ? 1 - c.t * 0.35 : c.kind ? 1.25 : 1);
     }
     for (const k of run.track.picks) {
       const z = -(k.s - s); if (k.taken || z < -VIEW_AHEAD + 30) continue;

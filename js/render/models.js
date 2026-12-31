@@ -3,6 +3,8 @@ import { L, sign } from './textures.js';
 import { KINDS, CAR_LEN, ROOF_Y, RAMP_LEN, LANE_W } from '../config.js';
 import * as P from './props.js';
 import { makeRng } from '../logic/rng.js';
+import { NEW_MODELS, DECOR } from './obstacles2.js';
+import { PICK2, SPECIAL } from './pickups.js';
 
 // To'siqlar, poyezdlar, tangalar va kuchaytirgichlar modellari.
 // Modelning boshi z=0 da, uzunligi -z tomonga ketadi (o'yinchi +z tomondan keladi).
@@ -347,3 +349,7 @@ export const MODELS = {
 for (const [group, set] of [['low', LOW], ['high', HIGH], ['mid', MID], ['block', BLOCK], ['cart', CART], ['pick', PICKS]]) {
   for (const k in set) MODELS[`${group}:${k}`] = make(set[k]);
 }
+for (const set of [NEW_MODELS, DECOR]) for (const k in set) MODELS[k] = make(set[k]);
+for (const k in PICK2) MODELS[`pick:${k}`] = make(PICK2[k]);
+for (const k in SPECIAL) MODELS[`coin:${k}`] = make(SPECIAL[k]);
+MODELS['train:express:head'] = MODELS['train:metro:head']; MODELS['train:express:car'] = MODELS['train:metro:car'];

@@ -2,6 +2,14 @@ import { HEROES, ITEMS, MAX_UPGRADE, POWER_TYPES, UPGRADE_COST, powerTime, VERSI
 import { logoSVG } from './logo.js';
 import { powerText, itemText, hintText, regionText, QUALITY_KEYS, POWER_ICON, fmt, fmtDate } from './text.js';
 import { t, LANGS, lang, heroName, heroNote, onLang } from './i18n.js';
+import { STAGES } from '../logic/difficulty.js';
+import { ALL_POWERS, POWER_DEFS } from '../logic/powers.js';
+import { ProgressUI } from './progressUI.js';
+
+// hodisalar rangi va belgisi
+const EV_COL = { coinRush: '#ffd34d', doubleScore: '#ff7a8a', celebration: '#ff9ad5', powerParade: '#b48cff', goldenDoppi: '#ffc21f', gemHunt: '#7fe8ff', magnetStorm: '#ff8a80', trainChase: '#ff6b4a', obstacleRush: '#ff6b4a', zigzagRun: '#ffb35c', crossingRush: '#ffb35c', rooftop: '#8ff0e0', fog: '#cfd8de', rain: '#9fc7ff', night: '#9fb8ff', snow: '#e8f4ff', sandstorm: '#e8b878', storm: '#c5b8ff', highSpeed: '#ff6b4a', slowZone: '#8ff0e0', gauntletRun: '#ff6b4a', construction: '#ffb35c', mysteryDrop: '#b48cff', heartChance: '#ff7a8a', comboFever: '#ffd34d' };
+const EV_ICON = { coinRush: 'coinRush', doubleScore: 'double', celebration: 'coin', powerParade: 'mystery', goldenDoppi: 'coin', gemHunt: 'star', magnetStorm: 'magnet', trainChase: 'bolt', obstacleRush: 'shield', zigzagRun: 'superJump', crossingRush: 'superJump', rooftop: 'jetpack', fog: 'ghost', rain: 'shield', night: 'star', snow: 'star', sandstorm: 'ghost', storm: 'bolt', highSpeed: 'bolt', slowZone: 'slowmo', gauntletRun: 'shield', construction: 'clearPath', mysteryDrop: 'mystery', heartChance: 'heart', comboFever: 'triple' };
+const STAGE_COL = ['#8ff0a0', '#7fe8ff', '#ffe08a', '#ff9d5c', '#ff6b8a', '#d58cff'];
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -11,10 +19,11 @@ const tag = (e, key) => { e.dataset.t = key; e.textContent = t(key); return e; }
 /** Hamma ekranlar va tugmalar. O'yin mantig'ini bilmaydi: bosilganini `on` ga xabar qiladi. */
 export class UI {
   constructor(save, audio, on) {
-    this.save = save; this.audio = audio; this.on = on; this.cur = 'loading'; this.pw = {}; this.hero = 0; this.last = {}; this.pend = 0; this.popT = 0;
+    this.save = save; this.audio = audio; this.on = on; this.cur = 'loading'; this.prog = new ProgressUI(this); this.pw = {}; this.hero = 0; this.last = {}; this.pend = 0; this.popT = 0;
     document.querySelectorAll('.logo-slot').forEach((s, i) => { s.innerHTML = logoSVG('l' + i); });
     const click = (id, fn, snd = 'click') => $(id).addEventListener('click', () => { audio.unlock(); if (snd) audio.play(snd); fn(); });
-    click('btnPlay', () => on.play()); click('btnHeroes', () => on.open('heroes')); click('btnShop', () => on.open('shop')); click('btnSettings', () => on.open('settings')); click('btnRecords', () => on.open('records'));
+    click('btnPlay', () => on.play()); click('btnHeroes', () => on.open('heroes')); click('btnShop', () => on.open('shop')); click('btnSettings', () => on.open('settings')); click('btnRecords', () => on.open('records')); click('btnMissions', () => on.open('missions')); click('btnInventory', () => on.open('inventory')); click('menuLevel', () => on.open('missions'));
+    click('tabMissions', () => this.prog.missions('missions')); click('tabAch', () => this.prog.missions('ach'));
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { audio.unlock(); audio.play('back'); on.back(); }));
     click('btnPause', () => on.pause(), null); click('btnResume', () => on.resume()); click('btnPauseRestart', () => on.restart()); click('btnPauseSettings', () => on.open('settings')); click('btnPauseMenu', () => on.menu());
     click('btnAgain', () => on.restart()); click('btnMenu', () => on.menu()); click('btnRevive', () => on.revive(true), null); click('btnReviveNo', () => on.revive(false), 'back');
@@ -29,7 +38,7 @@ export class UI {
   /** Til almashganda: belgilangan matnlar i18n.applyDom bilan almashadi, kod yozganlari shu yerda qayta chiziladi */
   relabel() {
     this.sync?.forEach((f) => f());
-    const fill = { menu: () => this.menu(), shop: () => this.shop(), records: () => this.records(), heroes: () => this.heroCard() }[this.cur];
+    const fill = { menu: () => this.menu(), shop: () => this.shop(), records: () => this.records(), heroes: () => this.heroCard(), missions: () => this.prog.missions(), inventory: () => this.prog.inventory() }[this.cur];
     fill?.();
     this.last = {}; this.hintNow = undefined;
     if (this.regionKey) this.region(this.regionKey, 'chip');
@@ -39,7 +48,7 @@ export class UI {
   show(name) {
     this.cur = name;
     for (const s of document.querySelectorAll('.screen')) if (s.id !== 'confirm') s.classList.toggle('show', s.id === name || (s.id === 'hud' && ['pause', 'revive'].includes(name)));
-    const fill = { menu: () => this.menu(), shop: () => this.shop(), records: () => this.records(), heroes: () => this.heroes(), settings: () => this.settings() }[name];
+    const fill = { menu: () => this.menu(), shop: () => this.shop(), records: () => this.records(), heroes: () => this.heroes(), settings: () => this.settings(), missions: () => this.prog.missions('missions'), inventory: () => this.prog.inventory() }[name];
     fill?.();
     const f = { menu: 'btnPlay', pause: 'btnResume', over: 'btnAgain', revive: 'btnRevive' }[name];
     if (f && matchMedia('(hover: hover)').matches) $(f).focus({ preventScroll: true }); else document.activeElement?.blur?.();
@@ -69,6 +78,26 @@ export class UI {
     if (!delay) { const w = $('sweep'); w.style.setProperty('--accent', r.color); play(w); }
   }
 
+  /** Yangi qiyinlik bosqichi banneri */
+  stage(i) {
+    const e = $('stageBanner'); e.style.setProperty('--stg', STAGE_COL[i]);
+    e.querySelector('small').textContent = t('stageN', { n: i + 1 }); e.querySelector('b').textContent = t(`st.${STAGES[i].id}`).toUpperCase(); e.querySelector('em').textContent = t('stageTip');
+    e.classList.remove('go'); void e.offsetWidth; e.classList.add('go');
+  }
+
+  /** Maxsus hodisa boshlandi: katta banner va o'ng tomonda qolgan masofa */
+  event(id) {
+    const e = $('evBanner'), col = EV_COL[id] || '#ffd34d';
+    e.style.setProperty('--ev', col); e.querySelector('b').textContent = t(`ev.${id}`).toUpperCase(); e.querySelector('em').textContent = t(`ev.${id}.tip`);
+    e.classList.remove('go'); void e.offsetWidth; e.classList.add('go');
+    const c = $('evChip'); c.style.setProperty('--ev', col); c.querySelector('small').textContent = t(`ev.${id}`); c.querySelector('use').setAttribute('href', `#i-${EV_ICON[id] || 'star'}`); c.hidden = false; this.last.ev = null;
+  }
+  /** Hodisa tugadi: toza o'tilgan bo'lsa mukofot, aks holda qisqa xabar */
+  eventEnd(e) {
+    $('evChip').hidden = true;
+    if (e.clean) this.toast(e.ok ? t('evClean', { n: fmt(e.reward) }) : t('evOver'), e.ok);
+  }
+
   toast(text, gold) { const e = $('toast'); e.textContent = text; e.className = `toast${gold ? ' gold' : ''}`; void e.offsetWidth; e.classList.add('go'); }
   count(text) { const c = $('count'); c.textContent = text; c.className = 'count'; void c.offsetWidth; if (text) c.classList.add('go'); }
 
@@ -90,7 +119,7 @@ export class UI {
   }
 
   // ---------- Menyu ----------
-  menu() { this.coins(); $('menuBest').querySelector('b').textContent = t('meters', { n: fmt(this.save.data.best) }); }
+  menu() { this.coins(); $('menuBest').querySelector('b').textContent = t('meters', { n: fmt(this.save.data.best) }); this.prog.menu(); }
 
   // ---------- Qahramonlar ----------
   /** Bola modeli yuklanmasa, u ro'yxatda ko'rinmaydi */
@@ -131,7 +160,13 @@ export class UI {
       const note = l < MAX_UPGRADE ? `${p.note}. ${sec(powerTime(k, l))} → ${sec(powerTime(k, l + 1))}` : `${p.note}. ${sec(powerTime(k, l))}`;
       nodes.push(card(POWER_ICON[k], p.name, note, l < MAX_UPGRADE ? buy(UPGRADE_COST[l], t('upgrade', { name: p.name }), () => this.save.buyUpgrade(k)) : buy(null), pips));
     }
+    nodes.push(el('p', 'sub', t('onTrack')));
     const bolt = powerText('lightning'); nodes.push(card('bolt', bolt.name, `${bolt.note}. ${t('shopBolt')}.`, null));
+    for (const k of ALL_POWERS) {
+      if (POWER_TYPES.includes(k) || k === 'lightning') continue;
+      const p = powerText(k), D = POWER_DEFS[k];
+      nodes.push(card(POWER_ICON[k], p.name, D.dur ? `${p.note}. ${sec(D.dur)}` : `${p.note}.`, null));
+    }
     nodes.push(el('p', 'sub', t('itemsSub')));
     for (const k in ITEMS) { const it = itemText(k), n = d.items[k]; nodes.push(card(it.icon, t('itemCount', { name: it.name, n }), `${it.note}.`, n < ITEMS[k].max ? buy(ITEMS[k].cost, t('buyThing', { name: it.name }), () => this.save.buyItem(k)) : buy(null))); }
     list.replaceChildren(...nodes); list.scrollTop = top;
@@ -176,7 +211,7 @@ export class UI {
       toggle('musicOn', 'music'), range('music', 'musicVol', 0, 1, 0.05, null, () => s().musicOn),
     ];
     if (navigator.vibrate) rows.push(toggle('vibrate', 'vibrate'));
-    rows.push(quality, range('swipe', 'swipe', 0.6, 1.8, 0.1));
+    rows.push(quality, toggle('weather', 'weather'), range('swipe', 'swipe', 0.6, 1.8, 0.1));
     if (document.fullscreenEnabled) rows.push(toggle('full', 'fullscreen', () => !!document.fullscreenElement, (v) => this.on.fullscreen(v)));
     rows.push(toggle('fps', 'fps'), wipe, about);
     box.append(...rows);
@@ -201,26 +236,31 @@ export class UI {
       c.append(el('span', 'n', String(i + 1)), el('b', '', t('meters', { n: fmt(r.m) })), k, el('small', '', [r.p ? t('pts', { n: fmt(r.p) }) : '', n, fmtDate(r.t)].filter(Boolean).join(', ')));
       return c;
     });
-    box.replaceChildren(sum, ...list); box.scrollTop = 0;
+    box.replaceChildren(sum, ...this.prog.stats(), ...list); box.scrollTop = 0;
   }
 
   // ---------- O'yin paneli ----------
-  hudReset() { this.last = {}; $('powers').replaceChildren(); this.pw = {}; this.pend = 0; this.hint(null); $('danger').classList.remove('on'); $('boltMeter').hidden = true; this.count(''); }
+  hudReset() { this.last = {}; $('powers').replaceChildren(); this.pw = {}; this.pend = 0; this.hint(null); $('danger').classList.remove('on'); $('boltMeter').hidden = true; $('stageBanner').classList.remove('go'); $('evBanner').classList.remove('go'); $('evChip').hidden = true; $('combo').hidden = true; this.count(''); }
   hud(run, dt = 0) {
     const L = this.last, m = run.distance, pts = run.points;
     if (L.m !== m) { L.m = m; $('hudDist').textContent = t('meters', { n: fmt(m) }); }
     if (L.p !== pts) { L.p = pts; $('hudScore').textContent = fmt(pts); }
-    const x2 = run.mult > 1; if (L.x2 !== x2) { L.x2 = x2; $('hudX2').hidden = !x2; $('hudScoreBox').classList.toggle('x2on', x2); }
+    const mu = run.mult, x2 = mu > 1; if (L.mu !== mu) { L.mu = mu; $('hudX2').hidden = !x2; $('hudX2').textContent = `×${mu}`; $('hudScoreBox').classList.toggle('x2on', x2); }
     if (L.c !== run.coins) { const up = L.c !== undefined; L.c = run.coins; $('hudCoins').textContent = fmt(run.coins); if (up) { const b = $('hudCoinBox'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } }
     // tangalar ochkosi: yig'ilib, har 0,35 soniyada bir marta "+N"
     this.popT -= dt;
     if (this.pend > 0 && this.popT <= 0) { const r = $('hudScoreBox').getBoundingClientRect(); this.float(`+${fmt(this.pend)}`, r.left - 8, r.top + r.height * 0.55, `side${x2 ? ' x2' : ''}`); this.pend = 0; this.popT = 0.35; }
     // tezlik darajasi va km/soat
     if (L.lv !== run.level) { const up = L.lv !== undefined && run.level > L.lv; L.lv = run.level; $('hudLevel').textContent = run.level; [...$('hudBars').children].forEach((b, i) => b.classList.toggle('f', i < run.level)); if (up) { const e = $('hudSpeed'); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up'); } }
+    if (L.st !== run.stage) { L.st = run.stage; const h = $('hudStage'); h.textContent = `${run.stage + 1} · ${t(`st.${STAGES[run.stage].id}`)}`; $('hudSpeed').style.setProperty('--stg', STAGE_COL[run.stage]); }
     const kmh = Math.round(run.speed * 3.6 / 2) * 2; if (L.k !== kmh) { L.k = kmh; $('hudKmh').textContent = `${kmh} ${t('kmh')}`; $('hudSpeed').classList.toggle('hot', run.bolt > 0); }
     // chaqmoq: qolgan masofa
     const bolt = run.bolt > 0; if (L.b !== bolt) { L.b = bolt; $('boltMeter').hidden = !bolt; }
     if (bolt) { const left = Math.ceil(run.bolt); if (L.bl !== left) { L.bl = left; $('boltLeft').textContent = t('meters', { n: fmt(left) }); $('boltBar').style.transform = `scaleX(${run.bolt / run.boltMax})`; } }
+    // hodisa: qolgan masofa
+    if (run.ev) { const left = Math.max(0, Math.ceil(run.ev.b - run.s)); if (L.ev !== left) { L.ev = left; const c = $('evChip'); c.querySelector('b').textContent = t('meters', { n: fmt(left) }); c.querySelector('i').style.transform = `scaleX(${left / Math.max(1, run.ev.b - run.ev.a)})`; } }
+    // kombo: ketma-ket toza o'tilgan to'siqlar (3 dan boshlab ko'rinadi)
+    const cb = run.over ? 0 : run.combo; if (L.cb !== cb) { const up = cb > (L.cb || 0); L.cb = cb; const e = $('combo'); e.hidden = cb < 3; if (cb >= 3) { e.querySelector('b').textContent = `×${cb}`; e.classList.toggle('hot', cb >= 20 || !!run.evDef?.combo); if (up) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } } }
     const dng = run.stumble > 0 && !run.over; if (L.d !== dng) { L.d = dng; $('danger').classList.toggle('on', dng); }
     for (const k in run.power) {
       const v = run.power[k]; let e = this.pw[k];
@@ -241,7 +281,8 @@ export class UI {
   // ---------- Yakun ----------
   revive(n) { $('reviveText').textContent = t('reviveText', { n }); this.show('revive'); }
   reviveTime(k) { $('reviveBar').style.transform = `scaleX(${k})`; }
-  over(m, c, pts, best, res) {
+  over(m, c, pts, best, res, gains, xpBefore) {
+    this.prog.over(gains, xpBefore);
     $('overRecord').hidden = !res.best && !res.bestScore; $('overRecord').textContent = res.best ? t('newRecord') : t('newBestScore');
     $('overBest').textContent = t('meters', { n: fmt(best) }); $('overBestScore').textContent = res.bestScore ? '★' : '';
     this.show('over');

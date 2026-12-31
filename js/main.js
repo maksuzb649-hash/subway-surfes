@@ -2,6 +2,7 @@ import { Stage, QUALITY } from './render/stage.js';
 import { U, worldMaterial, worldStdMaterial, shinyMaterial, characterMaterial } from './render/materials.js';
 import { People } from './render/npc.js';
 import { Ambient } from './render/ambient.js';
+import { Weather } from './render/weather.js';
 import { makeAtlas } from './render/textures.js';
 import { Scenery, TrackView } from './render/world.js';
 import { Hero } from './render/hero.js';
@@ -24,7 +25,7 @@ let game = null;
 const ui = new UI(save, audio, {
   play: () => game.play(), restart: () => game.restart(), pause: () => game.pause(), resume: () => game.resume(), menu: () => game.menu(true),
   open: (n) => game.open(n), back: () => game.back(), preview: (id) => game.preview(id), heroPicked: (id, isNew) => game.heroPicked(id, isNew),
-  revive: (y) => game.revive(y), setting: (k) => game?.setting(k), wiped: () => game.wiped(), fullscreen: (v) => game.fullscreen(v),
+  revive: (y) => game.revive(y), setting: (k) => game?.setting(k), wiped: () => game.wiped(), fullscreen: (v) => game.fullscreen(v), cosmetics: () => game?.wear(),
 });
 
 const pause = () => new Promise((r) => setTimeout(r));
@@ -61,7 +62,7 @@ async function boot() {
 
   U.atlas.value = await makeAtlas(first.atlas, (p) => { load.work = p * 0.3; paint(); });
   U.atlas.value.anisotropy = stage.aniso(first);     // yo'l, yo'lka va devorlar qiya burchakda ham tiniq ko'rinadi
-  const people = new People(stage.scene), ambient = new Ambient(stage.scene);
+  const people = new People(stage.scene), ambient = new Ambient(stage.scene), weather = new Weather(stage.scene);
   const scenery = new Scenery(stage.scene, first.pbr ? worldStd : world, people, ambient, stage);
   await scenery.prepare(async (p) => { load.work = 0.3 + p * 0.45; paint(); await breathe(); }, game.startRegion);
   const track = new TrackView(stage.scene, world, shiny); await track.prepare(async (p) => { load.work = 0.75 + p * 0.1; paint(); await breathe(); });
@@ -69,8 +70,8 @@ async function boot() {
   const bola = await bolaP;
   if (bola) { hero.addBola(bola); sharpen(bola.model, stage.aniso(QUALITY.high)); } else ui.hasBola = false;
   const input = new Input(canvas, (a) => game.action(a), (e) => game.key(e)); input.sens = save.data.settings.swipe;
-  Object.assign(game, { scenery, track, hero, effects, input, people, ambient });
-  game.applyQuality();
+  Object.assign(game, { scenery, track, hero, effects, input, people, ambient, weather });
+  game.applyQuality(); game.wear();
   rig.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   game.freshRun();
   load.work = 0.88; paint(); await pause();

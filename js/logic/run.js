@@ -1,11 +1,20 @@
 import {
-  PHYS as P, BOOST_TIME, GEN_AHEAD, LIGHTNING, SCORE, speedAt, diffAt, powerTime, speedLevel,
+  PHYS as P, BOOST_TIME, GEN_AHEAD, LIGHTNING, SCORE, LANE_X, speedAt, diffAt, powerTime, speedLevel,
 } from '../config.js';
 import { makeRng } from './rng.js';
 import { Track } from './track.js';
 import { Player, shiftOf } from './player.js';
 import { zoneAt } from './zones.js';
 import { RegionClock } from './regions.js';
+import { START } from './obstacles.js';
+import { POWER_DEFS, TIMED, pickList, SLOWMO } from './powers.js';
+import { Bot } from './bot.js';
+import { EVENTS, SPECIAL_COINS } from './events.js';
+import { shiftOf as shift } from './player.js';
+
+// Ustidan sakrab o'tiladigan to'siqlar: mukammal sakrash va yer silkinishi uchun
+const JUMPABLE = (o) => (o.walk && o.y1 <= 1.0 && o.kind !== 'train') || o.kind === 'pit' || o.kind === 'mid';
+import { stageAt } from './difficulty.js';
 
 /**
  * Bitta yugurish: o'yinchi, yo'l, tangalar, kuchaytirgichlar.
@@ -17,7 +26,7 @@ export class Run {
     this.upgrades = upgrades;
     // Viloyatlar: har 60 soniyada almashadi (faqat ko'rinish — yo'l va to'siqlar bunga bog'liq emas)
     this.regions = new RegionClock(region); this.regions.plan(GEN_AHEAD + 60);
-    this.region = 0; this.nextShown = 0;
+    this.region = 0; this.nextShown = 0; this.visited = new Set([this.regions.key(0)]); this.cleanFrom = 0;
     this.track = new Track(makeRng(seed), { tutorial, jetLevel: upgrades.jetpack || 0, regions: this.regions });
     this.player = new Player();
     this.s = 0;
@@ -27,15 +36,22 @@ export class Run {
     this.coins = 0;
     this.score = 0;                  // ochko: metr, tanga, sindirilgan to'siq va masofa bonuslari (2X paytida ikki barobar)
     this.level = 1;                  // tezlik darajasi 1..10
+    this.stage = 0;                  // qiyinlik bosqichi 0..5 (Boshlovchi → Afsonaviy)
     this.bolt = 0; this.boltMax = 1; // Chaqmoq: qolgan masofa, m
     this.best = best;
     this.over = false;
     this.crash = null;
     this.invuln = 0;
     this.stumble = 0;
-    this.power = { magnet: 0, shield: 0, double: 0, jetpack: 0 };
-    this.powerMax = { magnet: 1, shield: 1, double: 1, jetpack: 1 };
-    this.stats = { jumps: 0, slides: 0, powers: 0, smashed: 0 };
+    this.power = {}; this.powerMax = {};
+    for (const k of TIMED) { this.power[k] = 0; this.powerMax[k] = 1; }
+    this.bonus = 0;                  // Masofa bonusi bilan qo'shilgan metrlar
+    this.luck = makeRng((seed ^ 0x9e3779b9) >>> 0);   // sirli quti va avtopilot uchun (yo'l generatoriga ta'sir qilmaydi)
+    this.trailAt = 0;
+    this.stats = { jumps: 0, slides: 0, powers: 0, smashed: 0, bumps: 0, doubles: 0, perfect: 0, near: 0, roofM: 0, airCoins: 0, special: 0, gems: 0, doppi: 0, events: 0, eventsOk: 0, combo: 0, lanes: 0, cleanBest: 0 };
+    this.combo = 0;                  // ketma-ket toza o'tilgan to'siqlar
+    this.ev = null;                  // hozirgi maxsus hodisa
+    this.onRoof = false;
     this.zone = zoneAt(0);
     this.nextMile = 500;
     this.recordShown = best <= 0;
@@ -47,17 +63,23 @@ export class Run {
 
   emit(type, data) { this.events.push(data ? { type, ...data } : { type }); }
 
-  get distance() { return Math.floor(this.s); }
+  get distance() { return Math.floor(this.s + this.bonus); }
   get diff() { return diffAt(this.s); }
   get points() { return Math.floor(this.score); }
-  /** Ochko ko'paytmasi: 2X paytida 2 */
-  get mult() { return this.power.double > 0 ? 2 : 1; }
+  /** Ochko ko'paytmasi: 2X, 3X, 5X — eng kattasi ishlaydi */
+  get mult() { const P = this.power; return (P.quint > 0 ? 5 : P.triple > 0 ? 3 : P.double > 0 ? 2 : 1) * (this.evDef?.score || 1); }
+  /** Bitta tanga qiymati: 2X — 2, Tanga yomg'iri — 3; bayram hodisasida yana ×2 */
+  get coinValue() { return (this.power.coinRush > 0 ? 3 : this.power.double > 0 ? 2 : 1) * (this.evDef?.coins || 1); }
+  get evDef() { return this.ev ? EVENTS[this.ev.id] : null; }
+  /** To'siq urilsa ham o'yin tugamaydi (to'siq uchib ketadi) */
+  get immune() { const P = this.power; return this.bolt > 0 || P.star > 0 || P.autopilot > 0; }
 
   input(a) {
     if (this.over) return;
-    const r = this.player.input(a, this.diff);
-    if (r === 'lane') this.emit('lane', { dir: a === 'left' ? -1 : 1 });
-    else if (r === 'jump') { this.emit('jump'); this.stats.jumps++; }
+    const prev = this.player.lane, r = this.player.input(a, this.diff);
+    if (r === 'lane') { this.emit('lane', { dir: a === 'left' ? -1 : 1 }); this.stats.lanes++; this.nearMiss(prev); }
+    else if (r === 'jump') { this.emit('jump'); this.stats.jumps++; this.perfectJump(); }
+    else if (r === 'double') { this.emit('double'); this.stats.jumps++; this.stats.doubles++; }
     else if (r === 'slide') { this.emit('slide'); this.stats.slides++; }
     else if (r === 'dive') this.emit('dive');
     else if (r === 'edge') this.emit('edge', { dir: a === 'left' ? -1 : 1 });
@@ -66,12 +88,19 @@ export class Run {
 
   step(dt) {
     if (dt <= 0) return;
-    const p = this.player;
+    const p = this.player, real = dt;
     if (this.over) { this.fall(dt); return; }
+    if (this.power.slowmo > 0) dt *= SLOWMO;          // Sekinlik: dunyo va o'yinchi sekinlashadi, kuchaytirgich vaqti esa haqiqiy vaqt bilan
+    if (this.evDef?.time) dt *= this.evDef.time;
     this.time += dt;
+    if (this.power.autopilot > 0 && this.pilot) this.pilot.tick(real);
+    p.jumpK = this.power.superJump > 0 ? 1.7 : 1;
+    p.airK = (this.power.superJump > 0 ? 1.2 : 1) * (this.power.lowGrav > 0 ? 1.45 : 1);
+    p.small = this.power.shrink > 0;
 
     let target = p.flying ? P.flyBoost : this.stumble > 3.2 ? 0.78 : 1;
     if (this.bolt > 0) target = Math.max(target, LIGHTNING.mul);
+    if (this.evDef?.speed) target *= this.evDef.speed;
     this.mul += (target - this.mul) * (1 - Math.exp(-dt * (this.mul < 0.9 ? 2.6 : 4)));
     this.speed = Math.min(Math.max(LIGHTNING.maxSpeed, speedAt(this.s) * P.flyBoost), speedAt(this.s) * this.mul);
 
@@ -85,6 +114,7 @@ export class Run {
       if (out.landed) {
         this.emit('land', { impact: out.impact });
         if (out.glideLanding) this.shockwave();
+        else if (out.pound) this.pound();
       }
       if (out.slid) { this.emit('slide'); this.stats.slides++; }
       if (out.jumped) { this.emit('jump'); this.stats.jumps++; }
@@ -92,8 +122,14 @@ export class Run {
       if (this.bolt > 0) { this.bolt -= s1 - s0; if (this.bolt <= 0) this.boltEnd(); }
     }
     this.score += (this.s - from) * SCORE.meter * this.mult;
+    // Poyezd tomida yugurish: har metr uchun qo'shimcha ochko
+    const roof = p.grounded && p.y > 3.1;
+    if (roof) { this.score += (this.s - from) * this.mult; this.stats.roofM += this.s - from; if (!this.onRoof) this.emit('roof'); }
+    this.onRoof = roof;
+    this.passed(from);
 
-    this.timers(dt);
+    this.timers(real);
+    if (this.power.coinTrail > 0) this.trail();
     this.collect(from, dt);
     this.regions.sync(this.time, this.s); this.regions.plan(this.s + GEN_AHEAD + 60);
     this.track.ensure(this.s);
@@ -101,7 +137,10 @@ export class Run {
     this.progress();
     for (const o of this.track.obs) {
       if (o.dead) o.dead = Math.min(1, o.dead + dt / 0.45);
-      if (o.k && !o.horn && o.s0 - this.s < 62 && o.s0 > this.s) { o.horn = true; this.emit('horn', { lane: o.lane }); }
+      const d = o.s0 - this.s;
+      if (o.k && !o.horn && d < (o.skin === 'express' ? 110 : 62) && d > 0) { o.horn = true; this.emit('horn', { lane: o.lane, kind: o.kind, skin: o.skin }); }
+      // ko'rinishi o'zgaradigan to'siq harakatlana boshladi: ovozli ogohlantirish
+      if (o.beh && !o.warned && d < o.v * START && d > 0) { o.warned = true; this.emit('obsMove', { beh: o.beh, skin: o.skin, x: o.x }); }
     }
   }
 
@@ -120,16 +159,17 @@ export class Run {
   collide({ type, o }) {
     const p = this.player;
     // Chaqmoq paytida hech qanday to'siq o'yinni tugatmaydi: yo'lidagi hamma narsani uchirib yuboradi
-    if (this.invuln > 0 || p.gliding || this.bolt > 0) { this.smash(o); return; }
+    if (this.power.ghost > 0) { p.ignore = o.id; return; }                 // Arvoh: to'siqdan o'tib ketadi
+    if (this.invuln > 0 || p.gliding || this.immune) { this.smash(o); return; }
     if (type === 'side') {
       if (this.stumble > 0 && this.power.shield <= 0) { this.die('side', o); return; }
       p.bounce(this.diff);
-      this.stumble = 4;
+      this.stumble = 4; this.hit();
       this.emit('bump', { dir: Math.sign(o.x - p.x) || 1 });
       return;
     }
     if (this.power.shield > 0) {
-      this.power.shield = 0;
+      this.power.shield = 0; this.hit();
       this.invuln = 1.1;
       this.smash(o);
       this.blast(this.s, this.s + this.speed * 0.7);
@@ -140,7 +180,7 @@ export class Run {
   }
 
   die(type, o) {
-    this.over = true;
+    this.over = true; this.hit();
     this.crash = { type, kind: o.kind, skin: o.skin, moving: !!o.k };
     if (this.player.y > 0.05) this.player.grounded = false;
     this.player.vy = Math.min(this.player.vy, 2);
@@ -199,16 +239,45 @@ export class Run {
   /** Kuchaytirgichni oladi. Qaytadan olinsa, vaqti (chaqmoqda masofasi) yana to'ladi */
   take(type, pick) {
     this.stats.powers++;
+    const D = POWER_DEFS[type];
+    if (type === 'mystery') {                          // Sirli quti: boshqa tasodifiy kuchaytirgich
+      const list = pickList(this.stage).filter(([k]) => k !== 'mystery' && k !== 'extraLife');
+      const got = this.luck.weighted(list);
+      this.emit('power', { power: 'mystery', got });
+      this.take(got, { dist: 100 }); this.stats.powers--;
+      return;
+    }
+    if (D?.kind === 'now') { this.instant(type, D); return; }
     if (type === 'lightning') {
       const d = pick?.dist || LIGHTNING.dist[0];
       this.bolt = Math.max(this.bolt, d); this.boltMax = Math.max(this.bolt, d); this.stumble = 0;
       this.emit('power', { power: type, dist: d });
       return;
     }
-    const t = powerTime(type, this.upgrades[type] || 0);
+    const t = D && !D.up ? D.dur : powerTime(type, this.upgrades[type] || 0);
     if (type === 'jetpack') this.startJet(t);
     else this.power[type] = this.powerMax[type] = t;
+    if (type === 'autopilot') this.pilot = new Bot(this, this.luck, { tries: 45, horizon: 2.0 });
     this.emit('power', { power: type });
+  }
+
+  /** Darhol ta'sir qiladigan buyumlar */
+  instant(type, D) {
+    const m = this.mult;
+    if (type === 'coinBomb') { const n = D.coins * this.coinValue; this.coins += n; this.score += D.coins * 10 * m; this.emit('power', { power: type, n }); return; }
+    if (type === 'scorePack') { const pts = D.points * m; this.score += pts; this.emit('power', { power: type, points: pts }); return; }
+    if (type === 'bonusDist') { this.bonus += D.meters; this.score += D.meters * m; this.emit('power', { power: type, meters: D.meters }); return; }
+    if (type === 'clearPath') { this.invuln = Math.max(this.invuln, 0.6); this.blast(this.s + 0.5, this.s + D.reach); this.emit('power', { power: type }); this.emit('shockwave'); return; }
+    if (type === 'extraLife') { this.emit('power', { power: type }); this.emit('life'); }
+  }
+
+  /** Tanga izi: o'yinchi turgan yo'lakda oldinda tangalar paydo bo'ladi (to'siq ustida bo'lsa — ustidan) */
+  trail() {
+    const at = this.s + 34; if (at < this.trailAt) return;
+    this.trailAt = at + 2.2;
+    const x = LANE_X[this.player.lane]; let y = 0.95;
+    for (const o of this.track.obs) if (!o.dead && Math.abs(o.x - x) < o.hw && at > o.s0 - 1 && at < o.s1 + 1) y = Math.max(y, (o.walk ? o.y1 : o.y0 > 1 ? 0 : o.y1) + 0.95);
+    this.track.coin(at, x, y);
   }
 
   /** Chaqmoq tugadi: tezlik silliq qaytadi, qisqa vaqt to'siqlar urmaydi, oldidagi eng yaqin to'siqlar uchirib yuboriladi */
@@ -237,15 +306,16 @@ export class Run {
 
   collect(from, dt) {
     const p = this.player, cy = p.y + (p.slide > 0 ? 0.55 : 0.95), s = this.s;
-    const magnet = this.power.magnet > 0;
+    const P = this.power, magnet = P.magnet > 0 || P.superMagnet > 0 || this.ev?.id === 'magnetStorm';
+    const reach = P.vacuum > 0 ? 60 : P.superMagnet > 0 ? 40 : 15, high = P.vacuum > 0 || P.superMagnet > 0 ? 99 : 7;
     for (const c of this.track.coins) {
-      if (c.st === 2 || c.s > s + 18) continue;
+      if (c.st === 2 || c.s > s + Math.max(18, reach + 2)) continue;
       if (c.st === 1) {
         c.t += dt / 0.26;
         if (c.t >= 1) this.gain(c);
         continue;
       }
-      if (magnet && c.s > s - 1.5 && c.s < s + 15 && Math.abs(c.y - cy) < 7) { c.st = 1; c.t = 0; continue; }
+      if ((magnet || P.vacuum > 0) && c.s > s - 1.5 && c.s < s + reach && Math.abs(c.y - cy) < high) { c.st = 1; c.t = 0; continue; }
       if (c.s > from - 0.7 && c.s < s + 0.7 && Math.abs(c.x - p.x) < 0.95 && Math.abs(c.y - cy) < 1.15) this.gain(c);
     }
     for (const k of this.track.picks) {
@@ -256,18 +326,86 @@ export class Run {
 
   gain(c) {
     c.st = 2;
-    const v = this.mult, pts = SCORE.coin * v;
+    if (c.kind) {                                      // oltin do'ppi, javohir
+      const S = SPECIAL_COINS[c.kind], pts = S.points * this.mult;
+      this.coins += S.coins; this.score += pts; this.stats.special++; this.stats[c.kind === 'doppi' ? 'doppi' : 'gems']++;
+      this.emit('special', { kind: c.kind, coins: S.coins, points: pts }); return;
+    }
+    const v = this.coinValue, air = !this.player.grounded, pts = (SCORE.coin + (air ? 5 : 0)) * this.mult;   // havoda yig'ilgan tanga +5
+    if (air) this.stats.airCoins++;
     this.coins += v; this.score += pts;
     this.emit('coin', { x: c.x, y: c.y, s: c.s, value: v, points: pts, pulled: c.t > 0 });
   }
 
+  // ---------- Harakat mahorati ----------
+
+  /** Mukammal sakrash: to'siq oldidan oxirgi lahzada sakrasa — bonus */
+  perfectJump() {
+    const p = this.player, v = Math.max(this.speed, 1);
+    for (const o of this.track.obs) {
+      if (o.dead || !JUMPABLE(o) || Math.abs(o.x - p.x) > o.hw) continue;
+      const d = o.s0 + shift(o, this.s) - this.s;
+      if (d > 0.3 && d < v * 0.3) { const pts = 50 * this.mult; this.score += pts; this.combo++; this.stats.perfect++; this.emit('perfect', { points: pts }); return; }
+    }
+  }
+  /** Xavfli chetlanish: yo'lakdan chiqmaganda urilib ketardi */
+  nearMiss(lane) {
+    const p = this.player, v = Math.max(this.speed, 1), x = LANE_X[lane];
+    for (const o of this.track.obs) {
+      if (o.dead || Math.abs(o.x - x) > o.hw) continue;
+      const d = o.s0 + shift(o, this.s) - this.s;
+      if (d > 0.3 && d < v * 0.35 && o.y0 < p.y + p.height && o.y1 > p.y + P.step) { const pts = 30 * this.mult; this.score += pts; this.combo++; this.stats.near++; this.emit('near', { points: pts }); return; }
+    }
+  }
+  /** To'siqqa urilish (yonidan yoki qobiq sinishi): kombo va "toza masofa" uziladi */
+  hit() { const S = this.stats; S.bumps++; this.combo = 0; S.cleanBest = Math.max(S.cleanBest, this.s - this.cleanFrom); this.cleanFrom = this.s; }
+
+  /** Shu qadamda orqada qolgan to'siqlar: kombo oshadi */
+  passed(from) {
+    const p = this.player;
+    for (const o of this.track.obs) {
+      if (o.dead || o.counted) continue;
+      const end = o.s1 + shift(o, this.s);
+      if (end <= this.s && end > from - 3 && Math.abs(o.x - p.x) < o.hw + 3) {
+        o.counted = true; this.combo++; this.stats.combo = Math.max(this.stats.combo, this.combo);
+        this.score += Math.min(this.combo, 50) * 2 * this.mult * (this.evDef?.combo || 1);
+      }
+    }
+  }
+  /** Yer silkinishi: sho'ng'ib tushganda oldidagi past to'siqlar uchib ketadi */
+  pound() {
+    for (const o of this.track.obs) {
+      const a = o.s0 + shift(o, this.s);
+      if (!o.dead && JUMPABLE(o) && o.kind !== 'pit' && a > this.s - 0.5 && a < this.s + 7 && Math.abs(o.x - this.player.x) < o.hw + 1.4) this.smash(o);
+    }
+    this.emit('pound');
+  }
+
+  // ---------- Maxsus hodisalar ----------
+
+  events2() {
+    if (this.ev && this.s >= this.ev.b) {
+      const D = this.evDef, ok = !!D.clean && this.stats.bumps === this.evBumps, reward = ok ? D.clean * this.mult : 0;
+      this.score += reward; if (ok) this.stats.eventsOk++;
+      this.emit('eventEnd', { id: this.ev.id, ok, reward, clean: !!D.clean }); this.ev = null;
+    }
+    if (!this.ev) for (const e of this.track.events) {
+      if (e.done || this.s < e.a) continue;
+      e.done = true; if (this.s >= e.b) continue;
+      this.ev = e; this.evBumps = this.stats.bumps; this.stats.events++;
+      this.emit('event', { id: e.id, a: e.a, b: e.b }); break;
+    }
+  }
+
   progress() {
+    this.events2();
     const z = zoneAt(this.s);
     if (z !== this.zone) { this.zone = z; this.emit('zone', { biome: z.biome, mood: z.mood }); }
     const R = this.regions, k = R.at(this.s), nb = R.start(k + 1);
-    if (k !== this.region) { this.region = k; this.emit('region', { k, key: R.key(k) }); }
+    if (k !== this.region) { this.region = k; this.visited.add(R.key(k)); this.emit('region', { k, key: R.key(k) }); }
     if (nb !== undefined && this.nextShown <= k && nb - this.s < Math.max(60, this.speed * 5.5)) { this.nextShown = k + 1; this.emit('regionNext', { k: k + 1, key: R.key(k + 1), at: nb }); }
     const lv = speedLevel(this.s); if (lv > this.level) { this.level = lv; this.emit('level', { level: lv }); }
+    const st = stageAt(this.s); if (st > this.stage) { this.stage = st; this.emit('stage', { stage: st }); }
     if (this.s >= this.nextMile) { const pts = SCORE.mile * this.mult; this.score += pts; this.emit('bonus', { points: pts }); }
     if (!this.recordShown && this.s > this.best) { this.recordShown = true; this.emit('record'); }
     else if (this.s >= this.nextMile) { this.emit('milestone', { m: this.nextMile }); }

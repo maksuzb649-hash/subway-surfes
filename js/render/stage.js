@@ -123,8 +123,9 @@ export class Stage {
    * Maqsad holat: A va B viloyatlar orasida w ulushda, ustidan tunnel yorug'ligi T (tw ulushda).
    * instant — darhol (menyu, qayta boshlash)
    */
-  setAtmo(A, B, w, T, tw, instant) {
+  setAtmo(A, B, w, T, tw, instant, weather, speed = 13) {
     const g = mixInto(this.goal, A, B || A, B ? w : 0);
+    weather?.apply(g, speed); this.weather = weather;               // ob-havo tunnel ichiga kirmaydi
     if (T && tw > 0) mixInto(g, g, T, tw);
     if (instant) { mixInto(this.mood, g, g, 0); this.applyMood(); }
   }
@@ -136,8 +137,9 @@ export class Stage {
   applyMood() {
     const m = this.mood;
     this.scene.fog.color.copy(m.fog).convertSRGBToLinear(); this.scene.fog.near = m.near; this.scene.fog.far = m.far;
-    this.sun.color.copy(m.sun); this.sun.intensity = m.sunI;
-    this.hemi.color.copy(m.sky); this.hemi.groundColor.copy(m.gnd); this.hemi.intensity = m.hemi;
+    const fl = this.weather?.flash || 0;                            // momaqaldiroq chaqnashi: yorug'lik bir lahzaga oshadi
+    this.sun.color.copy(m.sun); this.sun.intensity = m.sunI + fl * 2.2;
+    this.hemi.color.copy(m.sky); this.hemi.groundColor.copy(m.gnd); this.hemi.intensity = m.hemi + fl * 2.6;
     U.night.value = m.night; U.lamp.value = m.lamp;
     U.rim.value.copy(m.sky);
     this.skyU.uStars.value = m.stars; this.skyU.uCloudA.value = m.cloudA;

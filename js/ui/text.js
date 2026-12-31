@@ -2,7 +2,7 @@
 import { t, region, date } from './i18n.js';
 
 export const powerText = (k) => ({ name: t(`p.${k}`), note: t(`p.${k}.note`), take: t(`p.${k}.take`) });
-export const POWER_ICON = { magnet: 'magnet', shield: 'shield', double: 'double', jetpack: 'jetpack', lightning: 'bolt' };
+export const POWER_ICON = new Proxy({ lightning: 'bolt' }, { get: (o, k) => o[k] || k });   // belgisi: #i-<nomi>
 export const itemText = (k) => ({ name: t(`i.${k}`), note: t(`i.${k}.note`), icon: { heart: 'heart', boost: 'jetpack' }[k] });
 const HINT_KEY = { side: 'Side', jump: 'Jump', slide: 'Slide' };
 export const hintText = (type, touch) => t(`hint${HINT_KEY[type]}${touch ? 'T' : 'K'}`);

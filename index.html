@@ -18,6 +18,7 @@
 </head>
 <body>
 <canvas id="game" aria-label="Toshkent Runner o'yini" data-t-aria="canvas"></canvas>
+<div class="vignette" aria-hidden="true"></div>
 
 <!-- Yuklanish -->
 <section class="screen show" id="loading">
@@ -32,6 +33,7 @@
 <section class="screen" id="menu">
   <header class="top">
     <div class="plate" id="menuBest"><small data-t="record">Rekord</small><b>0 m</b></div>
+    <button class="plate lvl" id="menuLevel"><small></small><span class="pbar"><i></i></span></button>
     <div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div>
   </header>
   <div class="logo-slot"></div>
@@ -42,6 +44,8 @@
       <button class="btn tile" id="btnShop"><svg class="ic"><use href="#i-shop"/></svg><span data-t="shop">DO'KON</span></button>
       <button class="btn tile" id="btnSettings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="settings">SOZLAMALAR</span></button>
       <button class="btn tile" id="btnRecords"><svg class="ic"><use href="#i-cup"/></svg><span data-t="records">REKORDLAR</span></button>
+      <button class="btn tile" id="btnMissions"><svg class="ic"><use href="#i-task"/></svg><span data-t="missions">MISSIYALAR</span><i class="dot" id="missionDot" hidden></i></button>
+      <button class="btn tile" id="btnInventory"><svg class="ic"><use href="#i-bag"/></svg><span data-t="inventory">INVENTAR</span></button>
     </div>
   </nav>
 </section>
@@ -93,6 +97,25 @@
   <div class="scroll" id="recordsList"></div>
 </section>
 
+<section class="screen solid" id="missions">
+  <header class="top">
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="missions">MISSIYALAR</h2>
+    <div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div>
+  </header>
+  <div class="tabs" role="tablist"><button role="tab" id="tabMissions" data-t="tabMissions">Missiyalar</button><button role="tab" id="tabAch" data-t="tabAch">Yutuqlar</button></div>
+  <div class="scroll" id="missionsList"></div>
+</section>
+
+<section class="screen solid" id="inventory">
+  <header class="top">
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="inventory">INVENTAR</h2>
+    <div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div>
+  </header>
+  <div class="scroll" id="inventoryList"></div>
+</section>
+
 <!-- O'yin paytida -->
 <section class="screen hud" id="hud">
   <div class="hud-top">
@@ -104,7 +127,11 @@
     </div>
   </div>
   <div class="plate region-chip" id="regionChip"><svg class="ic"><use href="#e-samarqand"/></svg><span>Samarqand</span></div>
-  <div class="plate speedo" id="hudSpeed"><small data-t="speed">TEZLIK</small><b id="hudLevel">1</b><span class="bars" id="hudBars"></span><em id="hudKmh"></em></div>
+  <div class="plate speedo" id="hudSpeed"><small data-t="speed">TEZLIK</small><b id="hudLevel">1</b><span class="bars" id="hudBars"></span><em id="hudKmh"></em><span class="stg" id="hudStage"></span></div>
+  <div class="stage-banner" id="stageBanner" aria-live="polite"><small></small><b></b><em></em></div>
+  <div class="ev-banner" id="evBanner" aria-live="polite"><small data-t="evStart">MAXSUS HODISA</small><b></b><em></em></div>
+  <div class="ev-chip" id="evChip" hidden><svg class="ic"><use href="#i-star"/></svg><div><small></small><b></b></div><i></i></div>
+  <div class="combo" id="combo" hidden><small data-t="combo">KOMBO</small><b>×0</b></div>
   <div class="bolt-meter" id="boltMeter" hidden><svg class="ic"><use href="#i-bolt"/></svg><div><small data-t="boltLeft">CHAQMOQ</small><b id="boltLeft">0 m</b></div><i id="boltBar"></i></div>
   <div class="floats" id="floats" aria-hidden="true"></div>
   <div class="powers" id="powers"></div>
@@ -155,6 +182,7 @@
       <div><small data-t="coins">TANGALAR</small><b><svg class="ic"><use href="#i-coin"/></svg><span id="overCoins">0</span></b></div>
       <div><small data-t="best">ENG YAXSHI</small><b id="overBest">0 m</b></div>
     </div>
+    <div class="gains" id="overGains" hidden><div class="xp"><b id="overLevel"></b><span class="pbar"><i id="overXpBar"></i></span><em id="overXp"></em></div><ul id="overList"></ul></div>
     <button class="btn play" id="btnAgain"><svg class="ic"><use href="#i-again"/></svg><span data-t="again">QAYTA O'YNASH</span></button>
     <button class="btn wide" id="btnMenu"><svg class="ic"><use href="#i-home"/></svg><span data-t="mainMenu">ASOSIY MENYU</span></button>
   </div>
@@ -208,6 +236,30 @@
   <symbol id="i-double" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.500" fill="#e08a00"/><circle cx="12" cy="11.500" r="10.500" fill="#ffc52e"/><path fill="#8f1d23" d="M4.6 7.2h6.2v5.7H6.9v1.4h3.9v2.2H4.6v-5.7h3.9V9.4H4.6zM12.2 7.2h2.7l1.2 2.5 1.2-2.5h2.6l-2.5 4.6 2.6 4.7h-2.7l-1.3-2.7-1.3 2.7h-2.6l2.6-4.7z"/></symbol>
   <symbol id="i-jetpack" viewBox="0 0 24 24"><path fill="#ff9d2e" d="M4.5 17.5h5L7 23.5zM14.5 17.5h5L17 23.5z"/><path fill="#ffe071" d="M5.8 17.5h2.4L7 21zM15.8 17.5h2.4L17 21z"/><path fill="#17a9a6" d="M3.6 8.5h6.8v9H3.6zM13.6 8.5h6.8v9h-6.8z"/><path fill="#e5322d" d="M7 1c2.2 1.8 3.4 4.3 3.4 7.5H3.6C3.6 5.3 4.8 2.8 7 1zM17 1c2.2 1.8 3.4 4.3 3.4 7.5h-6.8C13.6 5.3 14.8 2.8 17 1z"/><path fill="#fff" d="M10.4 10.5h3.2v4h-3.2zM3.6 8.5h6.8v1.8H3.6zM13.6 8.5h6.8v1.8h-6.8z"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#1b6fd6" stroke-width="1.6" stroke-linejoin="round" d="M14.2 1.2 4.6 13.4h6.1l-2.2 9.4 10-13.1h-6.3z"/><path fill="#fff" d="M13 3.6 7.6 11.6h3.6l-1 4.3 4.6-6.4h-3.7z" opacity=".75"/></symbol>
+  <symbol id="i-superJump" viewBox="0 0 24 24"><path fill="none" stroke="#35c46a" stroke-width="2.4" stroke-linecap="round" d="M6 20c4-1 8-1 12 0M6 16c4-1 8-1 12 0M6 12c4-1 8-1 12 0M6 8c4-1 8-1 12 0"/><path fill="#2f6fb5" d="M4 2h13l3 4H4z"/></symbol>
+  <symbol id="i-lowGrav" viewBox="0 0 24 24"><path fill="#fff2b0" d="M14 2a10 10 0 1 0 8 15A8 8 0 0 1 14 2z"/><circle cx="19" cy="5" r="1.6" fill="#fff"/><circle cx="21" cy="10" r="1" fill="#fff"/></symbol>
+  <symbol id="i-slowmo" viewBox="0 0 24 24"><path fill="#7d4a22" d="M5 1h14v3H5zM5 20h14v3H5z"/><path fill="#bfeaff" d="M6.5 4h11c0 5-4 6-4.5 8 .5 2 4.5 3 4.5 8h-11c0-5 4-6 4.5-8-.5-2-4.5-3-4.5-8z"/><path fill="#f2b632" d="M9 20c0-2 2-3 3-4 1 1 3 2 3 4z"/></symbol>
+  <symbol id="i-task" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M8 2h8v2h3.5v18h-15V4H8zm1.5 2v2h5V4zM7 10v2h2v-2zm4 0v2h6v-2zm-4 4v2h2v-2zm4 0v2h6v-2zm-4 4v1.5h2V18zm4 0v1.5h6V18z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M8 6.5V6a4 4 0 0 1 8 0v.5h3.5L21 22H3L4.5 6.5zm2 0h4V6a2 2 0 0 0-4 0zM8 9v2.5h2V9zm6 0v2.5h2V9z"/></symbol>
+  <symbol id="i-trail" viewBox="0 0 24 24"><path fill="#ffd23f" d="m18 2 1.4 3 3.1.4-2.3 2.1.6 3.1L18 9l-2.8 1.6.6-3.1-2.3-2.1 3.1-.4z"/><path fill="#ff9ad5" d="M3 20c4-1 8-4 11-9l1.6 1.2C12.4 17.6 8 20.8 3.4 22z"/><circle cx="8" cy="12" r="1.6" fill="#7fe8ff"/><circle cx="4.5" cy="16" r="1.2" fill="#8dffa8"/></symbol>
+  <symbol id="i-step" viewBox="0 0 24 24"><path fill="#ffd23f" d="M7 3c2 0 3 2.2 2.6 5.2-.3 2.4-1.2 4-2.9 4C5 12.2 4 10.4 4.3 7.8 4.6 5 5.4 3 7 3m-.6 11c1.4 0 2.2.9 2 2.4-.2 1.6-1 2.6-2.3 2.6s-2-1-1.8-2.6c.2-1.5 1-2.4 2.1-2.4"/><path fill="#ff9d5c" d="M16.5 6c1.8 0 2.8 2 2.4 4.8-.3 2.3-1.1 3.8-2.7 3.8-1.6 0-2.5-1.7-2.2-4.1.3-2.6 1.1-4.5 2.5-4.5m-.5 10.3c1.3 0 2 .8 1.8 2.2-.2 1.5-.9 2.5-2.1 2.5s-1.8-1-1.7-2.4c.2-1.4.9-2.3 2-2.3"/></symbol>
+  <symbol id="i-hat" viewBox="0 0 24 24"><path fill="#1b1b1b" d="M3 15.5V12c0-4 4-7 9-7s9 3 9 7v3.5c-2.5 1.3-5.6 2-9 2s-6.5-.7-9-2"/><path fill="#fff" d="M6.2 9.3 8 11l-2 1.6-.9-1.8zm11.6 0 1.1 1.5-.9 1.8-2-1.6zM12 7l1.6 2.2L12 11.5l-1.6-2.3z"/><path fill="#0d0d0d" d="M3 14.2c2.6 1.3 5.6 1.9 9 1.9s6.4-.6 9-1.9v1.3c-2.5 1.3-5.6 2-9 2s-6.5-.7-9-2z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#e08a00" stroke-width="1.2" d="m12 1.5 3.2 6.7 7.3.9-5.4 5 1.4 7.3L12 17.8l-6.5 3.6 1.4-7.3-5.4-5 7.3-.9z"/></symbol>
+  <symbol id="i-ghost" viewBox="0 0 24 24"><path fill="#eaf4ff" d="M4 22V11a8 8 0 0 1 16 0v11l-2.7-2-2.6 2-2.7-2-2.7 2-2.6-2z"/><circle cx="9" cy="11" r="1.7" fill="#1b2a4a"/><circle cx="15" cy="11" r="1.7" fill="#1b2a4a"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><g fill="#ff7ad6"><path d="M2 2l7 7V4h2v8H3v-2h5L1 3zM22 2l-7 7V4h-2v8h8v-2h-5l7-7zM2 22l7-7v5h2v-8H3v2h5l-7 7zM22 22l-7-7v5h-2v-8h8v2h-5l7 7z"/></g></symbol>
+  <symbol id="i-triple" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.5" fill="#ffd23f"/><circle cx="12" cy="12" r="9.5" fill="#7b3fd6"/><path fill="#fff" d="M5 7h5v10H5v-2h3v-2H5v-2h3V9H5zM12 7h2.5l1.2 2.6L17 7h2.5l-2.5 5 2.6 5H17l-1.3-2.7-1.3 2.7H12l2.6-5z"/></symbol>
+  <symbol id="i-quint" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.5" fill="#ffd23f"/><circle cx="12" cy="12" r="9.5" fill="#d8232a"/><path fill="#fff" d="M5 7h5v2H7v2h3v6H5v-2h3v-2H5zM12 7h2.5l1.2 2.6L17 7h2.5l-2.5 5 2.6 5H17l-1.3-2.7-1.3 2.7H12l2.6-5z"/></symbol>
+  <symbol id="i-coinRush" viewBox="0 0 24 24"><circle cx="7" cy="15" r="6" fill="#e08a00"/><circle cx="7" cy="14.5" r="5" fill="#ffc52e"/><circle cx="17" cy="15" r="6" fill="#e08a00"/><circle cx="17" cy="14.5" r="5" fill="#ffc52e"/><circle cx="12" cy="8" r="6" fill="#e08a00"/><circle cx="12" cy="7.5" r="5" fill="#ffd94f"/></symbol>
+  <symbol id="i-superMagnet" viewBox="0 0 24 24"><path fill="#ffc21f" d="M2.5 2.5v9.3A9.4 9.4 0 0 0 21.5 11.8V2.5h-5.6v9.3a3.9 3.9 0 0 1-7.8 0V2.5z"/><path fill="#fff" d="M2.5 2.5h5.6v4.3H2.5zM15.9 2.5h5.6v4.3h-5.6z"/></symbol>
+  <symbol id="i-vacuum" viewBox="0 0 24 24"><path fill="#2fb5a8" d="M2 3h20l-7 9v5l-6 4V12z"/><path fill="#0d3d45" d="M5 4.5h14L13.5 11h-3z"/></symbol>
+  <symbol id="i-coinTrail" viewBox="0 0 24 24"><circle cx="5" cy="19" r="3.5" fill="#ffc52e"/><circle cx="10" cy="14" r="3.5" fill="#ffc52e"/><circle cx="15" cy="9" r="3.5" fill="#ffc52e"/><circle cx="20" cy="4" r="3" fill="#ffd94f"/></symbol>
+  <symbol id="i-autopilot" viewBox="0 0 24 24"><path fill="#4a525a" d="M11 1h2v4h-2z"/><circle cx="12" cy="1.8" r="1.6" fill="#ff3b30"/><rect x="3" y="5" width="18" height="14" rx="3" fill="#dfe5e8"/><rect x="5.5" y="8" width="13" height="6" rx="1.5" fill="#16202a"/><circle cx="9" cy="11" r="1.6" fill="#35e0ff"/><circle cx="15" cy="11" r="1.6" fill="#35e0ff"/></symbol>
+  <symbol id="i-coinBomb" viewBox="0 0 24 24"><circle cx="11" cy="14" r="8.5" fill="#2b3138"/><path fill="#f2b632" d="M15 4h4v3h-4z"/><path fill="none" stroke="#8a5a30" stroke-width="1.6" d="M17 4c1-2 3-2 4-1"/><circle cx="21.5" cy="2.5" r="1.5" fill="#ffa51f"/><circle cx="11" cy="14" r="3.5" fill="#ffc52e"/></symbol>
+  <symbol id="i-extraLife" viewBox="0 0 24 24"><path fill="#e5322d" d="M11 21.8C4 16.7 1 12.8 1 8.3 1 5 3.5 2.5 6.6 2.5c2 0 3.6 1 4.4 2.7.9-1.7 2.5-2.7 4.4-2.7"/><path fill="#fff" d="M17 9h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></symbol>
+  <symbol id="i-mystery" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3" fill="#7b3fd6" stroke="#ffd23f" stroke-width="1.6"/><path fill="#fff" d="M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-.8.4-1 .9-1 1.8v.5h-2v-.7c0-1.6.6-2.4 1.7-3a1.5 1.5 0 1 0-1.7-1.8zM10.5 16h2v2h-2z"/></symbol>
+  <symbol id="i-scorePack" viewBox="0 0 24 24"><path fill="#c9a06a" d="M8 6h8l-1.5-3h-5zM5 13c0-4 3-7 7-7s7 3 7 7-2 9-7 9-7-5-7-9z"/><rect x="7.5" y="5.5" width="9" height="2" fill="#d8232a"/><circle cx="12" cy="14" r="3.2" fill="#ffd23f"/></symbol>
+  <symbol id="i-bonusDist" viewBox="0 0 24 24"><path fill="#35c46a" d="M12 1 21 11h-5v12H8V11H3z"/></symbol>
+  <symbol id="i-clearPath" viewBox="0 0 24 24"><path fill="none" stroke="#4fc3f7" stroke-width="2.4" stroke-linecap="round" d="M2 8h13a3 3 0 1 0-3-3M2 13h18a3 3 0 1 1-3 3M2 18h9"/></symbol>
   <symbol id="i-hand" viewBox="0 0 120 120"><path fill="#fff" stroke="#0b2a63" stroke-width="4" stroke-linejoin="round" d="M50 30c0-9 13-9 13 0v26l22 5c7 2 10 6 9 13l-3 20c-1 8-6 13-14 13H60c-6 0-10-2-13-7L31 76c-5-8 5-15 11-9l8 8z"/></symbol>
 </svg>
 

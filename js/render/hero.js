@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { heroGeometry, makeSkeleton, B } from './characters.js';
 import { Builder } from './builder.js';
 import { jetpackShape, MODELS } from './models.js';
+import { HATS } from './pickups.js';
 import { BolaRig } from './bola.js';
 import { clamp, lerp, smooth } from '../config.js';
 
@@ -217,7 +218,7 @@ export class Hero {
     const jb = new Builder(); jetpackShape(jb, 0.9);
     this.jet = new THREE.Mesh(jb.build(), gear); this.jet.castShadow = true; this.jet.visible = false;
     this.magnet = new THREE.Mesh(MODELS['pick:magnet'](), gear); this.magnet.visible = false;
-    this.bola = null; this.rig = this.toon; this.id = ''; this.headV = new THREE.Vector3();
+    this.bola = null; this.rig = this.toon; this.id = ''; this.headV = new THREE.Vector3(); this.gear = gear; this.hats = {}; this.hatId = '';
     this.toon.attach(this.jet, this.magnet);
   }
 
@@ -238,9 +239,17 @@ export class Hero {
     }
   }
 
+  /** Bosh kiyim: faqat Bola modelida (koddan yasalgan qahramonlarda boshi boshqa shaklda) */
+  wear(id) {
+    this.hatId = id || ''; if (!this.bola) return;
+    let m = null;
+    if (id && HATS[id]) { m = this.hats[id]; if (!m) { const b = new Builder(); HATS[id](b); m = this.hats[id] = new THREE.Mesh(b.build(), this.gear); m.castShadow = true; } }
+    this.bola.wear(m);
+  }
   update(dt, st) { this.rig.update(dt, st); }
   onJump(air, flip) { this.rig.onJump(air, flip); }
   onBump(dir) { this.rig.onBump(dir); }
+  onDouble() { this.rig.onDouble?.(); }
   flash(v) { this.toon.flash(v); this.bola?.flash(v); }
   /** Boshning dunyodagi o'rni (yiqilganda boshi atrofida yulduzchalar aylanadi) */
   head() { return this.rig.head(this.headV); }

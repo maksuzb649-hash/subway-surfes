@@ -1,4 +1,5 @@
 import { MAX_UPGRADE, POWER_TYPES, UPGRADE_COST, ITEMS, HEROES } from '../config.js';
+import { freshProgress, cleanProgress } from '../logic/progress.js';
 
 const KEY = 'toshkent-runner-v1';
 const SAVE_V = 2;                                   // 2: Bola qo'shildi
@@ -8,8 +9,8 @@ const fresh = () => ({
   upgrades: { magnet: 0, shield: 0, double: 0, jetpack: 0 },
   items: { heart: 1, boost: 0 },
   records: [], stats: { runs: 0, meters: 0, coins: 0 },
-  settings: { sound: 0.8, music: 0.6, soundOn: true, musicOn: true, lang: guessLang(), vibrate: true, quality: 'auto', swipe: 1, fps: false },
-  tutorial: false,
+  settings: { sound: 0.8, music: 0.6, soundOn: true, musicOn: true, lang: guessLang(), vibrate: true, quality: 'auto', swipe: 1, fps: false, weather: true },
+  tutorial: false, prog: freshProgress(),
 });
 const num = (v, d, lo = 0, hi = 1e9) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 export const LANG_IDS = ['uz', 'en', 'ru'];
@@ -39,6 +40,8 @@ export class Save {
     const s = o.settings || {}; f.settings.sound = num(s.sound, 0.8, 0, 1); f.settings.music = num(s.music, 0.6, 0, 1); f.settings.swipe = num(s.swipe, 1, 0.5, 2);
     f.settings.vibrate = s.vibrate !== false; f.settings.fps = s.fps === true; if (['auto', 'low', 'medium', 'high'].includes(s.quality)) f.settings.quality = s.quality;
     f.settings.soundOn = s.soundOn !== false; f.settings.musicOn = s.musicOn !== false; if (LANG_IDS.includes(s.lang)) f.settings.lang = s.lang;
+    f.settings.weather = s.weather !== false;
+    f.prog = cleanProgress(o.prog);
     return f;
   }
   write() { try { this.store.setItem(KEY, JSON.stringify(this.data)); this.ok = true; } catch { this.ok = false; } }

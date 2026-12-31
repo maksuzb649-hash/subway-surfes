@@ -4,6 +4,8 @@ import { Run } from '../logic/run.js';
 import { U } from '../render/materials.js';
 import { powerText, fmt } from '../ui/text.js';
 import { t, setLang } from '../ui/i18n.js';
+import { weatherFor, shownAs } from '../logic/events.js';
+import { summary, finishRun, liveDone, syncDaily } from '../logic/progress.js';
 
 const V = new THREE.Vector3();
 
@@ -24,7 +26,7 @@ export class Game {
 
   // ---------- Holatlar ----------
 
-  freshRun() { const d = this.save.data; this.run = new Run({ upgrades: { ...d.upgrades }, tutorial: !d.tutorial, best: d.best, region: this.startRegion || 0 }); this.snap = true; this.revives = 0; this.heroY = 0; this.hintI = 0; this.dead = 0; }
+  freshRun() { const d = this.save.data; this.run = new Run({ upgrades: { ...d.upgrades }, tutorial: !d.tutorial, best: d.best, region: this.startRegion || 0 }); this.snap = true; this.revives = 0; this.heroY = 0; this.hintI = 0; this.dead = 0; this.weather?.reset(); syncDaily(d.prog, Date.now()); this.seenM = new Set(); this.liveT = 0; }
 
   menu(snap) {
     this.applyPending(); this.freshRun(); this.state = 'menu'; this.input.enabled = false; this.yaw = Math.PI; this.act = null; this.greetT = 1.6;
@@ -68,9 +70,12 @@ export class Game {
   heroPicked(id, isNew) { this.hero.setHero(id); this.act = { mode: 'cheer', t: isNew ? 1.8 : 1.0 }; if (isNew) this.effects.confetti(0, 0.4, 0, 70); }
 
   finish() {
-    const r = this.run, d = this.save.data, done = d.tutorial || r.s > 200;
-    const res = this.save.finish(r.distance, r.coins, Date.now(), r.points); d.tutorial = done; this.save.write();
-    this.state = 'over'; this.ui.over(r.distance, r.coins, r.points, d.best, res); this.audio.setMode('over'); this.wake(false);
+    const r = this.run, d = this.save.data, done = d.tutorial || r.s > 200, now = Date.now();
+    const res = this.save.finish(r.distance, r.coins, now, r.points); d.tutorial = done;
+    // missiyalar, kunlik sinov, yutuqlar va tajriba: mukofot tangalari shu yerda qo'shiladi
+    const xp0 = d.prog.xp, gains = finishRun(d.prog, summary(r), now, d.hero); d.coins += gains.coins; this.save.write();
+    this.state = 'over'; this.ui.over(r.distance, r.coins, r.points, d.best, res, gains, xp0); this.audio.setMode('over'); this.wake(false);
+    if (gains.ach.length || gains.levels.length) setTimeout(() => this.audio.play('achieve'), 700);
     if ((res.best && r.distance > 0) || (res.bestScore && r.points > 0)) { this.audio.play('record'); this.effects.confetti(r.player.x, 0.8, -1.4, 90); }
   }
 
@@ -88,7 +93,9 @@ export class Game {
     if (k === 'fps' && !s.fps) this.ui.fps('');
     if (k === 'quality') this.applyQuality();
   }
-  wiped() { this.freshRun(); this.hero.setHero(this.save.data.hero); }
+  wiped() { this.freshRun(); this.hero.setHero(this.save.data.hero); this.wear(); }
+  /** Kiyilgan bosh kiyim (faqat Bola modelida) */
+  wear() { this.hero.wear?.(this.save.data.prog.cos.on.hat); }
 
   // ---------- Sifat ----------
 
@@ -101,7 +108,7 @@ export class Game {
     const want = this.save.data.settings.quality, lv = level || (want === 'auto' ? this.level : want); this.pending = null;
     this.stage.setQuality(lv); const q = this.stage.quality;
     this.scenery.setMaterial(q.pbr ? this.worldStd : this.world); this.scenery.setShadows(q.envShadow); this.scenery.detail = q.detail;
-    this.effects.amount = q.particles; this.people.amount = q.npc; this.ambient.amount = q.particles;
+    this.effects.amount = q.particles; this.people.amount = q.npc; this.ambient.amount = q.particles; if (this.weather) this.weather.q = q.particles;
     this.track.setShiny(this.stage.quality.shiny ? this.shiny : this.world); this.perf = { list: [], good: 0, prev: 0, lock: false };
   }
   applyPending() { if (this.pending) { this.level = this.pending; this.applyQuality(); } }
@@ -185,6 +192,8 @@ export class Game {
       this.ui.hint(h ? h.type : null, TOUCH());
       if (h) { const left = h.s - run.s; if (left < 11) k = clamp((left - 3.2) / 7.8, 0.07, 1); }       // mashqda vaqt sekinlashadi
       const s0 = run.s; run.step(dt * k); move = run.s - s0; this.events(run); this.ui.hud(run, dt);
+      // missiya yugurish davomida bajarilsa — darhol xabar (mukofot yakunda beriladi)
+      if ((this.liveT -= dt) <= 0 && !run.over) { this.liveT = 0.5; for (const x of liveDone(this.save.data.prog, summary(run), this.seenM)) { this.ui.toast(t(x.type === 'daily' ? 'dailyDoneT' : 'missionDone'), true); this.audio.play('achieve'); } }
       if (run.over && this.state === 'play') { this.state = 'dying'; this.timer = 0; this.input.enabled = false; this.ui.hint(null); }
     }
     if (this.state === 'dying') { this.timer += dt; if (this.timer > 1.25) { const n = this.save.data.items.heart; if (n > 0 && this.revives < MAX_REVIVES && run.s > 60) { this.state = 'revive'; this.timer = 0; this.ui.revive(n); this.audio.setMode('pause'); } else this.finish(); } }
@@ -207,8 +216,10 @@ export class Game {
         case 'bump': A.play('bump'); this.hero.onBump(e.dir); this.rig.kick(0.32); E.burst(p.x + e.dir * 0.4, p.y + 1, 0, [[1, 0.9, 0.5], [1, 1, 1]], 9, 4); break;
         case 'crash': A.play('crash'); A.setMode('over'); this.rig.kick(0.7); E.crash(p.x, p.y + 1, -0.5); break;
         case 'power': {
-          A.play(e.power === 'lightning' ? 'zap' : e.power === 'shield' ? 'shieldOn' : e.power === 'double' ? 'double' : 'power');
-          const pt = powerText(e.power); this.ui.toast(t(`p.${e.power}.take`, { d: fmt(e.dist || 0) }), true);
+          A.play(e.power === 'lightning' ? 'zap' : e.power === 'shield' ? 'shieldOn' : e.power === 'double' ? 'double' : ['magnet', 'jetpack'].includes(e.power) ? 'power' : `pw_${e.power}`);
+          const pt = powerText(e.power), extra = { d: fmt(e.dist || 0), n: fmt(e.n || 0), p: fmt(e.points || 0), m: fmt(e.meters || 0), g: e.got ? powerText(e.got).name : '' };
+          if (e.power !== 'mystery' || !e.got) this.ui.toast(t(`p.${e.power}.take`, extra), true); else this.ui.toast(t('p.mystery.take', extra), true);
+          if (e.power === 'coinBomb') E.confetti(p.x, p.y + 1, -2, 50);
           E.pickup(e.power, p.x, p.y + 1.1, 0); if (e.power === 'lightning') this.rig.kick(0.18);
           this.pop(pt.name, p.x, this.heroY + 2.4, `p-${e.power}`);
           break;
@@ -219,12 +230,24 @@ export class Game {
         case 'level': A.play('level'); this.ui.toast(t('levelUp', { n: e.level })); break;
         case 'bonus': this.pop(`+${fmt(e.points)}`, p.x, this.heroY + 3, 'bonus'); break;
         case 'shockwave': A.play('shock'); E.shock(p.x, p.y, 0); this.rig.kick(0.28); break;
-        case 'horn': A.play('horn'); break;
+        case 'horn': A.play(e.kind !== 'train' ? 'rumble' : e.skin === 'express' ? 'hornFast' : 'horn'); break;
+        case 'obsMove': A.play(`obs_${e.beh}`); break;
+        case 'life': { const it = this.save.data.items; it.heart = Math.min(9, it.heart + 1); this.save.write(); break; }
+        case 'stage': A.play('record'); this.ui.stage(e.stage); break;
         case 'region': this.ui.region(e.key, 'welcome'); break;
         case 'regionNext': this.ui.region(e.key, 'next'); break;
         case 'milestone': this.ui.toast(`${t('meters', { n: fmt(e.m) })}!`); A.play('mile'); break;
         case 'record': this.ui.toast(t('newRecord'), true); A.play('record'); E.confetti(p.x, p.y + 0.6, -3, 60); break;
         case 'revive': E.shock(p.x, 0, 0); break;
+        // harakat mexanikalari: aniq javob
+        case 'double': A.play('double2'); this.hero.onDouble(); E.dust(p.x, p.y, 0, 6, 0.8); this.pop(t('fb.double'), p.x, this.heroY + 2.2, 'fb'); break;
+        case 'perfect': A.play('perfect'); this.pop(`${t('fb.perfect')} +${fmt(e.points)}`, p.x, this.heroY + 2.6, 'fb good'); break;
+        case 'near': A.play('near'); this.pop(`${t('fb.near')} +${fmt(e.points)}`, p.x, this.heroY + 2.4, 'fb near'); break;
+        case 'roof': this.pop(t('fb.roof'), p.x, this.heroY + 2.4, 'fb'); break;
+        case 'pound': this.pop(t('fb.pound'), p.x, this.heroY + 1.8, 'fb near'); E.shock(p.x, p.y, 0); this.rig.kick(0.22); break;
+        case 'special': A.play(e.kind === 'doppi' ? 'doppi' : 'gem'); E.confetti(p.x, p.y + 1, -1, e.kind === 'doppi' ? 70 : 24); this.pop(`${t(`fb.${e.kind}`)} +${fmt(e.coins)}`, p.x, this.heroY + 2.8, `fb ${e.kind}`); break;
+        case 'event': A.play('eventStart'); this.ui.event(shownAs(e.id, run.regions.key(run.region))); break;
+        case 'eventEnd': this.ui.eventEnd(e); if (e.ok) { A.play('eventWin'); E.confetti(p.x, p.y + 0.8, -2, 50); this.pop(`+${fmt(e.reward)}`, p.x, this.heroY + 3, 'bonus'); } break;
       }
     }
     run.events.length = 0;
@@ -263,8 +286,13 @@ export class Game {
     });
     hero.group.position.set(p.x, this.heroY, 0); hero.group.rotation.y = this.yaw;
     hero.jet.visible = p.flying; hero.magnet.visible = run.power.magnet > 0;
-    hero.flash(run.invuln > 0 && !run.over ? 0.3 * (0.5 + 0.5 * Math.sin(this.t * 26)) : 0);
-    if (mode === 'run' && this.state === 'play') { const f = Math.floor(hero.phase / Math.PI); if (f !== this.stepPhase) { this.stepPhase = f; this.audio.play('step'); if (k > 0.1 || f) this.effects.dust(p.x, this.heroY, 0.25, 1, 0.5); } }
+    const PW = run.power, live = !run.over;
+    hero.flash(live && (run.invuln > 0 || PW.star > 0) ? 0.3 * (0.5 + 0.5 * Math.sin(this.t * 26)) : live && PW.ghost > 0 ? 0.35 + 0.15 * Math.sin(this.t * 8) : 0);
+    this.small = (this.small ?? 1) + ((PW.shrink > 0 ? 0.55 : 1) - (this.small ?? 1)) * (1 - Math.exp(-8 * dt)); hero.group.scale.setScalar(this.small);
+    const slow = PW.slowmo > 0 && this.state === 'play'; if (slow !== this.slowOn) { this.slowOn = slow; document.body.classList.toggle('slowmo', slow); this.audio.rate(slow ? 0.8 : 1); }
+    const cos = this.save.data.prog.cos.on;
+    if (mode === 'run' && this.state === 'play') { const f = Math.floor(hero.phase / Math.PI); if (f !== this.stepPhase) { this.stepPhase = f; this.audio.play('step'); if (k > 0.1 || f) this.effects.dust(p.x, this.heroY, 0.25, 1, 0.5); if (cos.step) this.effects.step(cos.step, p.x, this.heroY); } }
+    if (cos.trail && this.state === 'play' && !run.over) this.effects.trail(cos.trail, p.x, this.heroY, dt, this.t);
     if (mode === 'slide' && this.state === 'play') this.effects.every('slide', 34, dt, () => this.effects.dust(p.x, this.heroY, -0.35, 1, 0.9));
     if (p.flying && this.state === 'play') this.effects.jetFlame(dt, p.x, this.heroY + 0.72, 0.62);
     this.audio.jet(p.flying && this.state === 'play'); if (this.state === 'play') this.audio.tempo(k);
@@ -275,7 +303,12 @@ export class Game {
 
     // Viloyat: bo'laklar, odamlar, osmon va yorug'lik (chegarada silliq almashadi)
     const bl = this.scenery.update(run, dt, this.frameMs || 16), M = bl.w > 0.5 && bl.B ? bl.B : bl.A;
-    if (bl.A) { st.setAtmo(bl.A.pre, bl.B?.pre, bl.w, bl.T, bl.tw, this.snap); st.setSkyline(bl.A.sky, bl.B?.sky, bl.w); st.setEnv(M.env); this.snap = false; }
+    // ob-havo: hodisa paytida (yomg'ir, qor, tuman, tun, qum bo'roni, momaqaldiroq) va kun davomida quyosh botishi
+    const W = this.weather, wx = play && !run.over && this.state !== 'over';
+    W.on = this.save.data.settings.weather !== false;
+    W.set(W.on && wx && run.ev ? weatherFor(run.ev.id, run.regions.key(run.region)) : null);
+    W.update(dt, { move, x: p.x, tunnel: bl.tw || 0, time: play ? run.time : 0, onThunder: () => this.audio.play('thunder') });
+    if (bl.A) { st.setAtmo(bl.A.pre, bl.B?.pre, bl.w, bl.T, bl.tw, this.snap, W, run.speed); st.setSkyline(bl.A.sky, bl.B?.sky, bl.w); st.setEnv(M.env); this.snap = false; }
     this.ambient.update(dt, run.s, move, 1 - bl.tw); this.ambient.mesh.visible &&= bl.tw < 0.5; for (const f of this.ambient.active) f.mesh.visible &&= bl.tw < 0.5;
     this.track.update(dt, run);
     for (const k of run.track.picks) {                    // yo'ldagi kuchaytirgichlar o'z rangida nurlanib turadi
@@ -284,7 +317,8 @@ export class Game {
     }
     const bolt = run.bolt > 0 && this.state === 'play', fast = p.flying || bolt ? 1 : clamp((run.speed - 20) / 10, 0, 0.75);
     this.boltK = (this.boltK || 0) + ((bolt ? 1 : 0) - (this.boltK || 0)) * (1 - Math.exp(-(bolt ? 5 : 2.5) * dt));
-    this.effects.update(dt, { move, hero: { x: p.x, y: this.heroY, ground }, low: p.slide > 0, shield: run.power.shield > 0 && !run.over, warn: run.power.shield < 2.5, magnet: run.power.magnet > 0 && this.state === 'play', double: run.power.double > 0 && this.state === 'play', bolt: this.boltK, fast: this.state === 'play' ? fast : 0, blob: st.quality.shadow ? 0.26 : 0.5 });
+    this.effects.update(dt, { move, hero: { x: p.x, y: this.heroY, ground }, low: p.slide > 0, shield: run.power.shield > 0 && !run.over, warn: run.power.shield < 2.5, magnet: run.power.magnet > 0 && this.state === 'play', double: (run.power.double > 0 || run.power.triple > 0 || run.power.quint > 0) && this.state === 'play', bolt: this.boltK,
+      fx: this.state === 'play' ? { star: PW.star > 0, ghost: PW.ghost > 0, auto: PW.autopilot > 0, vacuum: PW.vacuum > 0, jump: PW.superJump > 0 && !p.grounded, small: PW.shrink > 0 } : null, fast: this.state === 'play' ? fast : 0, blob: st.quality.shadow ? 0.26 : 0.5 });
     this.camera(dt, false, ground, fast); st.update(dt, run.s, 5); st.render();
   }
 
