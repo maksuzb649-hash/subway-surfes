@@ -36,10 +36,12 @@ O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://mak
 - **Missiyalar:** bir vaqtda 3 ta faol missiya (jami 25 tur), bajarilgani mukofot beradi va o'rniga yangisi keladi; ro'yxat tugagach maqsadlar qiyinroq bo'lib qaytadi. Har kuni yangi **kunlik sinov** va ketma-ket kunlar seriyasi.
 - **20 ta yutuq**, **tajriba darajasi** (har yugurish, missiya va sinovdan XP; yangi darajada tanga mukofoti), **inventar:** 5 xil orqadagi iz, 5 xil qadam izi va Bola uchun 2 ta do'ppi — tanga bilan sotib olinadi yoki daraja/yutuq bilan ochiladi.
 - **Statistika:** umumiy ko'rsatkichlar, eng yaxshi natijalar, oxirgi 15 ta yugurish tarixi va eng uzun yugurishlar.
+- **Tangalar va olmoslar (2.1.0):** olmos — ikkinchi valyuta: yo'ldagi javohirlardan, kunlik sinovdan, egasining sovg'alaridan va tadbirlardan olinadi. Olmosga **VIP** va **Premium** obuna (yugurishda tangalar ko'paytmasi va har kungi sovg'a), tanga paketlari va (ega belgilasa) premium qahramonlar olinadi. Haqiqiy pulga olmos paketlari tayyorlab qo'yilgan, lekin to'lov tizimi ulanmaguncha o'yinchiga ko'rsatilmaydi.
+- **Serverdan boshqariladi:** narxlar, chegirmalar, sotuvda bor-yo'qligi, missiya mukofotlari, tezlik, bonus davomiyligi, do'kon bo'limlari, menyudagi bildirishnoma, maxsus tadbirlar va reklama — o'yin egasi MAXFIY ADMIN PANEL orqali o'zgartiradi, o'yinchilarda keyingi aloqada (3 daqiqagacha) yangilanadi. Internet bo'lmasa o'yin oxirgi olingan sozlama bilan odatdagidek ishlaydi.
 - **7 ta qahramon:** asosiy qahramon **Bola** (asl 3D model, `assets/models/bola.glb`), shuningdek Jasur, Nilufar, Sardor, Polvon, Zuhra va Temirjon.
 - **Uch til:** o'zbekcha, inglizcha, ruscha. Til sozlamalarda tanlanadi: menyu, do'kon, qahramonlar, panel, pauza, o'yin tugashi, kuchaytirgichlar va ko'rsatmalar o'sha tilga o'tadi. O'yin dunyosidagi yozuvlar (darvozalar, peshlavhalar) Toshkentdagidek o'zbekcha qoladi.
-- **Sozlamalar:** ovoz effektlari va musiqani alohida yoqish/o'chirish va balandligi, til, tebranish, tasvir sifati, surish sezgirligi.
-- **Saqlanadi:** eng yaxshi masofa, eng ko'p ochko, tangalar, qahramonlar, kuchaytirgich darajalari, buyumlar, missiyalar, kunlik sinov seriyasi, yutuqlar, tajriba darajasi, inventar, statistika va tarix, sozlamalar.
+- **Sozlamalar:** ovoz effektlari va musiqani alohida yoqish/o'chirish va balandligi, til, tebranish, tasvir sifati, surish sezgirligi; eng pastda — o'yinchining o'z ID si (masalan `K7QF-39XM`, nusxa olish tugmasi bilan): sovg'a yoki yordam so'raganda egaga aytiladi.
+- **Saqlanadi:** eng yaxshi masofa, eng ko'p ochko, tangalar, olmoslar, obuna, qahramonlar, kuchaytirgich darajalari, buyumlar, missiyalar, kunlik sinov seriyasi, yutuqlar, tajriba darajasi, inventar, statistika va tarix, sozlamalar.
 - Birinchi o'yinda qisqa mashq bor.
 - Muhit, to'siqlar, musiqa va ovozlar kodning o'zida yasaladi. Tashqi fayldan faqat Bola modeli yuklanadi.
 
@@ -47,12 +49,12 @@ O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://mak
 
 Hamma ekran bitta dizayn tizimidan yig'ilgan (`css/style.css` boshidagi tokenlar): shoh-ko'k yaltiroq panellar, qavun-oltin asosiy tugmalar, feruza — tanlangan, yashil — sotib olish, anor qizili — xavfli amal; sarlavhalar va raqamlar uchun Kufam, tavsiflar uchun Rubik shrifti; fonlarda xira girih naqshi.
 
-- **Menyu:** O'zbekiston bayrog'i lentali yangi logotip, qahramon o'rtada oltin nurli halqa ustida, ikki yonda belgili tugmalar, pastda katta O'YNASH; tepada rekord, daraja va tanga hisoblagichlari (tanga o'zgarsa raqam sanab boradi).
+- **Menyu:** O'zbekiston bayrog'i lentali yangi logotip, qahramon o'rtada oltin nurli halqa ustida, ikki yonda uchtadan belgili tugma (MISSIYALAR, REKORDLAR, SOZLAMALAR / QAHRAMONLAR, DO'KON, INVENTAR), pastda katta O'YNASH va uning ustida (bo'lsa) bildirishnoma, faol tadbir yoki reklama tasmasi; tepada rekord, daraja, tanga va olmos hisoblagichlari (tanga o'zgarsa raqam sanab boradi).
 - **Qahramonlar:** katta 3D ko'rinish, pastda har bir qahramonning o'z 3D modelidan chizilgan portretli kartalar, kamyoblik belgisi (oddiy, noyob, epik, afsonaviy), tanlanganida toj, yopiqlarida qulf.
-- **Do'kon:** to'rt bo'lim — bonuslar (kuchaytirgichlarni oshirish va yo'lda uchraydiganlar), qahramonlar, aksessuarlar (do'ppi, izlar, qadam izlari) va maxsus buyumlar. Har kartada belgi yoki portret, nom, tavsif, narx, holati va tugma.
+- **Do'kon:** olti bo'lim — bonuslar (kuchaytirgichlarni oshirish va yo'lda uchraydiganlar), qahramonlar, aksessuarlar (do'ppi, izlar, qadam izlari), maxsus buyumlar, olmos (tanga paketlari) va VIP. Har kartada belgi yoki portret, nom, tavsif, narx (chegirmada eski narx chizilgan va −N% belgisi), holati va tugma; olmosga olinadiganlari ko'k tugmada. Tor ekranda bo'limlar 3 tadan 2 qatorda.
 - **Sozlamalar:** bo'limlar (ovoz va musiqa, til — bayroqlar bilan, grafika, boshqaruv, ma'lumotlar); hammasi darhol ishlaydi va saqlanadi.
 - **Rekordlar:** eng uzun masofa, eng ko'p ochko, jami tangalar va yugurishlar kartalari, daraja, 12 viloyat bo'yicha progress, yutuqlar halqasi, oxirgi yugurishlar grafigi, batafsil statistika (chetlab o'tilgan to'siqlar, kuchaytirgichlar va boshqalar), tarix va eng uzun yugurishlar.
-- **O'yin paneli, pauza, tirilish, natija:** belgili hisoblagichlar, rangli taymerli kuchaytirgich belgilari, pauzada hozirgi yugurish xulosasi, yurak atrofida orqaga sanash halqasi, yangi rekordda nurli lenta va mukofotlar ro'yxati.
+- **O'yin paneli, pauza, tirilish, natija:** belgili hisoblagichlar, rangli taymerli kuchaytirgich belgilari (belgi doirani bir xil nisbatda to'ldiradi — `js/ui/iconfit.js`), pauzada hozirgi yugurish xulosasi, yurak atrofida orqaga sanash halqasi, yangi rekordda nurli lenta va mukofotlar ro'yxati.
 - **O'yin ichidagi bildirishnomalar:** hammasi bitta joyda — ekran tepasida, yuqoridagi panel (pauza, viloyat, tezlik, ochko/masofa/tanga) ostida; yo'l, to'siqlar va qahramondan yuqorida. Viloyatga kelish ("XUSH KELIBSIZ, FARG‘ONA!") medalyon, viloyat rangi va milliy naqsh bilan chiqadi. Kuchaytirgichlar (2X, Qobiq, Chaqmoq, Magnit, Jetpak va boshqalar), qiyinlik bosqichi, maxsus hodisa, missiya va yutuq, yangi rekord, tezlik darajasi, masofa, mukammal sakrash kabi qisqa javoblar ham shu yerda.
   - **Markaziy navbat** (`js/ui/notifyQueue.js`): ekranda bir vaqtda faqat bitta xabar; muhimrog'i oldin chiqadi; viloyatga kelish xabari eng muhim — kelishi bilan joriy xabarni qisqartirib, darhol chiqadi va hech qachon tashlab yuborilmaydi; bir xil xabar takrorlanmaydi; qisqa javoblar birlashadi (MUKAMMAL! ×3 +150); navbatda uzoq kutgan xabar eskirib o'chadi; pauza, tirilish va mashq ko'rsatmasi paytida vaqt to'xtaydi.
   - **Joylashuv** (`js/ui/notify.js`) panelning haqiqiy o'lchamidan har safar qayta hisoblanadi, shuning uchun har qanday Android ekranida va xavfsiz hududda (kesik, holat qatori) ustma-ust tushmaydi. Tik ekranda — panel ostida, butun en bo'ylab; yotiq ekranda — eng tepada, pauza tugmasi bilan ochko qatori orasida (ochko juda katta bo'lsa — ochko qatori ostida). Yondagi kuchaytirgich belgilari, hodisa va kombo hisoblagichi bildirishnomalar yo'lagidan pastda turadi. Uzun matn sig'masa, shrift kichrayadi yoki ikki qatorga o'tadi — kesilib qolmaydi.
@@ -143,8 +145,9 @@ Keyin `npm start` bilan `http://localhost:8080/tools/measure_bola.html` ni ochin
 
 Tayyor ilova: [`RELEASE/ToshkentRunner-2.0.0.apk`](RELEASE/ToshkentRunner-2.0.0.apk) — o'rnatish tartibi [`RELEASE/README.md`](RELEASE/README.md) da. Belgisi — `android/icon-source.jpg` rasmi.
 
-- O'yin to'liq ilova ichida: internet kerak emas (WebView fayllarni ilovaning o'zidan oladi, natijalar telefonda saqlanadi). Internet faqat online bo'lim uchun va faqat o'yin serveriga (Supabase) hamda Google profil rasmlariga.
-- Online bo'lim uchun: Google'siz mehmon sifatida kirish yoki Google orqali kirish (tashqi brauzerda ochilib, ilovaga qaytadi); kirish sessiyasi Android Keystore bilan shifrlangan holda saqlanadi; rasm/video tanlash, ovozli xabar va ovozli qo'ng'iroq (mikrofon faqat ruxsat bilan, qo'ng'iroqda quloq/karnay rejimi), ilova yopiq bo'lsa ham tizim bildirishnomalari, chatda klaviatura yozish maydonini yopmaydi.
+- O'yin to'liq ilova ichida: internet kerak emas (WebView fayllarni ilovaning o'zidan oladi, natijalar telefonda saqlanadi). Internet faqat o'yin serveriga (Supabase): o'yinchi ID, sozlamalar, sovg'a va xabarlar, statistika.
+- O'yinchining maxfiy kaliti Android Keystore bilan shifrlangan holda saqlanadi; reklama havolasi tizim brauzerida ochiladi (ilova ichida begona sahifa ochilmaydi); admin panelida klaviatura maydonni yopmaydi, reklama rasmi telefondan tanlanadi. Ruxsatlar: faqat internet va tebranish.
+- **2.1.0 uchun APK hali qurilmagan** (keyingi bosqichda alohida so'rov bilan). `RELEASE/` dagi 2.0.0 APK'da o'yinning o'zi ishlaydi, lekin undagi chat/profil endi ishlamaydi: server qismi 2.1.0 ga almashtirilgan.
 - To'liq ekran, ekran o'chmaydi, telefonni burganda o'yin qayta boshlanmaydi; fonga o'tganda pauza va ovoz to'xtaydi; "Orqaga" tugmasi o'yin ichida ishlaydi.
 - Android 7.0+, yangilangan "Android System WebView" (yoki Chrome) kerak.
 
@@ -158,19 +161,16 @@ bash android/build.sh            # → RELEASE/ToshkentRunner-<versiya>.apk
 
 Imzo kaliti repozitoriyada saqlanmaydi (`~/.toshkent-runner/`): ilovani keyinroq yangilash uchun xuddi shu kalit kerak.
 
-## Online bo'lim: chat, do'stlar, qo'ng'iroq, MINFIK OWNER PANEL
+## Server va MAXFIY ADMIN PANEL (2.1.0)
 
-Menyudagi **CHAT** va **PROFIL** tugmalari (o'yinning o'zi kirmasdan ham o'ynaladi). Google akkaunt shart emas: CHAT birinchi ochilganda mehmon akkaunt avtomatik ochiladi, keyin uni Google'ga bog'lash mumkin.
+2.0 dagi chat, profil, do'stlar va qo'ng'iroq butunlay olib tashlangan. Endi server (Supabase) faqat o'yin uchun:
 
-- **Chat**: shaxsiy va guruh suhbatlari, matn, emoji, o'yinning 24 ta stikeri, rasm, video, ovozli xabar; javob berish, tahrirlash, o'chirish, uzatish; yetkazildi/o'qildi belgilari, "yozmoqda…", online holat, bloklash, shikoyat.
-- **Do'stlar**: o'yinchini taxallus bo'yicha qidirish (o'yinchi ID'si boshqalarga ko'rsatilmaydi), do'stlik so'rovi, qabul/rad, "Faqat do'stlar yoza oladi".
-- **Ovozli qo'ng'iroq**: shaxsiy suhbatda; ovoz qurilmadan qurilmaga shifrlangan (WebRTC); o'tkazib yuborilgan qo'ng'iroq bildirishnomasi.
-- **Bildirishnomalar**: xabarlar, do'stlik so'rovlari, qo'ng'iroqlar, egasining e'lonlari; Android ilovada ilova yopiq bo'lsa ham keladi.
-- **Profil**: rasm, takrorlanmaydigan taxallus, maxfiylik (kim yoza oladi, online holat), bloklanganlar, o'yin statistikasi, Google bilan bog'lash, barcha qurilmalardan chiqish.
-- **MINFIK OWNER PANEL** (faqat ega — serverda yozilgan bitta Google akkaunt; taxallus yoki qurilma ma'lumoti bilan ega bo'lib bo'lmaydi; har ochishda autentifikator ilovasi kodi): statistika, o'yinchilarni boshqarish (bloklash/ochish, bildirishnoma, zaxiradan tiklash), shikoyatlar va moderatsiya, sessiyalar va xavfsizlik jurnali, realtime va server holati, TURN sozlamasi, zaxiralar.
-- **Xavfsizlik**: Gmail boshqalarga ko'rinmaydi; 13 yoshgacha chat yopiq; notanish odam xabari so'rov bo'lib keladi; telefon, email, havola va haqoratlar yashiriladi; spam va qidiruv cheklovlari serverda; CSP.
+- **O'yinchi ID:** kirish oynasi yo'q — birinchi ochilishda qurilma o'z-o'zidan ID oladi (serverda faqat maxfiy kalitning izi saqlanadi). Statistika, sovg'a va xabarlar shu ID ga bog'lanadi.
+- **Statistika** (haqiqiy yozuvlardan): o'yinni ochgan qurilmalar, hozir onlayn, ro'yxatdan o'tganlar (kamida bitta o'yin), bugungi foydalanuvchilar, jami o'yinlar, tangalar, olmoslar, reklamadan kelganlar (`?ref=` yoki `utm_source` havolasi bilan), oxirgi 14 kun grafigi.
+- **MAXFIY ADMIN PANEL:** oddiy o'yinchiga ko'rinmaydi; sozlamalardagi maxfiy harakat bilan ochiladi va parol so'raydi. Parol o'yin kodida ham, repozitoriyda ham yo'q — serverda faqat bcrypt izi; noto'g'ri urinishlar cheklangan, har bir kirish va o'zgarish o'chirib bo'lmaydigan jurnalga yoziladi, sessiya 30 daqiqa harakatsizlikdan keyin yopiladi. Bo'limlar: Statistika, Narxlar, Tarqatish (tanga/olmos), Reklama, O'yin (iqtisod, missiyalar, tezlik, bonuslar, do'kon, bildirishnoma, tadbirlar), Xabarlar, O'yinchilar, Xavfsizlik (sessiyalar, tarix, parol, zaxira, xatolar).
+- **Reklama:** rasm (avtomatik kichraytiriladi), nom, tavsif, tugma matni va https havola; joylar — asosiy menyu, do'kon, o'yin tugagach, maxsus oyna. Yugurish paytida hech qachon chiqmaydi. Ko'rishlar va bosishlar hisoblanadi.
 
-Sozlash, xavfsizlik va bildirishnomalar haqida batafsil: [`ONLINE.md`](ONLINE.md).
+Batafsil (sozlash, xavfsizlik, zaxira): [`ADMIN.md`](ADMIN.md).
 
 ## GitHub Pages'da ochish (telefonda o'ynash uchun)
 
@@ -200,11 +200,11 @@ Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan
 
 Aholi uchun testlar: 15 ta model faylida kerakli animatsiyalar borligi, har ishga mos odam tayinlanishi (o'rindiqqa o'tira oladigani, dalaga dehqon, rastaga sotuvchi, qurilishga quruvchi, o'yinga bola), suhbat guruhida hamma bir turda va navbat bilan gapirishi, narsa ichida yoki havoda turgan odam olib tashlanishi, har viloyatda yetarli aholi va butun o'yin bo'ylab har xil ish borligi.
 
-Online bo'lim uchun (`tests/online.test.js`): mijoz chaqiradigan har bir server funksiyasi migratsiyada borligi va parametr nomlari mosligi, hamma server funksiyalari `SECURITY DEFINER` + bo'sh `search_path` + kirish tekshiruvi bilan yozilgani, har bir `admin_*` funksiyasi ega darvozasidan (Google ega + MFA + sessiya) o'tishi, ega faqat serverda yozilgan Google akkaunt bo'lishi va MINFIK taxallusi band qilingani, hamma jadvalda RLS yoqilgani, CSP (ichki skriptlar xeshi), chat himoyasi, stikerlar va uch tildagi matnlar to'liqligi, har bir server xato va rad etish kodiga matn borligi.
+Iqtisod va server aloqasi uchun (`tests/economy.test.js`, `tests/live.test.js`): sozlama bo'lmasa asl narxlar o'zgarmasligi, admin narxi/chegirmasi/valyutasi va chegaradan tashqari qiymatlar rad etilishi, tadbir chegirmasi (ko'pi bilan 90%), obuna va olmos xaridlari, sovg'a bir marta qo'shilishi (javob yo'lda yo'qolsa ham), yugurishlar navbati internetsiz saqlanishi, xabar navbati, maxfiy harakat ketma-ketligi; mijoz chaqiradigan har bir `tr_*` funksiyasi va parametri serverda borligi, admin paroli kodda yo'qligi, CSP xeshlari, PROFIL/CHAT olib tashlangani.
 
-Server sinovlari (`supabase/tests/run_local.sh`, mahalliy PostgreSQL kerak): Supabase'ga o'xshash muhitda barcha migratsiyalar qo'llanadi va 267 ta tekshiruv o'tadi — server funksiyalari ega (MFA bilan va MFA'siz, bekor qilingan sessiya), oddiy o'yinchi, mehmon, 13 yoshgacha, bloklangan va kirmagan foydalanuvchi nomidan; egaga taqlid, o'xshash taxalluslar, qidiruv hujumi, do'stlar, qo'ng'iroq holatlari, zaxira/tiklash; RLS, fayl ombori va yopiq kanal ruxsatlari, spam cheklovlari, shaxsiy ma'lumot yashirish, moderatsiya jurnali.
+Server sinovlari (`supabase/tests/run_local.sh`, mahalliy PostgreSQL kerak): Supabase'ga o'xshash muhitda barcha migratsiyalar qo'llanadi va 133 ta tekshiruv o'tadi — eski online qism olib tashlangani, ruxsatlar (RLS, faqat `tr_*` funksiyalari, anon kalit), o'yinchi ID, aloqa, yugurish ishonchliligi, admin paroli (noto'g'ri urinish, qulf, sessiya, chiqish, parol almashtirish), kalitsiz chaqiruvlar rad etilishi, statistika, sovg'a va xabarlar, sozlama tekshiruvi, tadbirlar, reklama, tarix, zaxira va texnik xizmat.
 
-Brauzer sinovlari (`tests/ui/`, Python Playwright va Chrome kerak, `npm start` ishlab turganda): soxta Supabase moduli bilan interfeys oqimlari — mehmon kirish, do'stlar, qo'ng'iroq oynalari, ega paneli MFA darvozasi, CSP bilan o'yin; `two_devices.py` — bitta brauzerda ikki "qurilma" orasida realtime xabar, o'qildi belgisi va haqiqiy WebRTC qo'ng'iroq.
+Brauzer sinovlari (`tests/ui/run_ui.sh`, Python Playwright, Chrome va mahalliy PostgreSQL kerak): Supabase so'rovlari `rpc_shim.py` orqali mahalliy bazadagi haqiqiy server funksiyalariga uzatiladi — menyu (PROFIL/CHAT yo'q, missiya belgisi yo'q), maxfiy kirish va parol, statistika bazadagi qiymatga tengligi, narx o'zgarishi do'konda, tanga/olmos tarqatish o'yinchiga yetishi, reklama (rasm, havola, joylar, ko'rish/bosish), xabar, bildirishnoma, tadbir, VIP xaridi, O'YNASH, qalqon belgisi o'lchami, mobil ekranda kesilish yo'qligi, CSP va JS xatolari. Turli ekranlar: `run_ui.sh 360 640`, `run_ui.sh 892 412`, Android rejimi — `run_ui.sh 412 892 app`.
 
 Android ilova uchun: fayl manzillarini (yo'l, fayl turi, ilova fayllaridan tashqariga chiqmaslik) tekshiruvchi sinov `android/build.sh` ichida, har qurishda ishlaydi.
 
@@ -215,11 +215,13 @@ Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~180 soniyada bo'lishi
 ```
 index.html            barcha ekranlar (o'zbek tilida)
 css/style.css         interfeys ko'rinishi
-css/online.css        online bo'lim ko'rinishi (chat, profil, Ega paneli)
-js/online/            online bo'lim: sessiya, mehmon va Google kirish, realtime, chat, do'stlar, qo'ng'iroq, Ega paneli (ONLINE.md)
-supabase/migrations/  server: jadvallar, RLS, funksiyalar, fayl ombori, realtime
+css/admin.css         MAXFIY ADMIN PANEL ko'rinishi (faqat panel ochilganda yuklanadi)
+js/live/              server aloqasi: o'yinchi ID, sozlama, sovg'a, xabar, yugurishlar navbati (live.js), menyu tasmasi va reklama (liveUI.js), so'rovlar (net.js)
+js/admin/             maxfiy kirish harakati (gate.js), panel qobig'i va xavfsizlik (panel.js), bo'limlar (views.js), umumiy to'plam (kit.js) — ADMIN.md
+js/logic/economy.js   iqtisod: olmos, VIP/premium, narx va chegirma, tadbir, server sozlamasini qo'llash (DOM'siz, testlanadi)
+js/ui/iconfit.js      belgilarni doiraga moslash jadvali (tools/iconfit.py yaratadi)
+supabase/migrations/  server: jadvallar, RLS, funksiyalar (20270101000001_game_admin.sql — 2.1.0)
 supabase/tests/       server sinovlari (mahalliy PostgreSQL)
-vendor/supabase/      @supabase/supabase-js (bitta ES modul)
 js/config.js          o'lchamlar, tezlik, narxlar, qahramonlar ro'yxati
 js/logic/             o'yin mantig'i: yugurish, fizika, to'qnashuv, yo'l generatori
 js/render/            3D: muhitlar, poyezdlar, qahramonlar, effektlar, kamera, osmon
@@ -262,7 +264,7 @@ tests/                avtomatik testlar va sinov boti (tests/ui — brauzer sino
 vendor/three/         Three.js kutubxonasi va GLTFLoader
 assets/models/        Bola 3D modeli (bola.glb)
 assets/               shrift va ilova belgilari
-tools/                server, GLB ni yengillashtirish, o'lchov sahifasi
+tools/                server, GLB ni yengillashtirish, o'lchov sahifasi, belgilarni doiraga moslash (iconfit.py)
 ```
 
 O'yin mantig'i (`js/logic/`) grafikadan alohida yozilgan, shuning uchun uni Node.js'da sinab ko'rish mumkin.

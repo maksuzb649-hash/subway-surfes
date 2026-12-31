@@ -3,6 +3,7 @@
 // O'yin dunyosidagi yozuvlar (darvoza, do'kon peshlavhalari) Toshkentdagidek o'zbekcha qoladi.
 
 import { MORE } from './i18n2.js';
+import { ECON } from './i18n3.js';
 export const LANGS = { uz: "O'zbekcha", en: 'English', ru: 'Русский' };
 
 const UZ = {
@@ -170,7 +171,7 @@ const RU = {
   'h.sardor': 'Нападающий футбольной команды махалли', 'h.polvon': 'Мастер кураша: сильный, но лёгкий на ногу', 'h.zuhra': 'Космонавт, мечтающая о звёздах', 'h.temirjon': 'Робот, созданный мастерами изразцов',
 };
 
-Object.assign(UZ, MORE.uz); Object.assign(EN, MORE.en); Object.assign(RU, MORE.ru);
+Object.assign(UZ, MORE.uz, ECON.uz); Object.assign(EN, MORE.en, ECON.en); Object.assign(RU, MORE.ru, ECON.ru);
 const DICT = { uz: UZ, en: EN, ru: RU };
 
 // Viloyatlar: nomi, qisqa tavsif; rus tilida "добро пожаловать в ..." uchun tushum kelishigi (acc)
@@ -212,6 +213,9 @@ export function region(key) {
   return { name: r[0], up: r[0].toUpperCase(), tag: r[1], acc: (r[2] || r[0]).toUpperCase(), accName: r[2] || r[0] };
 }
 export const heroName = (h) => HERO_NAMES[cur]?.[h.id] ?? h.name;
+/** Faqat o'zbekcha (admin paneli o'yin tili qanday bo'lmasin o'zbekcha) */
+export function tuz(key, vars) { let s = UZ[key] ?? key; if (vars) s = s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')); return s; }
+export const heroNameUz = (h) => HERO_NAMES.uz?.[h.id] ?? h.name;
 export const heroNote = (h) => t(`h.${h.id}`);
 export function date(ts) {
   const d = new Date(ts); if (!ts || Number.isNaN(d.getTime())) return '';

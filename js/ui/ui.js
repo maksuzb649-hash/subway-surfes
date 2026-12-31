@@ -1,4 +1,5 @@
-import { HEROES, ITEMS, MAX_UPGRADE, POWER_TYPES, UPGRADE_COST, powerTime, VERSION } from '../config.js';
+import { HEROES, ITEMS, MAX_UPGRADE, POWER_TYPES, powerTime, VERSION } from '../config.js';
+import { heroPrice, upgradeCost, itemPrice, subPlans, coinPacks, diamondPacks, tabEnabled, subTier, PERKS, ECONOMY, SHOP_TABS } from '../logic/economy.js';
 import { logoSVG } from './logo.js';
 import { powerText, itemText, hintText, regionText, QUALITY_KEYS, POWER_ICON, fmt, fmtDate } from './text.js';
 import { t, LANGS, lang, heroName, heroNote, onLang } from './i18n.js';
@@ -7,6 +8,7 @@ import { ALL_POWERS, POWER_DEFS } from '../logic/powers.js';
 import { ProgressUI } from './progressUI.js';
 import { motif } from './motifs.js';
 import { Notifier } from './notify.js';
+import { fitIcon } from './iconfit.js';
 
 // hodisalar rangi va belgisi
 const EV_COL = { coinRush: '#ffd34d', doubleScore: '#ff7a8a', celebration: '#ff9ad5', powerParade: '#b48cff', goldenDoppi: '#ffc21f', gemHunt: '#7fe8ff', magnetStorm: '#ff8a80', trainChase: '#ff6b4a', obstacleRush: '#ff6b4a', zigzagRun: '#ffb35c', crossingRush: '#ffb35c', rooftop: '#8ff0e0', fog: '#cfd8de', rain: '#9fc7ff', night: '#9fb8ff', snow: '#e8f4ff', sandstorm: '#e8b878', storm: '#c5b8ff', highSpeed: '#ff6b4a', slowZone: '#8ff0e0', gauntletRun: '#ff6b4a', construction: '#ffb35c', mysteryDrop: '#b48cff', heartChance: '#ff7a8a', comboFever: '#ffd34d' };
@@ -20,15 +22,19 @@ const tag = (e, key) => { e.dataset.t = key; e.textContent = t(key); return e; }
 /** O'zbekcha o' va g' harflarini chiroyli belgi bilan yozadi: FARG'ONA → FARG‘ONA */
 const uzq = (s) => (lang() === 'uz' ? s.replace(/([OoGg])'/g, '$1\u2018') : s);
 const portrait = (url) => { const i = new Image(); i.src = url; i.alt = ''; i.draggable = false; return i; };
+const symIcon = (id) => { const s = icon(''); s.firstChild.setAttribute('href', `#${id}`); return fitIcon(s); };
+const CUR_ICON = { coins: 'coin', diamonds: 'gem' };
+/** Narx: valyuta belgisi, narx va (chegirma bo'lsa) chizilgan eski narx */
+const priceNodes = (p) => { const out = [icon(CUR_ICON[p.currency] || 'coin'), fmt(p.cost)]; if (p.discount > 0 && p.base > p.cost) out.push(el('s', 'old', fmt(p.base))); return out; };
 
 /** Hamma ekranlar va tugmalar. O'yin mantig'ini bilmaydi: bosilganini `on` ga xabar qiladi. */
 export class UI {
   constructor(save, audio, on) {
     this.save = save; this.audio = audio; this.on = on; this.cur = 'loading'; this.prog = new ProgressUI(this); this.notifier = new Notifier($('notify'), $('hud'), (n) => this.notice(n)); this.pw = {}; this.hero = 0; this.last = {}; this.pend = 0; this.popT = 0;
     document.querySelectorAll('.logo-slot').forEach((s, i) => { s.innerHTML = logoSVG('l' + i); });
+    for (const s of document.querySelectorAll('.btn.round > svg.ic')) fitIcon(s);       // dumaloq tugmalar: belgi doira bo'yicha markazda
     const click = (id, fn, snd = 'click') => $(id).addEventListener('click', () => { audio.unlock(); if (snd) audio.play(snd); fn(); });
     click('btnPlay', () => on.play()); click('btnHeroes', () => on.open('heroes')); click('btnShop', () => on.open('shop')); click('btnSettings', () => on.open('settings')); click('btnRecords', () => on.open('records')); click('btnMissions', () => on.open('missions')); click('btnInventory', () => on.open('inventory')); click('menuLevel', () => on.open('missions'));
-    click('btnChat', () => on.open('online', { tab: 'chats' })); click('btnProfile', () => on.open('online', { tab: 'profile' }));
     click('tabMissions', () => this.prog.missions('missions')); click('tabAch', () => this.prog.missions('ach'));
     for (const b of $('shopTabs').children) b.addEventListener('click', () => { audio.unlock(); audio.play('click'); this.shop(b.dataset.tab); });
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { audio.unlock(); audio.play('back'); on.back(); }));
@@ -59,9 +65,19 @@ export class UI {
     fill?.();
     const f = { menu: 'btnPlay', pause: 'btnResume', over: 'btnAgain', revive: 'btnRevive' }[name];
     if (f && matchMedia('(hover: hover)').matches) $(f).focus({ preventScroll: true }); else document.activeElement?.blur?.();
+    this.onScreen?.(name);                                   // server qismi: menyu tasmasi, reklama, xabarlar
+  }
+  /** O'yinchi ID si (server bergan qisqa kod): sozlamalarning pastida ko'rinadi */
+  setPlayerCode(code) { this.playerCode = code || ''; if (this.cur === 'settings') this.sync.forEach((f) => f()); }
+  copyId() {
+    const c = this.playerCode; if (!c) return;
+    const done = () => { this.audio.play('click'); this.toast(t('copied'), true); };
+    const old = () => { const a = el('textarea'); a.value = c; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0;top:0;left:0'; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; } a.remove(); if (ok) done(); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(c).then(done, old); else old();
   }
   /** Tanga hisoblagichlari: qiymat o'zgarsa, raqam sanab boradi */
   coins() {
+    for (const e of document.querySelectorAll('[data-gems]')) e.textContent = fmt(this.save.data.diamonds);
     const n = this.save.data.coins, from = this.coinShown ?? n, els = document.querySelectorAll('[data-coins]'); this.coinShown = n;
     const token = this.coinAnim = (this.coinAnim || 0) + 1;
     if (from === n || matchMedia('(prefers-reduced-motion: reduce)').matches) { for (const e of els) e.textContent = fmt(n); return; }
@@ -116,7 +132,7 @@ export class UI {
   notice(n) {
     const e = el('div', `nt-${n.kind}${n.gold ? ' nt-gold' : ''}`); e.style.setProperty('--ac', n.gold ? '#fff4c4' : n.color || '#ffd84a');
     if (n.motif) e.style.setProperty('--motif', n.motif);
-    if (n.icon || n.emblem) { const i = el('div', 'ni'), ic = icon(n.icon || ''); if (n.emblem) ic.querySelector('use').setAttribute('href', `#e-${n.emblem}`); i.append(ic); e.append(i); }
+    if (n.icon || n.emblem) { const i = el('div', 'ni'), ic = icon(n.icon || ''); if (n.emblem) ic.querySelector('use').setAttribute('href', `#e-${n.emblem}`); else fitIcon(ic); i.append(ic); e.append(i); }
     const x = el('div', 'nx'), b = el('b'); b.append(el('span', '', uzq(n.text || '')));
     if (n.count > 1 && n.kind === 'feedback') b.append(el('i', 'cnt', `×${n.count}`));      // faqat qisqa javob xabarlarida (MUKAMMAL! ×3)
     if (n.points) b.append(el('span', 'pts', `+${fmt(n.points)}`));
@@ -151,18 +167,12 @@ export class UI {
     return { cx: (l + r) / W - 1, cy: 1 - (tp + b) / H, h: Math.max(0.2, (b - tp) / H * 0.97) };
   }
 
-  /** Online nishonlari: CHAT ustida o'qilmagan xabarlar soni, PROFIL ustida yangi bildirishnoma nuqtasi */
-  onlineBadges(c) {
-    const n = (c.chats || 0) + (c.requests || 0), b = $('chatBadge');
-    b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); $('profileDot').hidden = !c.notifs;
-  }
-
   // ---------- Menyu ----------
   menu() { this.coins(); $('menuBest').querySelector('b').textContent = t('meters', { n: fmt(this.save.data.best) }); this.prog.menu(); }
 
   // ---------- Qahramonlar ----------
   /** Bola modeli yuklanmasa, u ro'yxatda ko'rinmaydi */
-  get list() { return HEROES.filter((h) => !h.model || this.hasBola !== false); }
+  get list() { const own = this.save.data.heroes; return HEROES.filter((h) => (!h.model || this.hasBola !== false) && (own.includes(h.id) || heroPrice(h).enabled)); }
   heroes() { this.coins(); const L = this.list; this.hero = Math.max(0, L.findIndex((h) => h.id === this.save.data.hero)); this.heroStrip(); this.heroCard(); }
   heroMove(d) { const L = this.list; this.hero = (this.hero + d + L.length) % L.length; this.heroCard(true); this.on.preview(L[this.hero].id); }
   /** Pastdagi kartalar qatori: 3D portret, ism, kamyoblik rangi, holati (tanlangan — toj, yopiq — qulf) */
@@ -187,45 +197,58 @@ export class UI {
     (this.hcards || []).forEach((c, i) => {
       const x = L[i], o = d.heroes.includes(x.id), sel = d.hero === x.id, st = c.querySelector('.st');
       c.classList.toggle('cur', i === this.hero); c.classList.toggle('sel', sel); c.classList.toggle('lock', !o); c.setAttribute('aria-selected', String(i === this.hero));
-      c.setAttribute('aria-label', `${heroName(x)}, ${t(`r.${x.rarity}`)}, ${sel ? t('selected') : o ? t('ownedT') : `${t('buy')} ${fmt(x.cost)}`}`);
+      const xp = heroPrice(x); c.setAttribute('aria-label', `${heroName(x)}, ${t(`r.${x.rarity}`)}, ${sel ? t('selected') : o ? t('ownedT') : `${t('buy')} ${fmt(xp.cost)} ${t(xp.currency === 'diamonds' ? 'gemsWord' : 'coinsWord')}`}`);
       st.hidden = o && !sel; st.replaceChildren(sel ? icon('check') : o ? '' : icon('lock'));
     });
     this.hcards?.[this.hero]?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: anim ? 'smooth' : 'auto' });
-    b.className = `btn wide ${cur ? 'on' : own ? 'gold' : 'buy'}`; b.disabled = cur;
-    if (cur) b.replaceChildren(icon('check'), t('selected')); else if (own) b.replaceChildren(t('select')); else b.replaceChildren(t('buy'), icon('coin'), fmt(h.cost));
+    const hp = heroPrice(h);
+    b.className = `btn wide ${cur ? 'on' : own ? 'gold' : 'buy'}${!own && hp.currency === 'diamonds' ? ' gem' : ''}`; b.disabled = cur;
+    if (cur) b.replaceChildren(icon('check'), t('selected')); else if (own) b.replaceChildren(t('select')); else b.replaceChildren(t('buy'), ...priceNodes(hp));
     if (anim) { const c = $('heroCard'); c.classList.remove('pick'); void c.offsetWidth; c.classList.add('pick'); }
   }
   heroAct() {
     const h = this.list[this.hero], d = this.save.data;
     if (d.heroes.includes(h.id)) { this.save.selectHero(h.id); this.audio.play('click'); this.on.heroPicked(h.id); }
     else if (this.save.buyHero(h.id)) { this.audio.play('buy'); this.on.heroPicked(h.id, true); this.toast(t('boughtT', { name: heroName(h) }), true); }
-    else { this.audio.play('deny'); this.toast(t('needCoins', { n: fmt(h.cost - d.coins) })); }
+    else { this.audio.play('deny'); this.toast(this.needText(heroPrice(h))); }
     this.coins(); this.heroCard(true);
   }
 
   // ---------- Do'kon: bonuslar, qahramonlar, aksessuarlar, maxsus buyumlar ----------
   shop(tab = this.shopTab || 'powers') {
+    // admin o'chirgan bo'limlar ko'rinmaydi; tanlangan bo'lim o'chirilgan bo'lsa — birinchi ochiq bo'lim
+    for (const b of $('shopTabs').children) b.hidden = !tabEnabled(b.dataset.tab);
+    if (!tabEnabled(tab)) tab = SHOP_TABS.find((k) => tabEnabled(k)) || 'powers';
     const list = $('shopList'), keep = tab === this.shopTab ? list.scrollTop : 0; this.shopTab = tab; this.coins();
     for (const b of $('shopTabs').children) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
-    const nodes = tab === 'heroes' ? this.shopHeroes() : tab === 'style' ? this.prog.cosmetics(() => this.shop('style')) : tab === 'items' ? this.shopItems() : this.shopPowers();
+    const nodes = tab === 'heroes' ? this.shopHeroes() : tab === 'style' ? this.prog.cosmetics(() => this.shop('style')) : tab === 'items' ? this.shopItems()
+      : tab === 'coins' ? this.shopCoins() : tab === 'vip' ? this.shopVip() : this.shopPowers();
+    this.onShop?.(nodes);                                    // reklama (agar admin do'konga joylagan bo'lsa)
     list.replaceChildren(...nodes); list.scrollTop = keep;
   }
-  /** Narx tugmasi: bosilganda fn() sotib oladi; tanga yetmasa xabar chiqadi */
-  buyBtn(cost, label, fn, done) {
-    const d = this.save.data, b = el('button', 'btn buy');
-    if (cost === null) { b.className = 'btn on'; b.disabled = true; b.append(icon('check'), t('full')); return b; }
-    b.append(icon('coin'), fmt(cost)); b.setAttribute('aria-label', t('price', { label, n: fmt(cost) }));
+  /** Pul yetmaganda xabar (valyutaga qarab) */
+  needText(p) { const d = this.save.data; return p.currency === 'diamonds' ? t('needGems', { n: fmt(Math.max(0, p.cost - d.diamonds)) }) : t('needCoins', { n: fmt(Math.max(0, p.cost - d.coins)) }); }
+  /** Narx tugmasi: p — narx (son yoki { cost, base, discount, currency }), null — to'liq. Bosilganda fn() sotib oladi */
+  buyBtn(p, label, fn, done) {
+    const b = el('button', 'btn buy');
+    if (p === null) { b.className = 'btn on'; b.disabled = true; b.append(icon('check'), t('full')); return b; }
+    if (typeof p === 'number') p = { cost: p, base: p, discount: 0, currency: 'coins' };
+    if (p.currency === 'diamonds') b.classList.add('gem');
+    b.append(...priceNodes(p)); b.setAttribute('aria-label', t(p.currency === 'diamonds' ? 'priceGems' : 'price', { label, n: fmt(p.cost) }));
     b.addEventListener('click', () => {
       this.audio.unlock();
       if (fn()) { this.audio.play('buy'); this.toast(t('boughtT', { name: label }), true); done?.(); const c = b.closest('.card'); this.shop(); this.flash(c?.dataset.k); }
-      else { this.audio.play('deny'); this.toast(t('needCoins', { n: fmt(cost - d.coins) })); }
+      else { this.audio.play('deny'); this.toast(this.needText(p)); }
     });
     return b;
   }
+  /** Chegirma belgisi (-20%) */
+  saleTag(p) { return p && p.discount > 0 ? el('span', 'tag sale', t('saleTag', { n: p.discount })) : null; }
   flash(k) { if (!k) return; const c = $('shopList').querySelector(`[data-k="${k}"]`); if (c) { c.classList.remove('bought'); void c.offsetWidth; c.classList.add('bought'); } }
-  shopCard(k, ic, name, note, right, extra) {
-    const c = el('div', 'card item'), m = el('div'), ti = el('div', 'tile-ic'); c.dataset.k = k; ti.append(icon(ic));
-    m.append(el('h3', '', name), el('p', '', note)); if (extra) m.append(extra); c.append(ti, m); if (right) c.append(right); return c;
+  shopCard(k, ic, name, note, right, extra, sale) {
+    const c = el('div', 'card item'), m = el('div'), ti = el('div', 'tile-ic'), h3 = el('h3', '', name); c.dataset.k = k; ti.append(icon(ic));
+    if (sale) h3.append(' ', sale);
+    m.append(h3, el('p', '', note)); if (extra) m.append(extra); c.append(ti, m); if (right) c.append(right); return c;
   }
   shopPowers() {
     const d = this.save.data, sec = (v) => t('sec', { v: String(v).replace('.', lang() === 'en' ? '.' : ',') });
@@ -233,7 +256,8 @@ export class UI {
     for (const k of POWER_TYPES) {
       const l = d.upgrades[k], p = powerText(k), pips = el('div', 'pips'); for (let i = 0; i < MAX_UPGRADE; i++) pips.append(el('i', i < l ? 'f' : ''));
       const note = l < MAX_UPGRADE ? `${p.note}. ${sec(powerTime(k, l))} → ${sec(powerTime(k, l + 1))}` : `${p.note}. ${sec(powerTime(k, l))}`;
-      nodes.push(this.shopCard(`up-${k}`, POWER_ICON[k], p.name, note, this.buyBtn(l < MAX_UPGRADE ? UPGRADE_COST[l] : null, p.name, () => this.save.buyUpgrade(k)), pips));
+      const up = upgradeCost(k, l), right = l >= MAX_UPGRADE ? this.buyBtn(null) : up ? this.buyBtn(up, p.name, () => this.save.buyUpgrade(k)) : el('span', 'tag', t('notForSale'));
+      nodes.push(this.shopCard(`up-${k}`, POWER_ICON[k], p.name, note, right, pips, this.saleTag(up)));
     }
     nodes.push(el('p', 'sub', t('onTrack')));
     const bolt = powerText('lightning'); nodes.push(this.shopCard('pw-bolt', 'bolt', bolt.name, `${bolt.note}. ${t('shopBolt')}.`, el('span', 'tag', '100–1000 m')));
@@ -253,7 +277,7 @@ export class UI {
       let b;
       if (cur) { b = el('button', 'btn on'); b.disabled = true; b.append(icon('check')); b.setAttribute('aria-label', t('selected')); }
       else if (own) { b = el('button', 'btn gold', t('select')); b.addEventListener('click', () => { this.audio.unlock(); this.save.selectHero(h.id); this.audio.play('click'); this.on.heroPicked(h.id); this.shop(); }); }
-      else b = this.buyBtn(h.cost, heroName(h), () => this.save.buyHero(h.id), () => this.on.heroPicked(h.id, true));
+      else { const hp = heroPrice(h); b = this.buyBtn(hp, heroName(h), () => this.save.buyHero(h.id), () => this.on.heroPicked(h.id, true)); const sl = this.saleTag(hp); if (sl) h3.append(' ', sl); }
       c.append(ph, m, b); nodes.push(c);
     }
     this.portraits(L.map((h) => h.id), (id, url) => { const ph = imgs[id]; if (ph?.parentNode) { const im = portrait(url); ph.replaceWith(im); imgs[id] = im; } });
@@ -261,7 +285,41 @@ export class UI {
   }
   shopItems() {
     const d = this.save.data, nodes = [el('p', 'sub', t('itemsSub'))];
-    for (const k in ITEMS) { const it = itemText(k), n = d.items[k]; nodes.push(this.shopCard(`it-${k}`, it.icon, t('itemCount', { name: it.name, n }), `${it.note}.`, this.buyBtn(n < ITEMS[k].max ? ITEMS[k].cost : null, it.name, () => this.save.buyItem(k)))); }
+    for (const k in ITEMS) {
+      const it = itemText(k), n = d.items[k], p = itemPrice(k); if (!p.enabled) continue;
+      nodes.push(this.shopCard(`it-${k}`, it.icon, t('itemCount', { name: it.name, n }), `${it.note}.`, this.buyBtn(n < p.max ? p : null, it.name, () => this.save.buyItem(k)), null, this.saleTag(p)));
+    }
+    return nodes;
+  }
+  /** Olmos: tanga paketlari (olmosga), olmos qanday olinadi; pullik olmos paketlari faqat to'lov tizimi ulanganda */
+  shopCoins() {
+    const nodes = [el('p', 'sub', t('coinPacksSub'))];
+    for (const p of coinPacks()) nodes.push(this.shopCard(`cp-${p.id}`, 'coin', t('coinPack', { n: fmt(p.coins) }), t('coinPackNote', { d: fmt(p.cost) }), this.buyBtn(p, t('coinPack', { n: fmt(p.coins) }), () => this.save.buyCoinPack(p.id)), null, this.saleTag(p)));
+    const dp = diamondPacks();
+    if (dp.length) {             // to'lov tizimi ulanganda (hozircha serverda o'chiq)
+      nodes.push(el('p', 'sub', t('diamondPacksSub')));
+      for (const p of dp) nodes.push(this.shopCard(`dp-${p.id}`, 'gem', t('diamondPack', { n: fmt(p.diamonds) }), t('priceUzs', { n: fmt(p.cost) }), null));
+    }
+    const how = el('div', 'card note'); how.append(icon('gem'), el('p', '', ECONOMY.gemDiamonds ? t('gemsHow', { g: ECONOMY.gemDiamonds, d: ECONOMY.dailyDiamonds }) : t('gemsHowNoGem', { d: ECONOMY.dailyDiamonds })));
+    nodes.push(how);
+    return nodes;
+  }
+  /** VIP va Premium: holat, imtiyozlar, tariflar (olmosga) */
+  shopVip() {
+    const d = this.save.data, now = Date.now(), tier = subTier(d.sub, now), nodes = [el('p', 'sub', t('vipSub'))];
+    const st = el('div', `card vipstat${tier ? ` on ${tier}` : ''}`), name = (k) => t(k === 'vip' ? 'tierVip' : 'tierPremium');
+    const left = tier ? Math.floor((d.sub.until - now) / 864e5) : 0;
+    st.append(icon('crown'), el('b', '', tier ? t(left ? 'vipNow' : 'vipToday', { t: name(tier), d: left }) : t('vipNone')));
+    nodes.push(st);
+    for (const k of ['premium', 'vip']) {
+      const P = PERKS[k], perks = el('ul', 'perks');
+      perks.append(el('li', '', t('perkCoins', { m: String(P.coinMul).replace('.', lang() === 'en' ? '.' : ',') })), el('li', '', P.dailyDiamonds ? t('perkDailyD', { c: fmt(P.dailyCoins), d: P.dailyDiamonds }) : t('perkDaily', { c: fmt(P.dailyCoins) })));
+      for (const p of subPlans(now).filter((x) => x.tier === k && x.enabled)) {
+        const blocked = tier === 'vip' && k === 'premium';
+        const btn = blocked ? el('span', 'tag', t('vipBlocked')) : this.buyBtn(p, `${name(k)} — ${t('planDays', { n: p.days })}`, () => this.save.buySub(p.id), () => this.toast(t('subBought', { t: name(k), d: p.days }), true));
+        nodes.push(this.shopCard(`sub-${p.id}`, 'crown', `${name(k)} — ${t('planDays', { n: p.days })}`, '', btn, perks.cloneNode(true), this.saleTag(p)));
+      }
+    }
     return nodes;
   }
 
@@ -301,6 +359,11 @@ export class UI {
     wipe.addEventListener('click', () => { this.audio.play('click'); this.confirm(t('wipeTitle'), t('wipeText'), t('wipeYes'), () => { this.save.reset(); this.on.wiped(); this.toast(t('wiped')); }); });
     const wipeRow = el('div', 'row col'); wipeRow.append(wipe);
     const about = el('p', 'fine'); this.sync.push(() => { about.textContent = t('about', { v: VERSION }); });
+    // o'yinchi ID si: sovg'a yoki yordam so'ralganda egaga aytiladi (internet bo'lmasa — hali berilmagan)
+    const pid = el('div', 'row col pid'), pidLine = el('div', 'pid-line'), pidCode = el('b', 'pid-code'), pidNote = el('p', 'fine'), copy = el('button', 'btn round pid-copy');
+    copy.id = 'btnCopyId'; copy.append(symIcon('o-copy')); copy.addEventListener('click', () => this.copyId());
+    this.sync.push(() => { const c = this.playerCode || ''; pidCode.textContent = c || '—'; copy.hidden = !c; copy.setAttribute('aria-label', t('copyId')); pidNote.textContent = c ? t('playerIdNote') : t('idWait'); });
+    pidLine.append(pidCode, copy); pid.append(pidLine, pidNote);
     box.append(
       group('sound', 'secSound', [toggle('soundOn', 'sound'), range('sound', 'soundVol', 0, 1, 0.05, () => this.audio.play('mile'), () => s().soundOn), toggle('musicOn', 'music'), range('music', 'musicVol', 0, 1, 0.05, null, () => s().musicOn),
         // aholi ovozlari: bitta kalit — odamlar gapi va viloyat salomlari; ovoz fayllari bo'lmasa ko'rinmaydi
@@ -309,6 +372,7 @@ export class UI {
       group('display', 'secGraphics', [quality, toggle('weather', 'weather'), toggle('fps', 'fps')]),
       group('pad', 'secControls', [range('swipe', 'swipe', 0.6, 1.8, 0.1), navigator.vibrate ? toggle('vibrate', 'vibrate') : null, document.fullscreenEnabled ? toggle('full', 'fullscreen', () => !!document.fullscreenElement, (v) => this.on.fullscreen(v)) : null]),
       group('trash', 'secData', [wipeRow]),
+      group('hero', 'secId', [pid]),
       about,
     );
     document.addEventListener('fullscreenchange', () => this.sync.forEach((f) => f()));
@@ -363,7 +427,7 @@ export class UI {
       const v = run.power[k]; let e = this.pw[k];
       if (v > 0 && !e) {
         const n = el('div', `pw pw-${k}`); n.innerHTML = '<svg class="ring" viewBox="0 0 58 58"><circle cx="29" cy="29" r="25"/><circle cx="29" cy="29" r="25" pathLength="100" stroke-dasharray="100"/></svg>';
-        const lab = el('em'); n.append(icon(POWER_ICON[k]), lab); $('powers').append(n); e = this.pw[k] = { n, c: n.querySelectorAll('circle')[1], lab };
+        const lab = el('em'); n.append(fitIcon(icon(POWER_ICON[k])), lab); $('powers').append(n); e = this.pw[k] = { n, c: n.querySelectorAll('circle')[1], lab };
       }
       if (!e) continue;
       if (v <= 0) { e.n.remove(); delete this.pw[k]; continue; }

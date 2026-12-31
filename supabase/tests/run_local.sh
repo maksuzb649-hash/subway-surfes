@@ -1,5 +1,5 @@
 #!/bin/bash
-# Server sinovlari: mahalliy PostgreSQL'da Supabase'ga o'xshash muhit yaratib, 4 ta migratsiyani qo'llaydi va server_test.py ni ishga tushiradi.
+# Server sinovlari: mahalliy PostgreSQL'da Supabase'ga o'xshash muhit yaratib, barcha migratsiyalarni qo'llaydi va server_test.py ni ishga tushiradi.
 # Talab: PostgreSQL 16+ (postgres foydalanuvchisi, parol PGPASS), python3 va psycopg2.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"

@@ -7,6 +7,7 @@ import { weatherFor, shownAs } from '../logic/events.js';
 import { summary, finishRun, liveDone, liveAch, syncDaily, MISSIONS, missionGoal, dailyGoal } from '../logic/progress.js';
 import { missionText, ACH_ICON } from '../ui/progressUI.js';
 import { Voices } from './voices.js';
+import { runBonus, ECONOMY, applyGame } from '../logic/economy.js';
 import { welcomeFile } from '../logic/voices.js';
 
 
@@ -66,16 +67,14 @@ export class Game {
   }
   resume() { this.state = 'count'; this.countT = 0; this.countN = 4; this.ui.show('hud'); this.input.enabled = true; this.wake(true); }
 
-  open(name, arg) {
-    if (this.state === 'online' && name !== 'online') this.onlineUI?.hide();
-    if (this.state !== name) this.from = this.state;
+  open(name) {
+    if (this.state !== name && name !== 'admin') this.from = this.state;
     this.state = name; this.ui.show(name); if (name === 'heroes') this.layout();
-    if (name === 'online') this.onlineUI?.open(arg?.tab, arg?.target);
     this.mark();
   }
   back() {
-    // online ekranining o'z navbati (suhbat → ro'yxat → ...) avval yopiladi
-    if (this.state === 'online') { if (this.onlineUI?.back()) return; this.onlineUI?.hide(); }
+    // admin paneli: avval o'zining ichki oynalari yopiladi, keyin sozlamalarga qaytadi
+    if (this.state === 'admin') { if (this.adminUI?.back()) return; this.adminUI?.hide(); this.state = 'settings'; this.ui.show('settings'); return; }
     if (this.state === 'settings' && this.from === 'pause') { this.state = 'pause'; this.ui.show('pause'); return; }
     if (this.state === 'heroes') this.hero.setHero(this.save.data.hero);
     this.state = 'menu'; this.act = null; this.ui.show('menu');
@@ -88,10 +87,14 @@ export class Game {
     this.voices.pause(); const r = this.run, d = this.save.data, done = d.tutorial || r.s > 200, now = Date.now();
     const res = this.save.finish(r.distance, r.coins, now, r.points); d.tutorial = done;
     // missiyalar, kunlik sinov, yutuqlar va tajriba: mukofot tangalari shu yerda qo'shiladi
-    const xp0 = d.prog.xp, gains = finishRun(d.prog, summary(r), now, d.hero); d.coins += gains.coins; this.save.write();
+    const xp0 = d.prog.xp, gains = finishRun(d.prog, summary(r), now, d.hero); d.coins += gains.coins;
+    // iqtisod: tadbir va obuna ko'paytmasi (tangalar), yo'ldagi javohirlardan va kunlik sinovdan olmos
+    const bonus = runBonus(Math.floor(r.coins), r.stats.gems || 0, d.sub, now);
+    gains.bonus = bonus; gains.diamonds = bonus.diamonds + (gains.daily ? ECONOMY.dailyDiamonds : 0);
+    this.save.reward(bonus.coins, gains.diamonds); this.save.write();
     this.state = 'over'; this.ui.over(r.distance, r.coins, r.points, d.best, res, gains, xp0); this.audio.setMode('over'); this.wake(false);
     if (gains.ach.length || gains.levels.length) setTimeout(() => this.audio.play('achieve'), 700);
-    this.onRun?.({ distance: Math.floor(r.distance), score: Math.floor(r.points), coins: Math.floor(r.coins), seconds: Math.round(r.time || 0), region: r.region | 0 });
+    this.onRun?.({ distance: Math.floor(r.distance), score: Math.floor(r.points), coins: Math.floor(r.coins), diamonds: bonus.diamonds, seconds: Math.round(r.time || 0), region: r.region | 0 });
     if ((res.best && r.distance > 0) || (res.bestScore && r.points > 0)) { this.audio.play('record'); this.effects.confetti(r.player.x, 0.8, -1.4, 90); }
   }
 
@@ -128,7 +131,7 @@ export class Game {
     this.effects.amount = q.particles; this.people.setQuality(q); this.ambient.amount = q.particles; if (this.weather) this.weather.q = q.particles;
     this.track.setShiny(this.stage.quality.shiny ? this.shiny : this.world); this.perf = { list: [], good: 0, prev: 0, lock: false };
   }
-  applyPending() { if (this.pending) { this.level = this.pending; this.applyQuality(); } }
+  applyPending() { if (this.pending) { this.level = this.pending; this.applyQuality(); } applyGame(); }
 
   /**
    * Kadrlar sekinlashsa: avval aniqlik ozgina pasaytiriladi; bu yordam bermasa (protsessor yoki ekran 30 Gs bilan cheklangan),
@@ -161,6 +164,7 @@ export class Game {
   deviceBack() {
     const s = this.state;
     if (this.ui.confirming) this.ui.closeConfirm();
+    else if (this.ui.liveModal?.() || this.adminLogin?.close()) { /* menyudagi xabar/reklama oynasi yoki admin kirish oynasi yopildi */ }
     else if (s === 'play' || s === 'count') this.pause();
     else if (s === 'pause') this.resume();
     else if (s === 'revive') this.finish();
@@ -172,9 +176,10 @@ export class Game {
 
   key(e) {
     const c = e.code, f = e.target;
-    // matn maydonida (chat, qidiruv) yozilayotgan harflar o'yin tugmalari bo'lib ishlamaydi
+    // matn maydonida (admin paneli, parol) yozilayotgan harflar o'yin tugmalari bo'lib ishlamaydi
     if (f && (f.tagName === 'INPUT' || f.tagName === 'TEXTAREA' || f.isContentEditable) && c !== 'Escape') return;
     if (this.ui.confirming) { if (c === 'Escape') this.ui.closeConfirm(); return; }
+    if (c === 'Escape' && (this.ui.liveModal?.() || this.adminLogin?.close())) return;
     if (c === 'Escape' || c === 'KeyP') { if (this.state === 'play' || this.state === 'count') this.pause(); else if (this.state === 'pause') this.resume(); else if (!['menu', 'over', 'revive', 'dying', 'loading'].includes(this.state)) this.back(); }
     if (this.state === 'heroes' && !e.repeat) { if (c === 'ArrowLeft') this.ui.heroMove(-1); if (c === 'ArrowRight') this.ui.heroMove(1); }
     if ((c === 'Enter' || c === 'Space') && !e.repeat && document.activeElement === document.body) { if (this.state === 'menu') this.play(); else if (this.state === 'over') this.restart(); }

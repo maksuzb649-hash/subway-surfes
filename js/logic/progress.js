@@ -32,16 +32,22 @@ export const MISSIONS = [
   { id: 'doppi1', kind: 't', stat: 'doppi', goal: 1, coins: 500, xp: 220 },
 ];
 export const SLOTS = 3;
+/** Mukofot ko'paytmalari (admin panelidan): missiyalar, yutuqlar, yangi daraja. Asl qiymat — 1 */
+export const REWARD = { mission: 1, ach: 1, level: 1 };
 /** Missiyalar ro'yxati tugagach qaytadan boshlanadi, maqsadlar har aylanishda 1,5 barobar oshadi (bosqich — ko'pi bilan 6) */
 export const missionGoal = (m, tier = 0) => (m.fixed ? Math.min(6, m.goal + tier) : Math.round(m.goal * 1.5 ** tier));
-const reward = (m, tier = 0) => ({ coins: Math.round(m.coins * (1 + tier * 0.5)), xp: Math.round(m.xp * (1 + tier * 0.5)) });
+/** Missiya mukofoti (ekranda ko'rsatiladigani bilan aynan bir xil hisob) */
+export const missionReward = (m, tier = 0) => ({ coins: Math.round(m.coins * (1 + tier * 0.5) * REWARD.mission), xp: Math.round(m.xp * (1 + tier * 0.5)) });
+const reward = missionReward;
+/** Hozir faol (admin o'chirmagan) missiyalar */
+const enabledMissions = () => { const on = MISSIONS.filter((m) => !m.off); return on.length ? on : MISSIONS; };
 
 // ---------- Kunlik sinov ----------
 export const DAILY = { mul: 1.5, coins: 400, xp: 200 };
 export const dayKey = (now) => { const d = new Date(now); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
-/** Shu kunning sinovi: sana bo'yicha tanlanadi (hammada bir xil) */
-export const dailyFor = (key) => MISSIONS[hash(key) % MISSIONS.length];
+/** Shu kunning sinovi: sana bo'yicha tanlanadi (hammada bir xil; admin o'chirgan missiyalar chiqmaydi) */
+export const dailyFor = (key) => { const pool = enabledMissions(); return pool[hash(key) % pool.length]; };
 export const dailyGoal = (m) => (m.fixed ? Math.min(6, m.goal + 1) : Math.round(m.goal * DAILY.mul));
 const prevDay = (key) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1).getTime()); };
 
@@ -75,7 +81,7 @@ export const ACHIEVEMENTS = [
 export const MAX_LEVEL = 99;
 /** L-darajadan keyingisiga o'tish uchun kerakli tajriba */
 export const xpNeed = (L) => 200 + 100 * L;
-export const levelReward = (L) => 50 * L;                     // yangi darajaga chiqqanda tanga
+export const levelReward = (L) => Math.round(50 * L * REWARD.level);   // yangi darajaga chiqqanda tanga
 /** Yugurishdan olinadigan tajriba: har 10 m — 1, har toza o'tilgan hodisa — 20 */
 export const runXp = (sum) => Math.floor(sum.m / 10) + sum.eventsOk * 20;
 
@@ -229,22 +235,33 @@ export function finishRun(p, sum, now, hero = 'bola') {
 }
 
 function nextMission(M) {
-  // keyingi missiya: hozir faol bo'lmaganlaridan ro'yxat tartibida; ro'yxat tugasa — yangi aylanish (qiyinroq)
+  // keyingi missiya: hozir faol bo'lmaganlaridan ro'yxat tartibida (admin o'chirganlari tashlab ketiladi); ro'yxat tugasa — yangi aylanish (qiyinroq)
+  const allOff = MISSIONS.every((m) => m.off);
   for (let k = 0; k < MISSIONS.length * 2; k++) {
     if (M.next >= MISSIONS.length) { M.next = 0; M.tier++; }
     const i = M.next++;
-    if (!M.slots.includes(i)) return i;
+    if (!M.slots.includes(i) && (allOff || !MISSIONS[i].off)) return i;
   }
-  return 0;
+  return M.slots.length ? MISSIONS.findIndex((m, i) => !M.slots.includes(i)) : 0;
+}
+
+/** Admin o'chirgan missiya joyida turgan bo'lsa — o'rniga keyingisi qo'yiladi (true — o'zgardi) */
+export function fixMissionSlots(p) {
+  const M = p.missions; let changed = false;
+  M.slots.forEach((idx, i) => { if (MISSIONS[idx]?.off) { M.slots[i] = -1; changed = true; } });
+  if (!changed) return false;
+  M.slots.forEach((idx, i) => { if (idx === -1) { M.slots[i] = nextMission(M); M.prog[i] = 0; } });
+  return true;
 }
 
 export function unlockByLevel(p) { for (const c of COSMETICS) if (c.level && p.level >= c.level && !p.cos.own.includes(c.id)) p.cos.own.push(c.id); }
 
-/** Kosmetikani sotib olish: { ok, need } */
-export function buyCosmetic(p, id, coins) {
+/** Kosmetikani sotib olish: { ok, need }. cost — hozirgi narx (chegirma bilan); berilmasa — asl narx */
+export function buyCosmetic(p, id, coins, cost) {
   const c = cosmetic(id); if (!c || p.cos.own.includes(id) || !c.cost) return { ok: false };
-  if (coins < c.cost) return { ok: false, need: c.cost - coins };
-  p.cos.own.push(id); p.cos.on[c.slot] = id; return { ok: true, cost: c.cost };
+  const price = Number.isFinite(cost) ? cost : c.cost;
+  if (coins < price) return { ok: false, need: price - coins };
+  p.cos.own.push(id); p.cos.on[c.slot] = id; return { ok: true, cost: price };
 }
 /** Kiyish yoki yechish (bir xil bo'lsa yechadi) */
 export function equip(p, id) {

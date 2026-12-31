@@ -2,7 +2,8 @@ import { t } from './i18n.js';
 import { fmt, fmtDate } from './text.js';
 import { HEROES, ITEMS } from '../config.js';
 import { STAGES } from '../logic/difficulty.js';
-import { MISSIONS, ACHIEVEMENTS, COSMETICS, SLOT_IDS, DAILY, missionGoal, dailyFor, dailyGoal, xpNeed, syncDaily, buyCosmetic, equip, cosmetic } from '../logic/progress.js';
+import { MISSIONS, ACHIEVEMENTS, COSMETICS, SLOT_IDS, DAILY, missionGoal, missionReward, dailyFor, dailyGoal, xpNeed, syncDaily, buyCosmetic, equip, cosmetic } from '../logic/progress.js';
+import { cosmeticPrice, ECONOMY } from '../logic/economy.js';
 import { heroName } from './i18n.js';
 import { itemText, regionText } from './text.js';
 import { REGIONS } from '../logic/regions.js';
@@ -30,7 +31,7 @@ function levelCard(p) {
   c.append(el('b', '', t('levelN', { n: p.level })), bar(p.xp / need), el('small', '', t('xpOf', { a: fmt(p.xp), b: fmt(need) })));
   return c;
 }
-function reward(coins, xp) { const r = el('span', 'rw'), a = el('span'); a.append(icon('coin'), fmt(coins)); r.append(a); if (xp) r.append(el('em', '', `+${fmt(xp)} XP`)); return r; }
+function reward(coins, xp, gems) { const r = el('span', 'rw'), a = el('span'); a.append(icon('coin'), fmt(coins)); r.append(a); if (gems) { const g = el('span', 'g'); g.append(icon('gem'), fmt(gems)); r.append(g); } if (xp) r.append(el('em', '', `+${fmt(xp)} XP`)); return r; }
 
 export class ProgressUI {
   constructor(ui) { this.ui = ui; this.tab = 'missions'; }
@@ -47,12 +48,12 @@ export class ProgressUI {
       const d = el('div', `card mission daily${p.daily.done ? ' ok' : ''}`), m = el('div');
       m.append(el('small', '', t('daily')), el('h3', '', missionText(dm, dg)), bar(p.daily.done ? 1 : dv / dg), el('p', '', p.daily.done ? t('dailyDone') : `${fmt(dv)} / ${fmt(dg)}`));
       if (p.daily.streak) m.append(el('em', 'streak', t('streak', { n: p.daily.streak })));
-      d.append(icon('cup'), m, reward(DAILY.coins, DAILY.xp)); nodes.push(d);
+      d.append(icon('cup'), m, reward(DAILY.coins, DAILY.xp, ECONOMY.dailyDiamonds)); nodes.push(d);
       p.missions.slots.forEach((idx, i) => {
         const mm = MISSIONS[idx], goal = missionGoal(mm, p.missions.tier), v = Math.min(goal, p.missions.prog[i]);
         const c = el('div', 'card mission'), body = el('div');
         body.append(el('h3', '', missionText(mm, goal)), bar(v / goal), el('p', '', `${fmt(v)} / ${fmt(goal)}`));
-        c.append(icon(STAT_ICON[mm.stat] || 'task'), body, reward(Math.round(mm.coins * (1 + p.missions.tier * 0.5)), Math.round(mm.xp * (1 + p.missions.tier * 0.5)))); nodes.push(c);
+        const rw = missionReward(mm, p.missions.tier); c.append(icon(STAT_ICON[mm.stat] || 'task'), body, reward(rw.coins, rw.xp)); nodes.push(c);
       });
     } else {
       const got = ACHIEVEMENTS.filter((a) => p.ach.includes(a.id)).length;
@@ -73,19 +74,21 @@ export class ProgressUI {
     for (const slot of SLOT_IDS) {
       nodes.push(el('p', 'sub', t({ trail: 'trails', step: 'steps', hat: 'hats' }[slot])));
       for (const c of COSMETICS.filter((k) => k.slot === slot)) {
-        const own = p.cos.own.includes(c.id), on = p.cos.on[slot] === c.id, name = t(`c.${c.id}`);
+        const own = p.cos.own.includes(c.id), on = p.cos.on[slot] === c.id, name = t(`c.${c.id}`), pr = cosmeticPrice(c.id);
+        if (pr && !pr.enabled && !own) continue;                        // admin sotuvdan olgan (sizda bo'lmasa ko'rinmaydi)
         const card = el('div', `card item cos${on ? ' on' : ''}`), m = el('div'), h3 = el('h3', '', name); card.dataset.k = c.id;
-        if (own) h3.append(' ', el('span', 'tag own', t('ownedT')));
+        if (own) h3.append(' ', el('span', 'tag own', t('ownedT'))); else if (pr?.discount > 0) h3.append(' ', el('span', 'tag sale', t('saleTag', { n: pr.discount })));
         const note = c.level ? t('unlockLevel', { n: c.level }) : c.ach ? t('unlockAch', { name: t(`a.${c.ach}`) }) : '';
         m.append(h3, el('p', '', [t(`cd.${slot}`), slot === 'hat' ? t('hatNote') : ''].filter(Boolean).join(' ')));
         let b;
         if (own) {
           b = el('button', `btn ${on ? 'on' : 'gold'}`); b.append(...(on ? [icon('check'), t('equipped')] : [t('equip')])); b.setAttribute('aria-pressed', String(on));
           b.addEventListener('click', () => { this.ui.audio.unlock(); equip(p, c.id); this.ui.save.write(); this.ui.audio.play('click'); this.ui.toast(t(p.cos.on[slot] === c.id ? 'equippedT' : 'removedT', { name })); this.ui.on.cosmetics?.(); refresh(); });
-        } else if (c.cost) {
-          b = el('button', 'btn buy'); b.append(icon('coin'), fmt(c.cost)); b.setAttribute('aria-label', t('price', { label: name, n: fmt(c.cost) }));
+        } else if (pr) {
+          b = el('button', 'btn buy'); b.append(icon('coin'), fmt(pr.cost)); if (pr.discount > 0 && pr.base > pr.cost) b.append(el('s', 'old', fmt(pr.base)));
+          b.setAttribute('aria-label', t('price', { label: name, n: fmt(pr.cost) }));
           b.addEventListener('click', () => {
-            this.ui.audio.unlock(); const r = buyCosmetic(p, c.id, d.coins);
+            this.ui.audio.unlock(); const r = buyCosmetic(p, c.id, d.coins, cosmeticPrice(c.id)?.cost);
             if (r.ok) { d.coins -= r.cost; this.ui.save.write(); this.ui.audio.play('buy'); this.ui.toast(t('boughtT', { name }), true); this.ui.on.cosmetics?.(); refresh(); }
             else { this.ui.audio.play('deny'); this.ui.toast(t('needCoins', { n: fmt(r.need || 0) })); }
           });
@@ -167,7 +170,6 @@ export class ProgressUI {
     const p = this.p, e = $('menuLevel'); syncDaily(p, Date.now());
     e.querySelector('small').textContent = t('levelN', { n: p.level }); e.querySelector('i').style.transform = `scaleX(${p.xp / xpNeed(p.level)})`;
     e.setAttribute('aria-label', `${t('levelN', { n: p.level })}, ${t('xpOf', { a: fmt(p.xp), b: fmt(xpNeed(p.level)) })}`);
-    $('missionDot').hidden = p.daily.done;
   }
 
   /** O'yin tugaganda: olingan tajriba, daraja va mukofotlar */
@@ -177,13 +179,16 @@ export class ProgressUI {
     $('overLevel').textContent = t('levelN', { n: p.level }); $('overXp').textContent = t('xpGain', { n: fmt(res.xp) });
     const B = $('overXpBar'); B.style.transition = 'none'; B.style.transform = `scaleX(${res.levels.length ? 0 : before / xpNeed(p.level)})`; void B.offsetWidth;
     B.style.transition = ''; B.style.transform = `scaleX(${p.xp / xpNeed(p.level)})`;
+    const bonus = res.bonus, lab = { event: 'bEvent', premium: 'bPremium', vip: 'bVip', economy: 'bEconomy' }, mul = (m) => String(Math.round(m * 100) / 100).replace('.', ',');
     const lines = [
+      ...(bonus && bonus.coins ? [[t('gBonus', { list: bonus.parts.map((x) => t(lab[x.key], { m: mul(x.mul) })).join(', ') }), bonus.coins]] : []),
+      ...(res.diamonds ? [[t('gGems'), res.diamonds, 'gem']] : []),
       ...res.levels.map((l) => [t('gLevel', { n: l.level }), l.coins]),
       ...res.missions.map((m) => [t('gMission', { d: missionText(MISSIONS.find((x) => x.id === m.id), m.goal) }), m.coins]),
       ...(res.daily ? [[t('gDaily', { d: t('streak', { n: res.daily.streak }) }), res.daily.coins]] : []),
       ...res.ach.map((a) => [t('gAch', { name: t(`a.${a.id}`) }), a.coins]),
     ];
-    const list = $('overList'), max = 4, items = lines.slice(0, max).map(([text, c]) => { const li = el('li'), r = el('span', 'rw'); r.append(icon('coin'), `+${fmt(c)}`); li.append(el('span', '', text), r); return li; });
+    const list = $('overList'), max = 4, items = lines.slice(0, max).map(([text, c, ic = 'coin']) => { const li = el('li'), r = el('span', `rw${ic === 'gem' ? ' g' : ''}`); r.append(icon(ic), `${c < 0 ? '−' : '+'}${fmt(Math.abs(c))}`); li.append(el('span', '', text), r); return li; });
     if (lines.length > max) items.push(el('li', 'more', t('gMore', { n: lines.length - max })));
     list.replaceChildren(...items);
   }

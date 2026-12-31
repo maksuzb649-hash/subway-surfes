@@ -1,5 +1,9 @@
 # TOSHKENT RUNNER — Android ilova (2.0.0)
 
+> **2.1.0 (MAXFIY ADMIN PANEL, olmos va VIP) uchun APK hali qurilmagan** — keyingi bosqichda alohida so'rov bilan quriladi.
+> Bu yerdagi 2.0.0 APK'da o'yinning o'zi to'liq ishlaydi, lekin undagi chat, profil va eski ega paneli endi ishlamaydi:
+> server qismi 2.1.0 ga almashtirilgan. 2.1.0 ni hozircha brauzer versiyasida sinab ko'rish mumkin.
+
 **Fayl:** `ToshkentRunner-2.0.0.apk` (6.5M)
 **SHA-256:** `b77d42ab4fa98aa0b9416798b9e34da3cb09ab1f8dd326546a64b6704259a4fb`
 **Imzo sertifikati (SHA-256):** `4028a1117957e6923d34ba195e836a906674674c948326d1c5e3a3838c3afdbe`

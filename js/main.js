@@ -19,28 +19,25 @@ import { UI } from './ui/ui.js';
 import { t, setLang } from './ui/i18n.js';
 import { warmUp } from './render/warmup.js';
 import { REGIONS } from './logic/regions.js';
+import { Live, bootConfig } from './live/live.js';
+import { LiveView } from './live/liveUI.js';
+import { attachGate } from './admin/gate.js';
 
 const canvas = document.getElementById('game');
-const save = new Save(safeStore());
+const store = safeStore(), save = new Save(store);
 setLang(save.data.settings.lang);           // saqlangan til: interfeys birinchi kadrdan shu tilda
+bootConfig(store);                          // oxirgi olingan server sozlamasi (narx, tadbir, reklama): internetni kutmasdan
 const audio = new Audio(save.data.settings);
 let game = null;
 const ui = new UI(save, audio, {
   play: () => game.play(), restart: () => game.restart(), pause: () => game.pause(), resume: () => game.resume(), menu: () => game.menu(true),
-  open: (n, a) => openScreen(n, a), back: () => game.back(), preview: (id) => game.preview(id), heroPicked: (id, isNew) => game.heroPicked(id, isNew),
+  open: (n, a) => game.open(n, a), back: () => game.back(), preview: (id) => game.preview(id), heroPicked: (id, isNew) => game.heroPicked(id, isNew),
   revive: (y) => game.revive(y), setting: (k) => game?.setting(k), wiped: () => game.wiped(), fullscreen: (v) => game.fullscreen(v), cosmetics: () => game?.wear(),
   portraits: (ids, cb) => game?.portraits?.want(ids, cb),
 });
 
 const pause = () => new Promise((r) => setTimeout(r));
 
-// Online bo'lim (chat, bildirishnomalar, profil, ega paneli) o'yin yuklangach alohida yuklanadi
-let onlineP = null;
-const loadOnline = () => (onlineP ||= import('./online/index.js').then((m) => m.startOnline({ game, ui, save, audio })).catch((e) => { onlineP = null; throw e; }));
-function openScreen(n, a) {
-  if (n !== 'online' || game.onlineUI) { game.open(n, a); return; }
-  loadOnline().then(() => game.open(n, a)).catch(() => ui.toast(t('errFiles')));
-}
 
 /** Bola teksturalari o'zgarmaydi: faqat qiya burchakda xiralashmasligi uchun anizotrop filtr yoqiladi */
 function sharpen(model, aniso) {
@@ -102,14 +99,24 @@ async function boot() {
   document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); game.pause(); }); canvas.addEventListener('webglcontextrestored', () => location.reload());
 
+  // server bilan aloqa: o'yinchi ID si, sozlamalar, sovg'a va xabarlar, reklama, statistika (internet bo'lmasa o'yin odatdagidek)
+  const live = new Live({ save, store, game });
+  new LiveView({ ui, game, live, save, audio });
+  game.onRun = (r) => live.run(r);
+  ui.setPlayerCode(live.code);
+  addEventListener('error', (e) => { if (!e.filename || e.filename.startsWith(location.origin)) live.logError(e.message, e.error?.stack); });
+  addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r?.name !== 'RpcError') live.logError(String(r?.message || r), r?.stack); });
+  // MAXFIY ADMIN PANEL: sozlamalarda maxfiy harakat (faqat menyudan ochilgan sozlamalarda); panel kodi shundan keyin yuklanadi
+  attachGate(document.getElementById('settings'), {
+    allowed: () => game.state === 'settings' && game.from === 'menu',
+    onArm: () => { if (save.data.settings.vibrate) navigator.vibrate?.(15); },
+    onOpen: () => import('./admin/panel.js').then((m) => m.openAdmin({ game, ui, save, live, audio })).catch(() => ui.toast(t('errFiles'))),
+  });
+
   game.menu(true);
-  if (debug) window.__game = game;
-  // online qism o'yin paytida emas, menyuda bo'sh vaqtda yuklanadi (kadrlar uzilmasin)
-  const idleLoad = () => {
-    if (['play', 'count', 'dying'].includes(game.state)) { setTimeout(idleLoad, 4000); return; }
-    (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => loadOnline().catch(() => {}), { timeout: 2500 });
-  };
-  setTimeout(idleLoad, 700);
+  if (debug) { window.__game = game; window.__live = live; }
+  // birinchi aloqa o'yin yuklangach, bo'sh paytda (birinchi kadrlar uzilmasin)
+  (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => live.start(), { timeout: 2500 });
   let prev = 0;
   const loop = (now) => { requestAnimationFrame(loop); const ms = prev ? Math.max(0, now - prev) : 16; prev = now; if (document.hidden || window.__manual) return; game.frame(ms); };
   requestAnimationFrame(loop);
