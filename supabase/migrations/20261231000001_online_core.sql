@@ -1,12 +1,14 @@
--- TOSHKENT RUNNER — online tizim, 1-qism: profillar, ega huquqi, statistika, faoliyat, bloklar,
--- bildirishnomalar, qurilmalar, xatolar.
+-- TOSHKENT RUNNER — online tizim, 1-qism: profillar, ega (MINFIK) huquqi, xavfsizlik jurnali, statistika, faoliyat,
+-- bloklar, bildirishnomalar, qurilmalar, xatolar.
 --
 -- Xavfsizlik tamoyillari:
 --  * Mijoz jadvallarga to'g'ridan-to'g'ri yozmaydi: hamma yozish SECURITY DEFINER funksiyalar orqali,
 --    ular foydalanuvchini (auth.uid()), blokni va cheklovlarni tekshiradi.
---  * Ega (admin) faqat Google orqali kirgan va Google tasdiqlagan maksuzb649@gmail.com akkaunti.
+--  * Ega (admin, taxallusi MINFIK) faqat Google orqali kirgan va Google tasdiqlagan maksuzb649@gmail.com akkaunti.
 --    Tekshiruv har safar serverda auth.users + auth.identities bo'yicha qilinadi; foydalanuvchi o'zgartira
---    oladigan user_metadata ishlatilmaydi.
+--    oladigan user_metadata, taxallus, o'yinchi kodi yoki qurilma xotirasi hech qachon hisobga olinmaydi.
+--  * Ega funksiyalari qo'shimcha ravishda MFA (TOTP, aal2), oxirgi 12 soatda kiritilgan kod va bekor qilinmagan
+--    sessiyani talab qiladi. Rad etilgan har bir urinish security_events jurnaliga yoziladi.
 --  * Gmail manzili boshqa o'yinchilarga hech qachon qaytarilmaydi (faqat o'ziga va egaga).
 
 create schema if not exists private;
@@ -18,12 +20,16 @@ grant usage on schema private to postgres, service_role;
 create or replace function private.owner_email() returns text
 language sql immutable set search_path = '' as $$ select 'maksuzb649@gmail.com'::text $$;
 
-/** Ega: email tasdiqlangan, Google identifikatori shu email bilan, boshqa (parolli va h.k.) kirish usuli yo'q */
-create or replace function public.is_admin() returns boolean
+/** Egasining ommaviy taxallusi: boshqa hech kim (o'xshash yozuvlar bilan ham) ola olmaydi */
+create or replace function private.owner_nick() returns text
+language sql immutable set search_path = '' as $$ select 'MINFIK'::text $$;
+
+/** Shu foydalanuvchi egami: email tasdiqlangan, Google identifikatori shu email bilan, boshqa kirish usuli yo'q, anonim emas */
+create or replace function private.is_owner(p_user uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce((
     select true from auth.users u
-    where u.id = auth.uid()
+    where u.id = p_user and not coalesce(u.is_anonymous, false)
       and lower(u.email) = private.owner_email()
       and u.email_confirmed_at is not null
       and (u.banned_until is null or u.banned_until < now())
@@ -36,6 +42,10 @@ language sql stable security definer set search_path = '' as $$
   ), false)
 $$;
 
+/** Ega (faqat shaxsni bildiradi; ega funksiyalari bundan tashqari MFA va sessiyani ham talab qiladi — private.admin_id) */
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$ select private.is_owner(auth.uid()) $$;
+
 create or replace function private.need_user() returns uuid
 language plpgsql stable set search_path = '' as $$
 declare u uuid := auth.uid();
@@ -44,13 +54,95 @@ begin
   return u;
 end $$;
 
-create or replace function private.need_admin() returns uuid
+/** So'rov sarlavhalari (PostgREST): IP va brauzer — xavfsizlik jurnali uchun */
+create or replace function private.req_meta(out ip text, out ua text)
 language plpgsql stable set search_path = '' as $$
-declare u uuid := private.need_user();
+declare h jsonb;
 begin
-  if not public.is_admin() then raise exception 'forbidden'; end if;
-  return u;
+  begin h := nullif(current_setting('request.headers', true), '')::jsonb; exception when others then h := null; end;
+  ip := nullif(left(coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip', btrim(split_part(coalesce(h ->> 'x-forwarded-for', ''), ',', 1))), 64), '');
+  ua := left(h ->> 'user-agent', 200);
 end $$;
+
+/** Xavfsizlik hodisasi: bir xil hodisa 10 daqiqa ichida takrorlansa yangi qator emas, hisoblagich oshadi */
+create or replace function private.security_event(p_kind text, p_action text default null, p_detail jsonb default '{}'::jsonb) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare u uuid := auth.uid(); m record; eid bigint;
+begin
+  select * into m from private.req_meta();
+  select id into eid from public.security_events
+  where user_id is not distinct from u and kind = p_kind and action is not distinct from left(p_action, 60) and last_at > now() - interval '10 minutes'
+  order by id desc limit 1;
+  if eid is not null then
+    update public.security_events set hits = hits + 1, last_at = now(), ip = coalesce(m.ip, ip) where id = eid;
+  else
+    insert into public.security_events (user_id, kind, action, detail, ip, ua) values (u, p_kind, left(p_action, 60), coalesce(p_detail, '{}'::jsonb), m.ip, m.ua);
+  end if;
+end $$;
+
+/** Ega harakatlari jurnali (o'zgartirib ham, o'chirib ham bo'lmaydi) */
+create or replace function private.audit(p_action text, p_target_user uuid default null, p_target text default null, p_detail jsonb default '{}'::jsonb) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare m record; sid uuid;
+begin
+  select * into m from private.req_meta();
+  begin sid := nullif(auth.jwt() ->> 'session_id', '')::uuid; exception when others then sid := null; end;
+  insert into public.admin_audit (admin_id, action, target_user, target, detail, ip, ua, session_id)
+  values (auth.uid(), p_action, p_target_user, left(p_target, 200), coalesce(p_detail, '{}'::jsonb), m.ip, m.ua, sid);
+end $$;
+
+/** JWT da oxirgi 12 soat ichida TOTP kodi kiritilgani (amr da method = totp) */
+create or replace function private.totp_fresh() returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from jsonb_array_elements(case when jsonb_typeof(auth.jwt() -> 'amr') = 'array' then auth.jwt() -> 'amr' else '[]'::jsonb end) e
+                 where e ->> 'method' = 'totp' and coalesce((e ->> 'timestamp')::bigint, 0) > extract(epoch from now() - interval '12 hours'))
+$$;
+
+/** Ega darvozasi: shaxs (Google + email), MFA (aal2), yangi TOTP, sessiya bekor qilinmagan.
+    Rad etilsa — null qaytadi, sababi tr.denied ga yoziladi va jurnalga tushadi (xato chiqarilmaydi: jurnal saqlanib qolishi uchun). */
+create or replace function private.admin_id(p_action text default null) returns uuid
+language plpgsql volatile security definer set search_path = '' as $$
+declare u uuid := auth.uid(); j jsonb := auth.jwt(); why text; sid uuid;
+begin
+  begin sid := nullif(j ->> 'session_id', '')::uuid; exception when others then sid := null; end;
+  if u is null then why := 'not_authenticated';
+  elsif not private.is_owner(u) then why := 'forbidden';
+  elsif coalesce(j ->> 'aal', 'aal1') <> 'aal2' then why := 'mfa_required';
+  elsif not private.totp_fresh() then why := 'mfa_stale';
+  elsif sid is null or not exists (select 1 from auth.sessions s where s.id = sid and s.user_id = u and (s.not_after is null or s.not_after > now())) then why := 'session_revoked';
+  end if;
+  if why is null then return u; end if;
+  perform set_config('tr.denied', why, true);
+  perform private.security_event(case when why = 'forbidden' then 'admin_denied' else why end, p_action);
+  return null;
+end $$;
+
+/** Rad javobi: mijoz {"_denied": sabab} ni xato sifatida ko'rsatadi */
+create or replace function private.denied() returns jsonb
+language sql stable set search_path = '' as $$ select jsonb_build_object('_denied', coalesce(nullif(current_setting('tr.denied', true), ''), 'forbidden')) $$;
+
+/** Qat'iy oynali tezlik cheklovi: true — ruxsat, false — chegaradan oshdi */
+create or replace function private.rate(p_key text, p_limit integer, p_seconds integer) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+declare w timestamptz := to_timestamp(floor(extract(epoch from now()) / p_seconds) * p_seconds); n integer;
+begin
+  insert into private.rate_hits (key, window_start, hits) values (left(p_key, 120), w, 1)
+  on conflict (key, window_start) do update set hits = private.rate_hits.hits + 1
+  returning hits into n;
+  return n <= p_limit;
+end $$;
+
+/** Mehmon (anonim) akkaunt */
+create or replace function private.is_guest(p_user uuid) returns boolean
+language sql stable security definer set search_path = '' as $$ select coalesce((select is_anonymous from auth.users where id = p_user), false) $$;
+
+/** Taxallus kaliti: kichik harf, bo'shliq/ajratgichlarsiz, ko'rinishi o'xshash harf va raqamlar bitta harfga keltiriladi */
+create or replace function private.nick_key(p text) returns text
+language sql immutable set search_path = '' as $$
+  select translate(regexp_replace(lower(coalesce(p, '')), '[[:space:]_.''`´‘’ʻʼ̀-ͯ​-‏⁠-⁤﻿-]+', '', 'g'),
+    'авеёкмнорстухіјѕԁӏўқҳьгпшщ0134578|láàâäãåāéèêëēíìîïīıóòôöõōøúùûüūçşğñýÿžšč',
+    'abeekmhopctyxijsdiykxbrnwwoieastbiiaaaaaaaeeeeeiiiiiiooooooouuuuucsgnyyzsc')
+$$;
 
 /** Ommaviy fayllar manzili (avatarlar faqat shu loyiha omboridan bo'lishi mumkin) */
 create or replace function private.public_storage() returns text
@@ -69,17 +161,21 @@ create table if not exists public.profiles (
   avatar_kind text not null default 'initials' check (avatar_kind in ('initials', 'google', 'upload')),
   avatar_url text,
   age_group text check (age_group in ('u13', '13_17', '18p')),
-  dm_policy text not null default 'requests' check (dm_policy in ('everyone', 'requests', 'nobody')),
+  dm_policy text not null default 'requests' check (dm_policy in ('everyone', 'friends', 'requests', 'nobody')),
   show_online boolean not null default true,
   created_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
   last_version text,
   last_platform text,
-  nick_changed_at timestamptz
+  nick_changed_at timestamptz,
+  -- taxallus kaliti: MINFIK = m1nf1k = мinfik = Min_Fik — hammasi bitta kalit
+  nick_key text generated always as (private.nick_key(nickname)) stored,
+  is_owner boolean not null default false
 );
 create index if not exists profiles_last_seen on public.profiles (last_seen_at desc);
 create index if not exists profiles_created on public.profiles (created_at desc);
-create index if not exists profiles_nick on public.profiles (lower(nickname) text_pattern_ops);
+-- taxallus takrorlanmaydi (o'xshash yozuvlar ham); qidiruv ham shu indeks bilan
+create unique index if not exists profiles_nick_key on public.profiles (nick_key text_pattern_ops);
 
 create table if not exists public.game_stats (
   user_id uuid primary key references public.profiles (id) on delete cascade,
@@ -183,6 +279,51 @@ create table if not exists public.error_logs (
 );
 create index if not exists error_logs_time on public.error_logs (created_at desc);
 
+-- xavfsizlik hodisalari: rad etilgan ega urinishlari, MFA talab qilingan, egaga taqlid, qidiruv hujumi va h.k.
+create table if not exists public.security_events (
+  id bigint generated always as identity primary key,
+  user_id uuid,
+  kind text not null,
+  action text,
+  detail jsonb not null default '{}'::jsonb,
+  ip text,
+  ua text,
+  hits integer not null default 1,
+  created_at timestamptz not null default now(),
+  last_at timestamptz not null default now()
+);
+create index if not exists security_events_time on public.security_events (last_at desc);
+create index if not exists security_events_user on public.security_events (user_id, kind, last_at desc);
+
+-- ega harakatlari jurnali
+create table if not exists public.admin_audit (
+  id bigint generated always as identity primary key,
+  admin_id uuid,
+  action text not null,
+  target_user uuid,
+  target text,
+  detail jsonb not null default '{}'::jsonb,
+  ip text,
+  ua text,
+  session_id uuid,
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_audit_time on public.admin_audit (created_at desc);
+
+-- jurnalni hech kim (ega funksiyalari ham) o'zgartira yoki o'chira olmaydi
+create or replace function private.no_change() returns trigger
+language plpgsql set search_path = '' as $$ begin raise exception 'append_only'; end $$;
+drop trigger if exists tr_admin_audit_lock on public.admin_audit;
+create trigger tr_admin_audit_lock before update or delete on public.admin_audit for each row execute function private.no_change();
+
+-- tezlik cheklovi hisoblagichlari
+create table if not exists private.rate_hits (
+  key text not null,
+  window_start timestamptz not null,
+  hits integer not null default 0,
+  primary key (key, window_start)
+);
+
 -- haqoratli so'zlar: muntazam ifodalar (lotin va kirill harflari, ko'rinishi bir xil harflar bilan almashtirishlar ham)
 create table if not exists private.bad_words (pattern text primary key);
 
@@ -196,9 +337,11 @@ alter table public.user_blocks enable row level security;
 alter table public.notifications enable row level security;
 alter table public.user_notifications enable row level security;
 alter table public.error_logs enable row level security;
+alter table public.security_events enable row level security;
+alter table public.admin_audit enable row level security;
 
 revoke all on public.profiles, public.game_stats, public.activity, public.bans, public.user_blocks,
-  public.notifications, public.user_notifications, public.error_logs from anon, authenticated;
+  public.notifications, public.user_notifications, public.error_logs, public.security_events, public.admin_audit from anon, authenticated;
 
 grant select on public.profiles, public.user_notifications to authenticated;
 
@@ -246,15 +389,22 @@ begin
   end loop;
 end $$;
 
-/** Taxallus: 3–20 belgi, email/telefon/havola/haqorat yo'q, "admin" kabi soxta nomlar yo'q */
+/** Egasining nomiga o'xshash taxallus (MINFIK, M1NF1K, мinfik, Min_Fik ...) */
+create or replace function private.is_owner_nick(p text) returns boolean
+language sql immutable set search_path = '' as $$ select position('minfik' in private.nick_key(p)) > 0 $$;
+
+/** Taxallus: 3–20 belgi, email/telefon/havola/haqorat yo'q, "admin" kabi soxta nomlar yo'q (o'xshash harflar bilan ham) */
 create or replace function private.check_nick(p text) returns text
 language plpgsql stable set search_path = '' as $$
-declare n text := btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g')); c record;
+declare n text := btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g')); c record; k text;
 begin
   if char_length(n) < 3 or char_length(n) > 20 then raise exception 'nick_length'; end if;
-  if n ~ '[<>@/\\:;"#$%^&*()+=\[\]{}|~`!?,]' or n ~ '[[:cntrl:]]' then raise exception 'nick_chars'; end if;
+  if n ~ '[<>@/\\:;"#$%^&*()+=\[\]{}|~`!?,]' or n ~ '[[:cntrl:]]' or n ~ '[​-‏‪-‮⁠-⁤﻿]' then raise exception 'nick_chars'; end if;
   if n ~ '[0-9]{5,}' then raise exception 'nick_digits'; end if;
-  if n ~* '(admin|moder|support|owner|toshkent ?runner|оператор|админ|модер|rasmiy|official)' then raise exception 'nick_reserved'; end if;
+  k := private.nick_key(n);
+  if char_length(k) < 3 then raise exception 'nick_length'; end if;
+  if n ~* '(admin|moder|support|owner|toshkent ?runner|оператор|админ|модер|rasmiy|official)'
+     or k ~ '(admin|moder|support|owner|toshkentrunner|rasmiy|officiai)' or private.is_owner_nick(n) then raise exception 'nick_reserved'; end if;
   select * into c from private.clean_text(n);
   if c.flagged then raise exception 'nick_bad'; end if;
   return n;
@@ -276,26 +426,56 @@ begin
   return c;
 end $$;
 
+/** Boshlang'ich taxallus: takrorlanmaydi (o'xshash yozuvlar bilan ham) */
+create or replace function private.default_nick() returns text
+language plpgsql volatile set search_path = '' as $$
+declare pre text[] := array['Yuguruvchi', 'Chopqir', 'Tezkor', 'Sakrovchi', 'Uchqun', 'Shamol', 'Chaqmoq', 'Yulduz']; n text; i integer := 0;
+begin
+  loop
+    if i < 25 then n := pre[1 + floor(random() * array_length(pre, 1))::int] || lpad((floor(random() * 10000))::int::text, 4, '0');
+    else n := pre[1 + floor(random() * array_length(pre, 1))::int] || translate(substr(md5(random()::text || clock_timestamp()::text), 1, 6), '0123456789', 'abcdefghjk');
+    end if;
+    exit when not exists (select 1 from public.profiles where nick_key = private.nick_key(n));
+    i := i + 1;
+    if i > 60 then raise exception 'code_failed'; end if;
+  end loop;
+  return n;
+end $$;
+
 create or replace function private.make_profile(p_user uuid) returns void
 language plpgsql security definer set search_path = '' as $$
-declare code text;
+declare code text; tries integer := 0;
 begin
   if exists (select 1 from public.profiles where id = p_user) then return; end if;
   code := private.new_player_code();
-  insert into public.profiles (id, player_code, nickname)
-  values (p_user, code, 'Yuguruvchi' || lpad((floor(random() * 10000))::int::text, 4, '0'))
-  on conflict (id) do nothing;
+  loop
+    begin
+      insert into public.profiles (id, player_code, nickname) values (p_user, code, private.default_nick()) on conflict (id) do nothing;
+      exit;
+    exception when unique_violation then
+      tries := tries + 1; if tries > 5 then raise; end if;
+      code := private.new_player_code();
+    end;
+  end loop;
   insert into public.game_stats (user_id) values (p_user) on conflict do nothing;
   insert into public.activity (user_id, kind) values (p_user, 'signup');
 end $$;
 
-/** Faqat Google orqali ro'yxatdan o'tish: parol, telefon va anonim usullar server tomonida rad etiladi */
+/** Ro'yxatdan o'tish: Google yoki mehmon (anonim). Parol va telefon bilan ro'yxatdan o'tish server tomonida rad etiladi */
 create or replace function private.only_google() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if new.is_anonymous or coalesce(new.raw_app_meta_data ->> 'provider', '') in ('email', 'phone', 'anonymous') then
-    raise exception 'Faqat Google orqali kirish mumkin';
+  if not coalesce(new.is_anonymous, false) and coalesce(new.raw_app_meta_data ->> 'provider', '') in ('email', 'phone') then
+    raise exception 'Faqat Google yoki mehmon sifatida kirish mumkin';
   end if;
+  return new;
+end $$;
+
+/** Akkauntga faqat Google kirish usuli qo'shiladi: mehmonni parolli yoki telefonli akkauntga aylantirib bo'lmaydi */
+create or replace function private.only_google_identity() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.provider not in ('google', 'anonymous') then raise exception 'Faqat Google bilan bog‘lash mumkin'; end if;
   return new;
 end $$;
 
@@ -314,6 +494,8 @@ drop trigger if exists tr_only_google on auth.users;
 create trigger tr_only_google before insert on auth.users for each row execute function private.only_google();
 drop trigger if exists tr_user_created on auth.users;
 create trigger tr_user_created after insert on auth.users for each row execute function private.on_user_created();
+drop trigger if exists tr_only_google_identity on auth.identities;
+create trigger tr_only_google_identity before insert on auth.identities for each row execute function private.only_google_identity();
 
 -- ---------------------------------------------------------------- bloklar
 
@@ -343,6 +525,33 @@ $$;
 
 -- ---------------------------------------------------------------- foydalanuvchi funksiyalari
 
+/** Ega profili: taxallus MINFIK va ega belgisi. Ega bo'lmagan akkauntda belgi va o'xshash nom olib tashlanadi */
+create or replace function private.owner_sync(p_user uuid) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare p public.profiles;
+begin
+  select * into p from public.profiles where id = p_user;
+  if p.id is null then return; end if;
+  if private.is_owner(p_user) then
+    if p.nickname is distinct from private.owner_nick() or not p.is_owner or p.age_group is null then
+      update public.profiles set nickname = private.default_nick() where nick_key = private.nick_key(private.owner_nick()) and id <> p_user;
+      update public.profiles set nickname = private.owner_nick(), is_owner = true, age_group = coalesce(age_group, '18p'), nick_changed_at = now()
+      where id = p_user;
+      perform private.nick_changed(p_user);
+    end if;
+  elsif p.is_owner or private.is_owner_nick(p.nickname) then
+    update public.profiles set is_owner = false, nickname = private.default_nick() where id = p_user;
+    perform private.nick_changed(p_user);
+  end if;
+end $$;
+
+/** Taxallus yoki rasm o'zgardi: suhbatdoshlarga realtime orqali bildiriladi (ular a'zolar ro'yxatini yangilaydi) */
+create or replace function private.nick_changed(p_user uuid) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  update public.conversation_members set nick_rev = nick_rev + 1 where user_id = p_user and state in ('active', 'pending');
+end $$;
+
 /** Profil yo'q bo'lsa yaratadi (trigger ishlamagan holat uchun) */
 create or replace function public.profile_ensure() returns void
 language plpgsql security definer set search_path = '' as $$
@@ -362,20 +571,24 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 create or replace function public.me() returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
+language plpgsql volatile security definer set search_path = '' as $$
 declare u uuid := private.need_user(); p public.profiles; b public.bans; s public.game_stats; usr auth.users; r jsonb;
 begin
+  perform private.owner_sync(u);
   select * into p from public.profiles where id = u;
   if p.id is null then return jsonb_build_object('profile', null); end if;
   select * into usr from auth.users where id = u;
   b := private.ban_of(u);
   select * into s from public.game_stats where user_id = u;
   r := jsonb_build_object(
-    'profile', jsonb_build_object('id', p.id, 'code', p.player_code, 'nickname', p.nickname, 'avatar_kind', p.avatar_kind,
+    'profile', jsonb_build_object('id', p.id, 'nickname', p.nickname, 'avatar_kind', p.avatar_kind,
       'avatar_url', p.avatar_url, 'age_group', p.age_group, 'dm_policy', p.dm_policy, 'show_online', p.show_online,
       'created_at', p.created_at, 'email', usr.email, 'google_avatar', private.google_avatar(u),
-      'google_name', usr.raw_user_meta_data ->> 'full_name'),
-    'is_admin', public.is_admin(),
+      'owner', p.is_owner, 'guest', coalesce(usr.is_anonymous, false),
+      'nick_changed_at', p.nick_changed_at),
+    'is_admin', private.is_owner(u),
+    'friends', (select count(*) from public.friendships f where (f.user_a = u or f.user_b = u) and f.status = 'accepted'),
+    'friend_requests', (select count(*) from public.friendships f where (f.user_a = u or f.user_b = u) and f.status = 'pending' and f.requested_by <> u),
     'ban', case when b.id is null then null else jsonb_build_object('scope', b.scope, 'reason', b.reason, 'until', b.until, 'since', b.created_at) end,
     'stats', case when s.user_id is null then null else jsonb_build_object('runs', s.runs, 'best_distance', s.best_distance, 'best_score', s.best_score,
       'total_distance', s.total_distance, 'total_coins', s.total_coins, 'play_seconds', s.play_seconds, 'max_region', s.max_region,
@@ -389,13 +602,30 @@ end $$;
 /** Birinchi sozlash: taxallus va yosh guruhi (chat uchun majburiy) */
 create or replace function public.profile_setup(p_nickname text, p_age_group text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare u uuid := private.need_member(); n text := private.check_nick(p_nickname);
+declare u uuid := private.need_member(); n text;
 begin
   if p_age_group not in ('u13', '13_17', '18p') then raise exception 'bad_age'; end if;
-  update public.profiles set nickname = n, age_group = p_age_group,
-    dm_policy = case when p_age_group = '18p' then dm_policy else (case when dm_policy = 'everyone' then 'requests' else dm_policy end) end,
-    nick_changed_at = now()
-  where id = u;
+  if private.is_owner(u) then
+    -- egasining taxallusi doim MINFIK
+    update public.profiles set age_group = p_age_group where id = u;
+    perform private.owner_sync(u);
+  else
+    if private.is_owner_nick(p_nickname) then
+      perform private.security_event('owner_impersonation', 'profile_setup', jsonb_build_object('nick', left(p_nickname, 40)));
+      perform set_config('tr.denied', 'nick_reserved', true);
+      return private.denied();
+    end if;
+    n := private.check_nick(p_nickname);
+    if exists (select 1 from public.profiles where nick_key = private.nick_key(n) and id <> u) then raise exception 'nick_taken'; end if;
+    begin
+      update public.profiles set nickname = n, age_group = p_age_group,
+        dm_policy = case when p_age_group = '18p' then dm_policy else (case when dm_policy = 'everyone' then 'requests' else dm_policy end) end,
+        nick_changed_at = now()
+      where id = u;
+    exception when unique_violation then raise exception 'nick_taken';
+    end;
+    perform private.nick_changed(u);
+  end if;
   insert into public.activity (user_id, kind, meta) values (u, 'setup', jsonb_build_object('age_group', p_age_group));
   return public.me();
 end $$;
@@ -407,13 +637,24 @@ declare u uuid := private.need_member(); p public.profiles; n text; pre text;
 begin
   select * into p from public.profiles where id = u;
   if p_nickname is not null and p_nickname is distinct from p.nickname then
+    if p.is_owner then raise exception 'nick_locked'; end if;
+    if private.is_owner_nick(p_nickname) then
+      perform private.security_event('owner_impersonation', 'profile_update', jsonb_build_object('nick', left(p_nickname, 40)));
+      perform set_config('tr.denied', 'nick_reserved', true);
+      return private.denied();
+    end if;
     n := private.check_nick(p_nickname);
     if (select count(*) from public.activity where user_id = u and kind = 'nick' and created_at > now() - interval '1 day') >= 5 then raise exception 'rate_limit'; end if;
-    update public.profiles set nickname = n, nick_changed_at = now() where id = u;
+    if exists (select 1 from public.profiles where nick_key = private.nick_key(n) and id <> u) then raise exception 'nick_taken'; end if;
+    begin
+      update public.profiles set nickname = n, nick_changed_at = now() where id = u;
+    exception when unique_violation then raise exception 'nick_taken';
+    end;
     insert into public.activity (user_id, kind, meta) values (u, 'nick', jsonb_build_object('from', p.nickname, 'to', n));
+    perform private.nick_changed(u);
   end if;
   if p_dm_policy is not null then
-    if p_dm_policy not in ('everyone', 'requests', 'nobody') then raise exception 'bad_value'; end if;
+    if p_dm_policy not in ('everyone', 'friends', 'requests', 'nobody') then raise exception 'bad_value'; end if;
     if p_dm_policy = 'everyone' and coalesce(p.age_group, 'u13') <> '18p' then raise exception 'minor_policy'; end if;
     update public.profiles set dm_policy = p_dm_policy where id = u;
   end if;
@@ -434,6 +675,7 @@ begin
     else
       raise exception 'bad_value';
     end if;
+    perform private.nick_changed(u);
   end if;
   return public.me();
 end $$;
@@ -444,6 +686,7 @@ language plpgsql security definer set search_path = '' as $$
 declare u uuid := private.need_user(); last_s timestamptz;
 begin
   if not exists (select 1 from public.profiles where id = u) then perform private.make_profile(u); end if;
+  perform private.owner_sync(u);
   update public.profiles set last_seen_at = now(), last_version = left(coalesce(p_version, last_version), 20),
     last_platform = left(coalesce(p_platform, last_platform), 20) where id = u;
   select max(created_at) into last_s from public.activity where user_id = u and kind = 'session';
@@ -453,7 +696,8 @@ begin
   return jsonb_build_object(
     'unread_notifications', (select count(*) from public.user_notifications where user_id = u and read_at is null),
     'ban', (select case when b.id is null then null else jsonb_build_object('scope', b.scope, 'reason', b.reason, 'until', b.until) end from private.ban_of(u) b),
-    'is_admin', public.is_admin());
+    'is_admin', private.is_owner(u),
+    'friend_requests', (select count(*) from public.friendships f where (f.user_a = u or f.user_b = u) and f.status = 'pending' and f.requested_by <> u));
 end $$;
 
 /** Yugurish natijasi (mantiqiy chegaralar bilan); 8 soniyadan tez-tez yozilmaydi */
@@ -535,6 +779,7 @@ begin
   if not exists (select 1 from public.profiles where id = p_user) then raise exception 'not_found'; end if;
   if (select count(*) from public.user_blocks where blocker = u) >= 500 then raise exception 'limit'; end if;
   insert into public.user_blocks (blocker, blocked) values (u, p_user) on conflict do nothing;
+  delete from public.friendships where user_a = least(u, p_user) and user_b = greatest(u, p_user);
   insert into public.activity (user_id, kind, meta) values (u, 'block_user', jsonb_build_object('user', p_user));
 end $$;
 
@@ -580,4 +825,20 @@ language plpgsql security definer set search_path = '' as $$
 declare u uuid := private.need_user();
 begin
   delete from private.push_devices where id = p_device and user_id = u;
+end $$;
+
+/** Taxallus bo'shmi (yozayotganda tekshirish uchun; daqiqasiga 30 marta) */
+create or replace function public.nick_check(p_nickname text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare u uuid := private.need_member(); n text;
+begin
+  if not private.rate('nick:' || u::text, 30, 60) then return jsonb_build_object('ok', false, 'code', 'rate_limit'); end if;
+  if private.is_owner(u) then return jsonb_build_object('ok', false, 'code', 'nick_locked'); end if;
+  begin
+    n := private.check_nick(p_nickname);
+  exception when raise_exception then
+    return jsonb_build_object('ok', false, 'code', sqlerrm);
+  end;
+  if exists (select 1 from public.profiles where nick_key = private.nick_key(n) and id <> u) then return jsonb_build_object('ok', false, 'code', 'nick_taken'); end if;
+  return jsonb_build_object('ok', true, 'nickname', n);
 end $$;

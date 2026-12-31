@@ -1,27 +1,41 @@
 # Server sinovlari (mahalliy Supabase'ga o'xshash muhitda): RLS, ega huquqi, chat cheklovlari, moderatsiya, bildirishnomalar.
 # Har bir chaqiruv haqiqiy roldan (authenticated / anon) va JWT da'vosi (sub) bilan bajariladi.
-import psycopg2, json, uuid, sys, os
+import psycopg2, json, uuid, sys, os, time
+OWNER_EMAIL = os.environ.get('OWNER_EMAIL', 'owner.test@example.com')
 DB = dict(host=os.environ.get('PGHOST', '127.0.0.1'), dbname=os.environ.get('PGDB', 'trtest'), user='postgres', password=os.environ.get('PGPASS', 'test'))
 conn = psycopg2.connect(**DB); conn.autocommit = True
 R = []
 def ok(name, cond, extra=''):
     R.append((name, bool(cond))); print(('OK   ' if cond else 'FAIL ') + name + ('' if cond else f'  — {extra}'), flush=True)
 
-def run(sql, args=None, user=None, role=None):
+CLAIMS = {}   # foydalanuvchi -> doimiy qo'shimcha da'volar (masalan ega: aal2, amr, session_id)
+def run(sql, args=None, user=None, role=None, claims=None):
     cur = conn.cursor(); cur.execute('reset role')
     role = role or ('authenticated' if user else None)
-    cur.execute("select set_config('request.jwt.claims', %s, false)", (json.dumps({'sub': user, 'role': role}) if user else (json.dumps({'role': 'anon'}) if role == 'anon' else ''),))
+    cl = {'sub': user, 'role': role, **CLAIMS.get(user, {}), **(claims or {})} if user else ({'role': 'anon'} if role == 'anon' else None)
+    cur.execute("select set_config('request.jwt.claims', %s, false)", (json.dumps(cl) if cl else '',))
     if role: cur.execute(f'set role {role}')
     try:
         cur.execute(sql, args)
         return cur.fetchall() if cur.description else None
     finally:
         cur.execute('reset role')
-def one(sql, args=None, user=None, role=None):
-    r = run(sql, args, user, role); return r[0][0] if r else None
-def err(sql, args=None, user=None, role=None):
-    try: run(sql, args, user, role); return None
+def one(sql, args=None, user=None, role=None, claims=None):
+    r = run(sql, args, user, role, claims); return r[0][0] if r else None
+def err(sql, args=None, user=None, role=None, claims=None):
+    try: run(sql, args, user, role, claims); return None
     except psycopg2.Error as e: return (e.diag.message_primary or str(e)).strip()
+def den(sql, args=None, user=None, role=None, claims=None):
+    # rad javobi: ega funksiyalari xato chiqarmaydi, {"_denied": sabab} qaytaradi (jurnal saqlanib qolishi uchun)
+    try: r = one(sql, args, user, role, claims)
+    except psycopg2.Error as e: return 'error:' + (e.diag.message_primary or str(e)).strip()
+    return r.get('_denied') if isinstance(r, dict) else None
+def mfa(uid, aal='aal2', totp_age=60):
+    # ega uchun haqiqiy sessiya qatori va JWT da'volari (Supabase Auth beradigan ko'rinishda)
+    run("delete from auth.sessions where user_id = %s", (uid,))
+    sid = one("insert into auth.sessions (user_id, aal, user_agent, ip) values (%s, %s, 'pytest', '10.0.0.1') returning id::text", (uid, aal))
+    CLAIMS[uid] = {'aal': aal, 'session_id': sid, 'amr': [{'method': 'oauth', 'timestamp': int(time.time()) - 3600}, {'method': 'totp', 'timestamp': int(time.time()) - totp_age}]}
+    return sid
 def age(uid, mins=3):   # spam cheklovlariga tegmaslik uchun foydalanuvchi xabarlarini "eskirtirish"
     run("update public.messages set created_at = created_at - make_interval(mins => %s) where sender_id = %s", (mins, uid))
 
@@ -33,37 +47,67 @@ def mkuser(email, name, provider='google', verified=True, extra_meta=None):
         (uid, provider, str(uuid.uuid4()) if provider == 'google' else email, json.dumps({'email': email, 'email_verified': verified, 'sub': uid, 'avatar_url': f'https://lh3.googleusercontent.com/a/{uid[:8]}=s96-c'})))
     return uid
 
+def mkguest():
+    uid = str(uuid.uuid4())
+    run("insert into auth.users (id, email, is_anonymous, raw_app_meta_data) values (%s, null, true, '{}')", (uid,))
+    return uid
+
+# sinov muhitida egasining emaili
+run("create or replace function private.owner_email() returns text language sql immutable set search_path = '' as $$ select %s::text $$", (OWNER_EMAIL,))
+
 # ---------------------------------------------------------------- ro'yxatdan o'tish
-OWNER = mkuser('maksuzb649@gmail.com', 'Maks')
+OWNER = mkuser(OWNER_EMAIL, 'Maks')
 ALI = mkuser('ali.test@gmail.com', 'Ali Valiyev')
 ZAR = mkuser('zarina.test@gmail.com', 'Zarina')
 KID = mkuser('kid.test@gmail.com', 'Kid')
 SPM = mkuser('spam.test@gmail.com', 'Spam')
-EVIL = mkuser('evil.test@gmail.com', 'Evil', extra_meta={'is_admin': True, 'role': 'admin', 'email': 'maksuzb649@gmail.com'})
+EVIL = mkuser('evil.test@gmail.com', 'Evil', extra_meta={'is_admin': True, 'role': 'admin', 'email': OWNER_EMAIL})
 e = err("insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values (gen_random_uuid(), 'pw@x.com', now(), '{\"provider\":\"email\"}')")
 ok('email/parol bilan ro\'yxatdan o\'tish serverda rad etildi', e and 'Google' in e, e)
-e = err("insert into auth.users (id, email, is_anonymous, raw_app_meta_data) values (gen_random_uuid(), null, true, '{}')")
-ok('anonim akkaunt rad etildi', e is not None, e)
+GST = mkguest()
+gme = one("select public.me()", user=GST)
+ok('mehmon (anonim) akkaunt: profil avtomatik, takrorlanmas taxallus', gme['profile']['guest'] is True and gme['profile']['nickname'] and gme['is_admin'] is False, gme)
+ok('mehmon akkauntga email/parol identifikatori qo\'shib bo\'lmaydi', err("insert into auth.identities (user_id, provider, provider_id, identity_data) values (%s, 'email', 'g@x.com', '{}')", (GST,)) is not None)
 ok('Google akkauntiga profil avtomatik yaratildi', one("select count(*) from public.profiles where id in (%s,%s,%s)", (OWNER, ALI, ZAR)) == 3)
 code = one("select player_code from public.profiles where id = %s", (ALI,))
 ok('o\'yinchi kodi TR + 6 belgi', code and code.startswith('TR') and len(code) == 8, code)
 
 # ---------------------------------------------------------------- ega huquqi
-ok('ega: maksuzb649@gmail.com (Google, tasdiqlangan) — admin', one("select public.is_admin()", user=OWNER) is True)
+ok('ega: egasining emaili (Google, tasdiqlangan) — admin', one("select public.is_admin()", user=OWNER) is True)
 ok('oddiy o\'yinchi — admin emas', one("select public.is_admin()", user=ALI) is False)
 ok('user_metadata da "is_admin" yozgan — admin emas', one("select public.is_admin()", user=EVIL) is False)
 _e = err("select public.is_admin()", role='anon')
 ok('kirmagan (anon) — is_admin funksiyasiga ham ruxsat yo\'q', _e and 'permission denied' in _e, _e)
-ok('oddiy o\'yinchi admin_stats → forbidden', 'forbidden' in (err("select public.admin_stats()", user=ALI) or ''))
+ok('oddiy o\'yinchi admin_stats → forbidden', den("select public.admin_stats()", user=ALI) == 'forbidden')
+ok('rad etilgan urinish xavfsizlik jurnalida qoldi', one("select count(*) from public.security_events where user_id = %s and kind = 'admin_denied' and action = 'admin_stats'", (ALI,)) == 1)
+den("select public.admin_stats()", user=ALI)
+ok('takroriy urinishlar bitta qatorda hisoblanadi', one("select hits from public.security_events where user_id = %s and kind = 'admin_denied'", (ALI,)) == 2)
+ok('mehmon ega funksiyasini chaqira olmaydi', den("select public.admin_players()", user=GST) == 'forbidden')
 ok('anon admin_stats → ruxsat yo\'q', err("select public.admin_stats()", role='anon') is not None)
 # egaga parolli identifikator qo'shilsa — egalik yo'qoladi (akkauntni egallab olish himoyasi)
-run("insert into auth.identities (user_id, provider, provider_id, identity_data) values (%s, 'email', 'x', '{}')", (OWNER,))
+ok('egaga parolli kirish usulini qo\'shib bo\'lmaydi (trigger)', err("insert into auth.identities (user_id, provider, provider_id, identity_data) values (%s, 'email', 'x', '{}')", (OWNER,)) is not None)
+# trigger chetlab o'tilgan taqdirda ham (masalan, ma'lumotlar bazasiga to'g'ridan-to'g'ri yozilsa) egalik yo'qoladi
+run("set session_replication_role = replica; insert into auth.identities (user_id, provider, provider_id, identity_data) values (%s, 'email', 'x', '{}'); set session_replication_role = default", (OWNER,))
 ok('egaga boshqa (parolli) kirish usuli qo\'shilsa — admin emas', one("select public.is_admin()", user=OWNER) is False)
 run("delete from auth.identities where user_id = %s and provider = 'email'", (OWNER,))
 run("update auth.identities set identity_data = jsonb_set(identity_data, '{email_verified}', 'false') where user_id = %s", (OWNER,))
 ok('Google emailni tasdiqlamagan bo\'lsa — admin emas', one("select public.is_admin()", user=OWNER) is False)
 run("update auth.identities set identity_data = jsonb_set(identity_data, '{email_verified}', 'true') where user_id = %s", (OWNER,))
 ok('ega qaytadan admin', one("select public.is_admin()", user=OWNER) is True)
+# MFA va sessiya nazorati
+ok('ega MFAsiz (aal1) → mfa_required', den("select public.admin_stats()", user=OWNER, claims={'aal': 'aal1'}) == 'mfa_required')
+st0 = one("select public.admin_status()", user=OWNER)
+ok('admin_status: ega, MFA hali yo\'q, panel tayyor emas', st0['owner'] is True and st0['ready'] is False and st0['aal'] == 'aal1')
+ok('oddiy o\'yinchi uchun admin_status hech narsa bermaydi', one("select public.admin_status()", user=ALI) == {'owner': False})
+OWNER_SID = mfa(OWNER, totp_age=13 * 3600)
+ok('TOTP 12 soatdan eski → mfa_stale', den("select public.admin_stats()", user=OWNER) == 'mfa_stale')
+OWNER_SID = mfa(OWNER)
+ok('ega + aal2 + yangi TOTP + tirik sessiya → ruxsat', den("select public.admin_stats()", user=OWNER) is None and one("select public.admin_stats()", user=OWNER)['total_players'] >= 6)
+ok('admin_status: panel tayyor', one("select public.admin_status()", user=OWNER)['ready'] is True)
+run("delete from auth.sessions where id = %s", (OWNER_SID,))
+ok('sessiya bekor qilinsa (boshqa qurilmadan) → session_revoked', den("select public.admin_stats()", user=OWNER) == 'session_revoked')
+OWNER_SID = mfa(OWNER)
+ok('ega taxallusi avtomatik MINFIK, ega belgisi bilan', one("select public.me()", user=OWNER)['profile']['nickname'] == 'MINFIK' and one("select is_owner from public.profiles where id = %s", (OWNER,)) is True)
 
 # ---------------------------------------------------------------- profil va jadvalga to'g'ridan-to'g'ri kirish
 me = one("select public.me()", user=ALI)
@@ -72,6 +116,10 @@ ok('boshqa o\'yinchi profili jadvaldan ko\'rinmaydi (RLS)', one("select count(*)
 ok('jadvalga to\'g\'ridan-to\'g\'ri yozib bo\'lmaydi', err("update public.profiles set nickname = 'x'", user=ALI) is not None)
 ok('bans jadvaliga yozib bo\'lmaydi', err("insert into public.bans (user_id, reason) values (%s, 'xx')", (ALI,), user=ALI) is not None)
 ok('chat yosh tanlanmaguncha yopiq', 'age_required' in (err("select public.chat_open_direct(%s)", (ZAR,), user=ALI) or ''))
+for nick in ('MINFIK', 'm1nf1k', 'Min_Fik', 'MlNFlK', 'мinfik', 'MINFIK2', 'xMINFIKx'):
+    ok(f'egasining nomi "{nick}" band', den("select public.profile_setup(%s, '13_17')", (nick,), user=ALI) == 'nick_reserved')
+ok('egaga taqlid urinishi jurnalda', one("select hits from public.security_events where user_id = %s and kind = 'owner_impersonation'", (ALI,)) >= 7)
+ok('egasining nomi "MINF1K" — boshqa ro\'yxatdagi tekshiruvda ham band', one("select public.nick_check('MINF1K')", user=ALI)['code'] == 'nick_reserved')
 for nick, code_ in [('ab', 'nick_length'), ('Admin_Boss', 'nick_reserved'), ('Ali<script>', 'nick_chars'), ('Ali 99890123', 'nick_digits'), ('Ali a@b.uz', 'nick_chars')]:
     ok(f'taxallus "{nick}" → {code_}', code_ in (err("select public.profile_setup(%s, '13_17')", (nick,), user=ALI) or ''))
 ok('taxallusda haqorat → nick_bad', 'nick_bad' in (err("select public.profile_setup('suka777', '13_17')", user=ALI) or ''))
@@ -79,12 +127,23 @@ r = one("select public.profile_setup('Ali_Runner', '13_17')", user=ALI)
 ok('profil sozlandi (13–17)', r['profile']['nickname'] == 'Ali_Runner' and r['profile']['age_group'] == '13_17')
 one("select public.profile_setup('Zarina', '18p')", user=ZAR); one("select public.profile_setup('Kichkina', 'u13')", user=KID)
 one("select public.profile_setup('Spamchi', '18p')", user=SPM); one("select public.profile_setup('Maks', '18p')", user=OWNER)
+ok('ega boshqa taxallus tanlay olmaydi (MINFIK qoladi)', one("select nickname from public.profiles where id = %s", (OWNER,)) == 'MINFIK')
+ok('ega taxallusini o\'zgartira olmaydi', 'nick_locked' in (err("select public.profile_update(p_nickname => 'BoshqaNom')", user=OWNER) or ''))
+# takrorlanmas taxallus (o'xshash yozuvlar ham)
+for nick in ('Ali_Runner', 'ali runner', 'ALIRUNNER', 'A1i_Runner', 'Аli_Runner'):
+    ok(f'taxallus band: "{nick}"', 'nick_taken' in (err("select public.profile_update(p_nickname => %s)", (nick,), user=ZAR) or ''))
+ok('nick_check: band taxallus', one("select public.nick_check('ali.runner')", user=ZAR) == {'ok': False, 'code': 'nick_taken'})
+ok('nick_check: bo\'sh taxallus', one("select public.nick_check('Zarina_2')", user=ZAR)['ok'] is True)
 ok('18 yoshgacha "Hamma yoza oladi" tanlovi yopiq', 'minor_policy' in (err("select public.profile_update(p_dm_policy => 'everyone')", user=ALI) or ''))
 ok('13 yoshgacha — chat yopiq', 'chat_disabled' in (err("select public.chat_open_direct(%s)", (ZAR,), user=KID) or ''))
 ok('qidiruvda 13 yoshgacha ko\'rinmaydi', not [x for x in one("select public.search_players('Kichk')", user=ZAR)])
 srch = one("select public.search_players('ali')", user=ZAR)
-ok('qidiruv: taxallus bo\'yicha topildi, email yo\'q', srch and srch[0]['nickname'] == 'Ali_Runner' and 'email' not in json.dumps(srch))
-ok('qidiruv: TR-kod bo\'yicha', one("select public.search_players(%s)", (code,), user=ZAR)[0]['id'] == ALI)
+ok('qidiruv: taxallus bo\'yicha topildi, email va o\'yinchi kodi yo\'q', srch and srch[0]['nickname'] == 'Ali_Runner' and 'email' not in json.dumps(srch) and 'code' not in srch[0] and code not in json.dumps(srch))
+ok('qidiruv: o\'xshash harflar bilan ham topadi ("A1i run")', one("select public.search_players('A1i run')", user=ZAR)[0]['id'] == ALI)
+ok('qidiruv natijasida online holati va do\'stlik holati', 'online' in srch[0] and srch[0]['friend'] == 'none')
+ok('o\'yinchi kodi bo\'yicha topilmaydi (kod foydalanuvchilarga ko\'rsatilmaydi)', one("select public.search_players(%s)", (code,), user=ZAR) == [])
+ok('me() da o\'yinchi kodi yo\'q', 'code' not in one("select public.me()", user=ALI)['profile'])
+ok('egani MINFIK deb qidirsa topiladi, ega belgisi bilan', [x for x in one("select public.search_players('minfik')", user=ZAR) if x['id'] == OWNER and x['owner'] is True] != [])
 ok('avatar faqat o\'z ombori papkasidan', 'bad_avatar' in (err("select public.profile_update(p_avatar_kind => 'upload', p_avatar_url => 'https://evil.com/storage/v1/object/public/avatars/x.jpg')", user=ALI) or ''))
 # user_metadata ni foydalanuvchi o'zi o'zgartira oladi (auth.updateUser) — Google rasmi faqat Google bergan ma'lumotdan olinadi
 run("update auth.users set raw_user_meta_data = raw_user_meta_data || '{\"avatar_url\": \"https://evil.example/track.png\"}' where id = %s", (ALI,))
@@ -238,7 +297,9 @@ ok('bloklandi (1 soat, to\'liq)', b['scope'] == 'all' and b['until'] is not None
 ok('bloklangan me() da ban ko\'rinadi', one("select public.me()", user=SPM)['ban']['reason'] == 'Spam tarqatdi')
 ok('to\'liq bloklangan qidira olmaydi', 'banned' in (err("select public.search_players('ali')", user=SPM) or ''))
 ok('bloklanganga sabab bildirishnomasi', 'Spam tarqatdi' in one("select body from public.user_notifications where user_id = %s and kind = 'moderation' order by id desc limit 1", (SPM,)))
-ok('blokdan chiqarish', one("select public.admin_unblock(%s, 'kechirildi')", (SPM,), user=OWNER) == 1 and one("select public.me()", user=SPM)['ban'] is None)
+ok('blokdan chiqarish', one("select public.admin_unblock(%s, 'kechirildi')", (SPM,), user=OWNER)['lifted'] == 1 and one("select public.me()", user=SPM)['ban'] is None)
+ok('bloklash va blokdan chiqarish ega jurnalida', one("select count(*) from public.admin_audit where action in ('block', 'unblock') and target_user = %s", (SPM,)) == 2)
+ok('ega jurnalini o\'zgartirib bo\'lmaydi (ega uchun ham)', err("delete from public.admin_audit") is not None and err("update public.admin_audit set action = 'x'") is not None)
 n = one("select public.admin_notify('all', null, 'Yangi mavsum', 'Ertadan musobaqa', 'announcement')", user=OWNER)
 ok('hammaga e\'lon: har bir o\'yinchiga', n['recipients'] == one("select count(*) from public.profiles"))
 ok('e\'lon chatlar ro\'yxati tepasida', one("select public.chat_list()", user=ALI)['announcement']['title'] == 'Yangi mavsum')
@@ -247,7 +308,7 @@ ok('bitta o\'yinchiga bildirishnoma', n1['recipients'] == 1)
 ok('tarixda o\'qilganlar soni', any(x['id'] == n1['id'] and x['read'] == 0 for x in one("select public.admin_notifications()", user=OWNER)))
 one("select public.notif_read(null)", user=ALI)
 ok('o\'qilgach tarixda 1', any(x['id'] == n1['id'] and x['read'] == 1 for x in one("select public.admin_notifications()", user=OWNER)))
-ok('oddiy o\'yinchi bildirishnoma yubora olmaydi', 'forbidden' in (err("select public.admin_notify('all', null, 'x', 'y')", user=ALI) or ''))
+ok('oddiy o\'yinchi bildirishnoma yubora olmaydi', den("select public.admin_notify('all', null, 'x', 'y')", user=ALI) == 'forbidden' and one("select count(*) from public.notifications where title = 'x'") == 0)
 
 # ---------------------------------------------------------------- shaxsiy yozishmaga moderatsiya kirishi
 ok('ruxsatsiz yozishma o\'qilmaydi → access_required', 'access_required' in (err("select public.admin_conversation_messages(%s)", (C,), user=OWNER) or ''))
@@ -265,7 +326,7 @@ ok('shikoyat hal qilindi, xabar o\'chirildi, shikoyatchiga xabar', one("select s
    and one("select deleted_at is not null from public.messages where id = %s", (bad,)) and one("select count(*) from public.user_notifications where user_id = %s and title like 'Shikoyatingiz%%'", (ALI,)) == 1)
 run("select public.admin_group_set(%s, true)", (G,), user=OWNER)
 ok('guruhni yopish → yozib bo\'lmaydi', 'locked' in (err("select public.chat_send(%s, 'text', 'x')", (G,), user=ALI) or ''))
-ok('oddiy o\'yinchi guruhni yopa olmaydi', 'forbidden' in (err("select public.admin_group_set(%s, false)", (G,), user=ALI) or ''))
+ok('oddiy o\'yinchi guruhni yopa olmaydi', den("select public.admin_group_set(%s, false)", (G,), user=ALI) == 'forbidden' and one("select locked from public.conversations where id = %s", (G,)) is True)
 # profil shikoyati: faqat shikoyatchi bilan shikoyat qilingan o'rtasidagi suhbat ochiladi
 prid = one("select public.report_create(p_target => %s, p_reason => 'abuse')", (ZAR,), user=ALI)
 ok('profil shikoyati: ega panelida ikkalasi o\'rtasidagi suhbat ko\'rsatiladi', one("select public.admin_report(%s)", (prid,), user=OWNER)['direct_id'] == C)
@@ -354,7 +415,7 @@ reps = one("select public.admin_reports('open')", user=OWNER)
 ok('ega: ochiq shikoyatlar ro\'yxati', len(reps) >= 2 and all(x['status'] == 'open' for x in reps))
 rd = one("select public.admin_report(%s)", (reps[0]['id'],), user=OWNER)
 ok('ega: shikoyat tafsiloti (dalil, shikoyatchi, nishon)', rd['evidence'] is not None and rd['reporter'] and rd['target'])
-ok('oddiy o\'yinchi shikoyatlarni ko\'ra olmaydi', 'forbidden' in (err("select public.admin_reports('open')", user=ALI) or ''))
+ok('oddiy o\'yinchi shikoyatlarni ko\'ra olmaydi', den("select public.admin_reports('open')", user=ALI) == 'forbidden')
 ev_msg = next((x for x in one("select evidence from public.reports where id = %s", (reps[0]['id'],)) if x.get('id')), None)
 ok('sababsiz xabar o\'chirish → reason_required', 'reason_required' in (err("select public.admin_delete_message(%s, '')", (ev_msg['id'],), user=OWNER) or ''))
 run("select public.admin_delete_message(%s, 'Spam xabar')", (ev_msg['id'],), user=OWNER)
@@ -370,5 +431,133 @@ run("select public.admin_group_kick(%s, %s, 'Qoidabuzarlik')", (G, ZAR), user=OW
 ok('ega guruhdan chiqardi', one("select state from public.conversation_members where conversation_id = %s and user_id = %s", (G, ZAR)) == 'removed')
 run("select public.admin_group_kick(%s, %s, 'Sinov')", (G, ALI), user=OWNER)
 ok('ega chiqarilsa egalik o\'tadi yoki guruh bo\'sh qoladi', one("select count(*) from public.conversation_members where conversation_id = %s and role = 'owner' and state = 'active'", (G,)) <= 1)
+
+# ---------------------------------------------------------------- do'stlar
+F1 = mkuser('friend1.test@gmail.com', 'Dilshod'); F2 = mkuser('friend2.test@gmail.com', 'Malika')
+one("select public.profile_setup('Dilshod', '18p')", user=F1); one("select public.profile_setup('Malika', '13_17')", user=F2)
+ok('do\'stlik so\'rovi yuborildi', one("select public.friend_request(%s)", (F2,), user=F1)['friend'] == 'outgoing')
+ok('qayta yuborilsa — o\'sha holat', one("select public.friend_request(%s)", (F2,), user=F1)['friend'] == 'outgoing')
+ok('qabul qiluvchiga bildirishnoma (realtime orqali keladi)', one("select count(*) from public.user_notifications where user_id = %s and data ->> 'type' = 'friend_request'", (F2,)) == 1)
+fl = one("select public.friends_list()", user=F2)
+ok('kelgan so\'rovlar ro\'yxatida, email va kod yo\'q', len(fl['incoming']) == 1 and fl['incoming'][0]['id'] == F1 and 'email' not in json.dumps(fl) and 'code' not in json.dumps(fl))
+ok('profil kartasida holat: incoming', one("select public.profile_card(%s)", (F1,), user=F2)['friend'] == 'incoming')
+ok('o\'ziga so\'rov qabul qila olmaydi', 'not_found' in (err("select public.friend_respond(%s, true)", (F2,), user=F1) or ''))
+ok('qabul qilindi → do\'st', one("select public.friend_respond(%s, true)", (F1,), user=F2)['friend'] == 'friends')
+ok('yuboruvchiga "qabul qilindi" bildirishnomasi', one("select count(*) from public.user_notifications where user_id = %s and data ->> 'type' = 'friend_accepted'", (F1,)) == 1)
+ok('do\'stlar ro\'yxatida (online holati bilan)', [x for x in one("select public.friends_list()", user=F1)['friends'] if x['id'] == F2 and 'online' in x] != [])
+run("update public.profiles set dm_policy = 'friends' where id = %s", (F2,))
+CF = one("select public.chat_open_direct(%s)", (F2,), user=F1)
+ok('do\'stga yozish darhol ochiq (so\'rovsiz)', one("select state from public.conversation_members where conversation_id = %s and user_id = %s", (CF, F2)) == 'active')
+ok('"faqat do\'stlar" sozlamasi: begona yoza olmaydi', 'friends_only' in (err("select public.chat_open_direct(%s)", (F2,), user=X1) or ''))
+ok('"faqat do\'stlar": begonaning kartasida yozish yopiq', one("select public.profile_card(%s)", (F2,), user=X1)['can_message'] is False)
+one("select public.user_block(%s)", (F2,), user=F1)
+ok('bloklash do\'stlikni bekor qiladi', one("select public.friends_list()", user=F1)['friends'] == [] and one("select public.profile_card(%s)", (F1,), user=F2)['friend'] == 'none')
+ok('bloklagan odamga so\'rov yuborib bo\'lmaydi', 'blocked' in (err("select public.friend_request(%s)", (F1,), user=F2) or ''))
+one("select public.user_unblock(%s)", (F2,), user=F1)
+one("select public.friend_request(%s)", (F2,), user=F1)
+ok('o\'z so\'rovini bekor qilish', one("select public.friend_remove(%s)", (F2,), user=F1)['friend'] == 'none')
+ok('13 yoshgacha do\'stlik so\'rovi yubora olmaydi', 'chat_disabled' in (err("select public.friend_request(%s)", (F1,), user=KID) or ''))
+ok('13 yoshgachaga so\'rov yuborib bo\'lmaydi', 'user_unavailable' in (err("select public.friend_request(%s)", (KID,), user=F1) or ''))
+# ikki tomonlama so'rov — darhol do'st
+one("select public.friend_request(%s)", (X2,), user=F1)
+ok('qarshi so\'rov → darhol do\'st', one("select public.friend_request(%s)", (F1,), user=X2)['friend'] == 'friends')
+
+# ---------------------------------------------------------------- mehmon cheklovlari va Google bilan bog'lash
+one("select public.profile_setup('Mehmon_Bola', '18p')", user=GST)
+ok('mehmon guruh ocha olmaydi', 'guest_limit' in (err("select public.chat_create_group('Mehmonlar', %s::uuid[])", ([F1],), user=GST) or ''))
+CG = one("select public.chat_open_direct(%s)", (F1,), user=GST)
+one("select public.chat_accept(%s)", (CG,), user=F1)
+run("update public.profiles set created_at = now() - interval '1 day' where id = %s", (GST,))
+for i in range(3): one("select public.chat_send(%s, 'text', %s)", (CG, f'mehmon {i}'), user=GST)
+ok('mehmonga qattiqroq tezlik cheklovi (10 soniyada 3)', 'rate_limit' in (err("select public.chat_send(%s, 'text', 'to''rtinchi')", (CG,), user=GST) or ''))
+ok('mehmonni boshqalar ham taxallus bo\'yicha topadi', [x for x in one("select public.search_players('mehmon_b')", user=F1) if x['id'] == GST] != [])
+ok('mehmon kartasida "mehmon" belgisi', one("select public.profile_card(%s)", (GST,), user=F1)['guest'] is True)
+# Google bilan bog'lash: Supabase Auth anonim akkauntga google identifikatorini qo'shadi va is_anonymous=false qiladi
+run("insert into auth.identities (user_id, provider, provider_id, identity_data) values (%s, 'google', %s, '{\"email\": \"guest.linked@gmail.com\", \"email_verified\": true}')", (GST, str(uuid.uuid4())))
+run("update auth.users set is_anonymous = false, email = 'guest.linked@gmail.com', email_confirmed_at = now() where id = %s", (GST,))
+lm = one("select public.me()", user=GST)
+ok('Google bilan bog\'langach: o\'sha profil, taxallus va suhbatlar saqlandi', lm['profile']['guest'] is False and lm['profile']['nickname'] == 'Mehmon_Bola'
+   and one("select count(*) from public.messages where sender_id = %s", (GST,)) == 3)
+ok('bog\'langan mehmon ega bo\'lib qolmaydi', lm['is_admin'] is False)
+
+# ---------------------------------------------------------------- qidiruvda spamdan himoya
+qs = [den("select public.search_players(%s)", (f'zz{i:02d}',), user=X1) for i in range(32)]
+ok('daqiqasiga 30 tadan ortiq qidiruv → rate_limit (avtomatlashtirilgan so\'rov)', qs[-1] == 'rate_limit' and qs[0] is None)
+ok('qidiruv hujumi xavfsizlik jurnalida', one("select count(*) from public.security_events where user_id = %s and kind = 'search_flood'", (X1,)) == 1)
+
+# ---------------------------------------------------------------- ovozli qo'ng'iroq
+P1 = mkuser('caller.test@gmail.com', 'Qongiroq1'); P2 = mkuser('callee.test@gmail.com', 'Qongiroq2')
+one("select public.profile_setup('Javlon', '18p')", user=P1); one("select public.profile_setup('Sardor', '18p')", user=P2)
+CC = one("select public.chat_open_direct(%s)", (P2,), user=P1)
+ok('qabul qilinmagan suhbatda qo\'ng\'iroq yo\'q', 'call_unavailable' in (err("select public.call_start(%s)", (CC,), user=P1) or ''))
+one("select public.chat_accept(%s)", (CC,), user=P2)
+cs = one("select public.call_start(%s)", (CC,), user=P1)
+ok('qo\'ng\'iroq boshlandi, ICE serverlari (STUN) berildi', cs['callee'] == P2 and 'stun:' in json.dumps(cs['ice']))
+ok('chaqirilgan odam qo\'ng\'iroqni jadvaldan ko\'radi (realtime jiringlash)', one("select count(*) from public.calls where id = %s", (cs['id'],), user=P2) == 1)
+ok('begona qo\'ng\'iroqni ko\'rmaydi', one("select count(*) from public.calls where id = %s", (cs['id'],), user=ALI) == 0)
+ok('call_pending: ilova ochilganda jiringlayotgan qo\'ng\'iroq', one("select public.call_pending()", user=P2)['id'] == cs['id'])
+def call_topic(user, cid, write=False):
+    if write:
+        return err("select set_config('realtime.topic', %s, false); insert into realtime.messages (topic, extension, event) values (%s, 'broadcast', 'signal')", (f'call:{cid}', f'call:{cid}'), user=user)
+    return one("select set_config('realtime.topic', %s, false); select private.topic_member(%s)", (f'call:{cid}', f'call:{cid}'), user=user)
+ok('qatnashchi signal kanaliga ulanadi (SDP/ICE)', call_topic(P2, cs['id']) is True and call_topic(P1, cs['id'], True) is None)
+ok('begona signal kanaliga ulana olmaydi', call_topic(ALI, cs['id']) is False and call_topic(ALI, cs['id'], True) is not None)
+ok('bir vaqtda ikkinchi qo\'ng\'iroq → busy', 'busy' in (err("select public.call_start(%s)", (CC,), user=P2) or ''))
+ok('chaqiruvchi javob bera olmaydi', 'call_over' in (err("select public.call_answer(%s)", (cs['id'],), user=P1) or ''))
+ok('javob berildi', one("select public.call_answer(%s)", (cs['id'],), user=P2)['caller'] == P1)
+ok('"tirik" signali', one("select public.call_beat(%s)", (cs['id'],), user=P1)['status'] == 'active')
+run("update public.calls set answered_at = now() - interval '95 seconds' where id = %s", (cs['id'],))
+ok('go\'shakni qo\'yish → tugadi', one("select public.call_end(%s, 'hangup')", (cs['id'],), user=P1)['status'] == 'ended')
+ok('suhbatga tizim xabari: davomiyligi bilan', one("select body from public.messages where conversation_id = %s and kind = 'system' order by id desc limit 1", (CC,)).startswith('call:ended:9'))
+ok('qo\'ng\'iroq tugagach signal kanali yopiladi', call_topic(P2, cs['id']) is False)
+cs2 = one("select public.call_start(%s)", (CC,), user=P1)
+ok('rad etish → declined', one("select public.call_end(%s, 'decline')", (cs2['id'],), user=P2)['status'] == 'declined')
+cs3 = one("select public.call_start(%s)", (CC,), user=P2)
+run("update public.calls set created_at = now() - interval '60 seconds' where id = %s", (cs3['id'],))
+run("select private.calls_sweep()")
+ok('javobsiz qo\'ng\'iroq → missed va bildirishnoma', one("select status from public.calls where id = %s", (cs3['id'],)) == 'missed'
+   and one("select count(*) from public.user_notifications where user_id = %s and data ->> 'type' = 'missed_call'", (P1,)) == 1)
+one("select public.user_block(%s)", (P1,), user=P2)
+ok('bloklagan odamga qo\'ng\'iroq qilib bo\'lmaydi', 'blocked' in (err("select public.call_start(%s)", (CC,), user=P1) or ''))
+one("select public.user_unblock(%s)", (P1,), user=P2)
+ok('TURN sozlamasi: noto\'g\'ri manzil rad etiladi', 'bad_value' in (err("""select public.admin_settings_set('turn', '{"urls": ["http://evil.com"], "username": "u", "credential": "p"}'::jsonb)""", user=OWNER) or ''))
+tv = one("""select public.admin_settings_set('turn', '{"urls": ["turn:turn.example.com:3478"], "username": "tr", "credential": "maxfiy"}'::jsonb)""", user=OWNER)
+ok('TURN saqlandi, parol javobda qaytmaydi', tv['turn']['has_credential'] is True and 'maxfiy' not in json.dumps(tv))
+ok('TURN qo\'ng\'iroq paytida beriladi (kodda emas)', 'turn.example.com' in json.dumps(one("select public.call_start(%s)", (CC,), user=P1)['ice']))
+ok('TURN o\'zgarishi jurnalda (parolsiz)', 'maxfiy' not in json.dumps(one("select detail from public.admin_audit where action = 'settings_turn' order by id desc limit 1")))
+ok('oddiy o\'yinchi TURN o\'zgartira olmaydi', den("select public.admin_settings_set('turn', null)", user=ALI) == 'forbidden')
+
+# ---------------------------------------------------------------- ega paneli: xavfsizlik, sessiyalar, realtime holati
+second = one("insert into auth.sessions (user_id, aal, user_agent, ip) values (%s, 'aal1', 'boshqa telefon', '10.0.0.9') returning id::text", (OWNER,))
+sec = one("select public.admin_security()", user=OWNER)
+ok('xavfsizlik: hodisalar, ega harakatlari, sessiyalar, MFA', len(sec['events']) >= 3 and len(sec['audit']) >= 5 and len(sec['sessions']) == 2
+   and any(x['current'] for x in sec['sessions']) and sec['counts']['denied_24h'] >= 2)
+ok('ega o\'z sessiyasini bekor qila olmaydi (joriy)', 'bad_value' in (err("select public.admin_session_revoke(%s)", (OWNER_SID,), user=OWNER) or ''))
+ok('boshqa qurilmadagi sessiya bekor qilindi', one("select public.admin_session_revoke(%s)", (second,), user=OWNER)['revoked'] == 1
+   and one("select count(*) from auth.sessions where user_id = %s", (OWNER,)) == 1)
+rt = one("select public.admin_realtime()", user=OWNER)
+ok('realtime holati: online, chatlar, qo\'ng\'iroqlar', rt['calls_today'] >= 3 and rt['turn'] is True and 'online_now' in rt)
+ok('oddiy o\'yinchi xavfsizlik bo\'limini ko\'ra olmaydi', den("select public.admin_security()", user=ALI) == 'forbidden')
+G3 = mkguest()
+gl = one("select public.admin_players(null, 'guests')", user=OWNER)['items']
+ok('mehmonlar filtri', gl and all(x['guest'] for x in gl) and any(x['id'] == G3 for x in gl))
+
+# ---------------------------------------------------------------- zaxira va tiklash
+b = one("select public.admin_backup_create('sinov')", user=OWNER)
+ok('qo\'lda zaxira olindi', b['id'] and b['counts']['profiles'] >= 10)
+bl = one("select public.admin_backups()", user=OWNER)
+ok('zaxiralar ro\'yxati', bl['items'][0]['id'] == b['id'] and bl['items'][0]['bytes'] > 0)
+ex = one("select public.admin_backup_export(%s)", (b['id'],), user=OWNER)
+ok('yuklab olish: profillar bor, email yo\'q', ex['format'] == 'toshkent-runner-backup' and len(ex['profiles']) >= 10 and 'ali.test@gmail.com' not in json.dumps(ex))
+best0 = one("select best_distance from public.game_stats where user_id = %s", (ALI,))
+run("update public.game_stats set best_distance = 0, runs = 0 where user_id = %s", (ALI,))
+run("update public.profiles set avatar_kind = 'initials', avatar_url = null where id = %s", (ALI,))
+rs = one("select public.admin_backup_restore_player(%s, %s)", (b['id'], ALI), user=OWNER)
+ak = [x for x in ex['profiles'] if x['id'] == ALI][0]['avatar_kind']
+ok('o\'yinchi tiklandi: statistika va rasm', rs['ok'] and rs['stats'] and one("select best_distance from public.game_stats where user_id = %s", (ALI,)) == best0
+   and one("select avatar_kind from public.profiles where id = %s", (ALI,)) == ak and ak != 'initials')
+ok('zaxira amallari jurnalda', one("select count(*) from public.admin_audit where action like 'backup%%'") == 3)
+ok('oddiy o\'yinchi zaxirani yuklab ololmaydi', den("select public.admin_backup_export(%s)", (b['id'],), user=ALI) == 'forbidden')
+ok('zaxira private sxemada: mijoz ko\'rmaydi', err("select count(*) from private.backups", user=ALI) is not None)
 
 print(json.dumps({'pass': sum(1 for r in R if r[1]), 'fail': [r[0] for r in R if not r[1]]}, ensure_ascii=False))

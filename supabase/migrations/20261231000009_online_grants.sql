@@ -1,4 +1,4 @@
--- TOSHKENT RUNNER — online tizim, 4-qism: funksiyalar ruxsati va haqoratli so'zlar ro'yxati.
+-- TOSHKENT RUNNER — online tizim, 9-qism (oxirgi): funksiyalar ruxsati va haqoratli so'zlar ro'yxati. Hamma funksiyalar yaratilgandan keyin ishlaydi.
 
 -- RLS siyosatlari ichidagi yordamchi funksiyalar "authenticated" nomidan bajariladi: faqat shularga ruxsat.
 -- (private sxemasi API orqali ochilmagan: bu funksiyalarni to'g'ridan-to'g'ri chaqirib bo'lmaydi.)

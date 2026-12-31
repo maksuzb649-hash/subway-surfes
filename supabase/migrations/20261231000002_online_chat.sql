@@ -33,6 +33,7 @@ create table if not exists public.conversation_members (
   last_read_id bigint not null default 0,
   last_delivered_id bigint not null default 0,
   muted boolean not null default false,
+  nick_rev integer not null default 0,          -- a'zoning taxallusi/rasmi o'zgarsa oshadi (realtime orqali yangilash uchun)
   primary key (conversation_id, user_id)
 );
 create index if not exists conversation_members_user on public.conversation_members (user_id, state);
@@ -123,12 +124,18 @@ language sql stable security definer set search_path = '' as $$
   select coalesce(private.member_state(p_conv, auth.uid()) in ('active', 'pending'), false)
 $$;
 
-/** realtime kanal nomi conv:<uuid> — faqat suhbatning faol a'zolari (yozmoqda belgisi, online holat) */
+/** realtime kanallari: conv:<uuid> — suhbatning faol a'zolari (yozmoqda, online);
+    call:<uuid> — qo'ng'iroqning ikki qatnashchisi, faqat qo'ng'iroq jiringlayotgan yoki davom etayotgan paytda (ovoz uchun signal) */
 create or replace function private.topic_member(t text) returns boolean
 language plpgsql stable security definer set search_path = '' as $$
 begin
-  if t is null or t !~ '^conv:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then return false; end if;
-  return coalesce(private.member_state(substr(t, 6)::uuid, auth.uid()) = 'active', false);
+  if t ~ '^conv:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    return coalesce(private.member_state(substr(t, 6)::uuid, auth.uid()) = 'active', false);
+  elsif t ~ '^call:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    return exists (select 1 from public.calls c where c.id = substr(t, 6)::uuid and auth.uid() in (c.caller, c.callee)
+                   and c.status in ('ringing', 'active') and c.created_at > now() - interval '3 hours');
+  end if;
+  return false;
 end $$;
 
 drop policy if exists "a'zo suhbatni ko'radi" on public.conversations;
@@ -167,7 +174,7 @@ language sql stable security definer set search_path = '' as $$
     'meta', case when m.deleted_at is null then m.media_meta end,
     'fwd', m.forwarded, 'cid', m.client_id, 'flagged', m.flagged,
     'at', m.created_at, 'edited', m.edited_at, 'deleted', m.deleted_at is not null,
-    'nick', p.nickname, 'ava', p.avatar_url,
+    'nick', p.nickname, 'ava', p.avatar_url, 'own', coalesce(p.is_owner, false),
     'reply', case when r.id is null then null else jsonb_build_object('id', r.id, 'sender', r.sender_id, 'nick', rp.nickname, 'kind', r.kind,
       'body', case when r.deleted_at is null then left(r.body, 120) end, 'deleted', r.deleted_at is not null) end)
   from (select 1) one
@@ -187,38 +194,51 @@ end $$;
 -- ---------------------------------------------------------------- o'yinchilarni qidirish va profil kartasi
 
 create or replace function public.search_players(p_q text) returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
-declare u uuid := private.need_member(); q text := btrim(coalesce(p_q, ''));
+language plpgsql volatile security definer set search_path = '' as $$
+declare u uuid := private.need_member(); k text := private.nick_key(left(btrim(coalesce(p_q, '')), 20)); ke text; g boolean := private.is_guest(u);
 begin
-  if char_length(q) < 2 then return '[]'::jsonb; end if;
-  q := replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_');
+  if char_length(k) < 2 then return '[]'::jsonb; end if;
+  -- avtomatik so'rovlardan himoya: daqiqasiga 30 (mehmonga 15), kuniga 600 (mehmonga 200)
+  if not private.rate('search:' || u::text, case when g then 15 else 30 end, 60)
+     or not private.rate('search_day:' || u::text, case when g then 200 else 600 end, 86400) then
+    perform private.security_event('search_flood', 'search_players', jsonb_build_object('q', left(p_q, 20)));
+    perform set_config('tr.denied', 'rate_limit', true);
+    return private.denied();
+  end if;
+  ke := replace(replace(replace(k, '\', '\\'), '%', '\%'), '_', '\_');
   return coalesce((select jsonb_agg(x) from (
-    select p.id, p.nickname, p.player_code as code, p.avatar_url,
-      (p.show_online and p.last_seen_at > now() - interval '90 seconds') as online
+    select p.id, p.nickname, p.avatar_url, p.is_owner as owner,
+      (p.show_online and p.last_seen_at > now() - interval '90 seconds') as online,
+      private.friend_state(u, p.id) as friend
     from public.profiles p
     where p.id <> u and p.age_group in ('13_17', '18p') and p.dm_policy <> 'nobody'
       and coalesce((private.ban_of(p.id)).scope, '') <> 'all'
       and not exists (select 1 from public.user_blocks b where b.blocker = p.id and b.blocked = u)
-      and (upper(p.player_code) = upper(btrim(p_q)) or lower(p.nickname) like lower(q) || '%' or lower(p.nickname) like '%' || lower(q) || '%')
-    order by (upper(p.player_code) = upper(btrim(p_q))) desc, (lower(p.nickname) like lower(q) || '%') desc, p.last_seen_at desc
-    limit 20) x), '[]'::jsonb);
+      and (p.nick_key like ke || '%' or (char_length(k) >= 3 and p.nick_key like '%' || ke || '%'))
+    order by (p.nick_key = k) desc, (p.nick_key like ke || '%') desc, p.last_seen_at desc
+    limit 10) x), '[]'::jsonb);
 end $$;
 
 create or replace function public.profile_card(p_user uuid) returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
+language plpgsql volatile security definer set search_path = '' as $$
 declare u uuid := private.need_member(); p public.profiles; s public.game_stats; dk text;
 begin
+  if not private.rate('card:' || u::text, 60, 60) then perform set_config('tr.denied', 'rate_limit', true); return private.denied(); end if;
   select * into p from public.profiles where id = p_user;
   if p.id is null then raise exception 'not_found'; end if;
   select * into s from public.game_stats where user_id = p_user;
   dk := least(u::text, p_user::text) || ':' || greatest(u::text, p_user::text);
-  return jsonb_build_object('id', p.id, 'nickname', p.nickname, 'code', p.player_code, 'avatar_url', p.avatar_url,
+  return jsonb_build_object('id', p.id, 'nickname', p.nickname, 'avatar_url', p.avatar_url, 'owner', p.is_owner,
+    'guest', private.is_guest(p_user), 'friend', private.friend_state(u, p_user),
     'online', p.show_online and p.last_seen_at > now() - interval '90 seconds',
     'last_seen', case when p.show_online then p.last_seen_at end,
     'since', date_trunc('month', p.created_at),
     'best_distance', coalesce(s.best_distance, 0), 'runs', coalesce(s.runs, 0),
     'blocked', exists (select 1 from public.user_blocks where blocker = u and blocked = p_user),
-    'can_message', p_user <> u and private.user_chat_ok(p_user) and p.dm_policy <> 'nobody' and not private.blocked_between(u, p_user),
+    'can_message', p_user <> u and private.user_chat_ok(p_user) and p.dm_policy <> 'nobody' and not private.blocked_between(u, p_user)
+      and (p.dm_policy <> 'friends' or private.friend_state(u, p_user) = 'friends'),
+    'can_friend', p_user <> u and private.user_chat_ok(p_user) and p.dm_policy <> 'nobody' and not private.blocked_between(u, p_user)
+      and coalesce((select age_group from public.profiles where id = u), 'u13') in ('13_17', '18p'),
     'direct', (select id from public.conversations where direct_key = dk and deleted_at is null));
 end $$;
 
@@ -235,6 +255,7 @@ begin
         case when c.kind = 'group' then c.title else op.nickname end as title,
         case when c.kind = 'direct' then op.avatar_url end as avatar_url,
         case when c.kind = 'direct' then op.id end as other,
+        case when c.kind = 'direct' then coalesce(op.is_owner, false) end as owner,
         case when c.kind = 'direct' then om.state end as other_state,
         case when c.kind = 'direct' then (op.show_online and op.last_seen_at > now() - interval '90 seconds') end as online,
         (select count(*) from public.conversation_members x where x.conversation_id = c.id and x.state = 'active') as members,
@@ -260,7 +281,7 @@ end $$;
 
 create or replace function public.chat_open_direct(p_user uuid) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare u uuid := private.need_chat(); t public.profiles; dk text; cid uuid; my text;
+declare u uuid := private.need_chat(); t public.profiles; dk text; cid uuid; my text; fr boolean; direct_ok boolean;
 begin
   if p_user is null or p_user = u then raise exception 'bad_value'; end if;
   select * into t from public.profiles where id = p_user;
@@ -278,12 +299,15 @@ begin
     return cid;
   end if;
   if t.dm_policy = 'nobody' then raise exception 'dm_closed'; end if;
-  if (select count(*) from public.conversations where created_by = u and kind = 'direct' and created_at > now() - interval '1 hour') >= 10 then raise exception 'rate_limit'; end if;
+  fr := private.friend_state(u, p_user) = 'friends';
+  if t.dm_policy = 'friends' and not fr then raise exception 'friends_only'; end if;
+  if (select count(*) from public.conversations where created_by = u and kind = 'direct' and created_at > now() - interval '1 hour')
+     >= (case when private.is_guest(u) then 5 else 10 end) then raise exception 'rate_limit'; end if;
+  direct_ok := fr or (t.dm_policy = 'everyone' and t.age_group = '18p');
   insert into public.conversations (kind, direct_key, created_by) values ('direct', dk, u) returning id into cid;
   insert into public.conversation_members (conversation_id, user_id, role, state, accepted_at) values (cid, u, 'member', 'active', now());
   insert into public.conversation_members (conversation_id, user_id, role, state, invited_by, accepted_at)
-  values (cid, p_user, 'member', case when t.dm_policy = 'everyone' and t.age_group = '18p' then 'active' else 'pending' end, u,
-          case when t.dm_policy = 'everyone' and t.age_group = '18p' then now() end);
+  values (cid, p_user, 'member', case when direct_ok then 'active' else 'pending' end, u, case when direct_ok then now() end);
   return cid;
 end $$;
 
@@ -306,6 +330,7 @@ begin
   foreach x in array coalesce(p_users, '{}'::uuid[]) loop
     continue when x = p_by or x is null;
     continue when not private.user_chat_ok(x) or private.blocked_between(p_by, x);
+    continue when exists (select 1 from public.profiles where id = x and (dm_policy = 'nobody' or (dm_policy = 'friends' and private.friend_state(p_by, x) <> 'friends')));
     continue when exists (select 1 from public.conversation_members where conversation_id = p_conv and user_id = x and state in ('active', 'pending'));
     if total >= 50 then raise exception 'group_full'; end if;
     insert into public.conversation_members (conversation_id, user_id, role, state, invited_by)
@@ -321,6 +346,7 @@ language plpgsql security definer set search_path = '' as $$
 declare u uuid := private.need_chat(); t text := private.check_title(p_title); cid uuid;
 begin
   if coalesce(array_length(p_members, 1), 0) > 49 then raise exception 'group_full'; end if;
+  if private.is_guest(u) then raise exception 'guest_limit'; end if;   -- mehmon guruh ocha olmaydi (Google bilan bog'lagach mumkin)
   if (select count(*) from public.conversations where created_by = u and kind = 'group' and created_at > now() - interval '1 day') >= 5 then raise exception 'rate_limit'; end if;
   insert into public.conversations (kind, title, created_by) values ('group', t, u) returning id into cid;
   insert into public.conversation_members (conversation_id, user_id, role, state, accepted_at) values (cid, u, 'owner', 'active', now());
@@ -428,7 +454,7 @@ begin
   if c.id is null or me_m.user_id is null or me_m.state not in ('active', 'pending') then raise exception 'not_found'; end if;
   return jsonb_build_object('id', c.id, 'kind', c.kind, 'title', c.title, 'locked', c.locked, 'created_at', c.created_at,
     'me', jsonb_build_object('state', me_m.state, 'role', me_m.role, 'muted', me_m.muted, 'last_read_id', me_m.last_read_id),
-    'members', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'nickname', p.nickname, 'code', p.player_code, 'avatar_url', p.avatar_url,
+    'members', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'nickname', p.nickname, 'owner', p.is_owner, 'avatar_url', p.avatar_url,
         'role', m.role, 'state', m.state, 'read', m.last_read_id, 'delivered', m.last_delivered_id,
         'online', p.show_online and p.last_seen_at > now() - interval '90 seconds',
         'last_seen', case when p.show_online then p.last_seen_at end) order by (m.role = 'owner') desc, (m.role = 'admin') desc, p.nickname)
@@ -458,7 +484,7 @@ create or replace function public.chat_send(p_conv uuid, p_kind text, p_body tex
   p_media_meta jsonb default null, p_reply_to bigint default null, p_forwarded jsonb default null, p_client_id uuid default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  u uuid := private.need_chat(); c public.conversations; my public.conversation_members; other public.conversation_members;
+  u uuid := private.need_chat(); c public.conversations; my public.conversation_members; other public.conversation_members; g boolean;
   b text := nullif(btrim(coalesce(p_body, '')), ''); fl boolean := false; cl record; meta jsonb := null; fwd jsonb := null;
   mid bigint; existing public.messages; created timestamptz; rt bigint := null; pfx text;
 begin
@@ -489,11 +515,13 @@ begin
     end if;
   end if;
 
-  -- spam cheklovlari
-  if (select count(*) from public.messages where sender_id = u and created_at > now() - interval '10 seconds') >= 5
-     or (select count(*) from public.messages where sender_id = u and created_at > now() - interval '1 minute') >= 40 then
+  -- spam cheklovlari (mehmon akkauntga qattiqroq)
+  g := private.is_guest(u);
+  if (select count(*) from public.messages where sender_id = u and created_at > now() - interval '10 seconds') >= (case when g then 3 else 5 end)
+     or (select count(*) from public.messages where sender_id = u and created_at > now() - interval '1 minute') >= (case when g then 20 else 40 end) then
     raise exception 'rate_limit';
   end if;
+  if g and p_kind = 'video' then raise exception 'guest_limit'; end if;
 
   if p_kind = 'text' then
     if b is null then raise exception 'empty'; end if;
