@@ -1,6 +1,6 @@
 import { L } from '../textures.js';
 import * as F from '../kit/forms.js';
-import { metro, bridge, man, woman, Y, N, T } from './common.js';
+import { metro, bridge, Y, N, T } from './common.js';
 import { bench } from '../props.js';
 
 // BUXORO: Poi Kalon, Minorai Kalon, toqlar, Chor Minor, Labi hovuz, Ark. Oltin rang kechqurun.
@@ -76,7 +76,7 @@ export default {
         yield;
         Y.row(b, r, 1, 0, 40, 10.5, (q) => q.range(7.5, 10), adobe);
         street(b, r, 1, 0, 40); Y.trees(b, r, [N.tut], -1, 6, 40, 8.4, 14);
-        for (const t of [8, 31]) { Y.side(b.d, 1, 7.4, t, () => T.tapchan(b.d, 0, 0.32, 0)); b.npc(6.9, -t + 0.3, { y: 0.44, mode: 4, ry: -Math.PI / 2 }); }
+        for (const t of [8, 31]) Y.side(b.d, 1, 7.4, t, () => T.tapchan(b.d, 0, 0.32, 0, { chef: t === 8 }));
         Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 2);
       },
       // Labi hovuz: hovuz, qari tutlar, so'rilar, Nodir Devonbegi madrasasi
@@ -89,7 +89,7 @@ export default {
         for (const [x, t] of [[-11, 6], [-11.5, 22], [-11, 35], [-30.5, 10], [-30.5, 30]]) N.tut(b, x, -t, r, { h: 7.5 });
         Y.side(b, -1, 33, 20, () => F.portal(b, { w: 16, h: 16, d: 2, ow: 7.4, oh: 10.4, depth: 3, face: L.MAJOLICA, frame: L.KUFIC, body: { w: 30, h: 10, d: 10 } }));
         yield;
-        for (const t of [10, 28]) { Y.side(b.d, -1, 10.6, t, () => T.tapchan(b.d, 0, 0.32, 0)); b.npc(-10.1, -t, { y: 0.44, mode: 4, ry: Math.PI / 2 }); b.npc(-11.2, -t - 0.7, { y: 0.44, mode: 4, ry: 0 }); }
+        for (const t of [10, 28]) Y.side(b.d, -1, 10.6, t, () => T.tapchan(b.d, 0, 0.32, 0));
         Y.row(b, r, 1, 0, 40, 10.8, (q) => q.range(8, 11), adobe);
         Y.side(b.d, 1, 7.2, 20, () => { T.samovar(b.d, 0.6, 0.32, 0); bench(b.d, -0.6, 0.32, 0.4, 0); });
         street(b, r, 1, 0, 40);
@@ -128,7 +128,7 @@ export default {
         Y.side(b, -1, 18, 20, () => F.samanid(b, 9.5));
         for (const t of [8, 32]) N.chinor(b, 16, -t, r);
         Y.lamps(b.d, 'brass', -1, 6, 40, 5.6, 12); Y.lamps(b.d, 'brass', 1, 12, 40, 5.6, 12);
-        for (const t of [12, 28]) { Y.side(b.d, 1, 7.4, t, () => bench(b.d, 0, 0.32, 0, 0)); b.npc(7.5, -t + 0.4, { y: 0.32, mode: 4, ry: Math.PI / 2 }); }
+        for (const t of [12, 28]) Y.side(b.d, 1, 7.4, t, () => bench(b.d, 0, 0.32, 0, 0));
         Y.people(b, r, -1, 2, 38, 3, { walk: 0.7 }); Y.people(b, r, 1, 2, 38, 2, { walk: 0.7 });
       },
     ],
@@ -147,13 +147,5 @@ export default {
       },
     });
   },
-  people: [
-    { o: man({ robeLayer: L.STRIPES, mustache: true }), tints: [[0xffffff, 0x8a2a2a], [0xffe8c8, 0x2a4a8a], [0xd8e8ff, 0x6a4a1a]], weight: 2 },
-    { o: man({ robeLayer: L.ZARDOZI, hat: 'doppi', hatC: 0x2a1a4a, beard: 0x2a1a10 }), tints: [[0xffffff, 0xe0b13a]], weight: 0.6 },
-    { o: man({ long: true, hat: 'salla', beard: 0xdedad0, robeLayer: L.STRIPES }), tints: [[0xc8b8a0, 0x4a3a2a], [0xb0c0d8, 0x2a2a3a]], weight: 0.9 },
-    { o: woman({ dressLayer: L.SUZANI, scarfLayer: L.FLORAL }), tints: [[0xffffff, 0xffffff], [0xfff0e0, 0xffe0d0]], weight: 1.6 },
-    { o: woman({ dressLayer: L.ADRAS, scarfLayer: 0 }), tints: [[0xffffff, 0xf2e6d0], [0xffe8e8, 0xd8e8f8]], weight: 1.4 },
-    { o: man({ top: 'vest', shirt: 0xf4f0e8, pants: 0x2d3340, skin: 0xc98d62 }), tints: [[0xf6f2ea, 0x3a2a1a], [0xe8eef6, 0x1a2a3a]], weight: 1.2 },
-  ],
   birds: ['stork', 'pigeon'], motes: 'dust',
 };

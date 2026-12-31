@@ -1,6 +1,6 @@
 import { L } from '../textures.js';
 import * as F from '../kit/forms.js';
-import { metro, bridge, man, woman, Y, N, T } from './common.js';
+import { metro, bridge, Y, N, T } from './common.js';
 
 // XORAZM (Xiva, Ichan qal'a): paxsa devorlar, dumaloq burjlar, Kalta Minor, Islom Xo'ja minorasi,
 // o'ymakor yog'och ustunlar, feruza majolika. Jazirama tush.
@@ -95,7 +95,7 @@ export default {
           yield;
           Y.trees(b, r, [N.tut, N.willow], s, 6, 40, 9.8, 13);
         }
-        Y.side(b.d, 1, 7, 20, () => T.tapchan(b.d, 0, 0.32, 0)); b.npc(6.5, -19.6, { y: 0.44, mode: 4, ry: -Math.PI / 2 });
+        Y.side(b.d, 1, 7, 20, () => T.tapchan(b.d, 0, 0.32, 0, { chef: true }));
         Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 2);
       },
     ],
@@ -110,7 +110,7 @@ export default {
           yield;
         }
         Y.side(b, -1, 34, 20, () => { b.box(0, -0.45, -6, 12, 6, 12, { c: ADOBE, layer: L.ADOBE, tile: 3, skip: 'b' }); F.dome(b, 0, 5.55, -6, { r: 4.2, kind: 'melon', drum: 2, c: C.turq, ribs: 28 }); });
-        T.arava(b.d, 10, -18, 1.2, 'melons'); b.npc(9, -14, { y: -0.45, mode: 0, ry: 1.2 }); b.npc(12, -24, { y: -0.45, mode: 3, ry: -0.5 });
+        T.arava(b.d, 10, -18, 1.2, 'melons'); b.npc(9, -14, { y: -0.45, act: 'vend', ry: 1.2 }); b.npc(12, -24, { y: -0.45, act: 'farm', ry: -0.5 });
       },
     ],
     bridge: [bridge(K, (b, r) => T.sluice(b.d, -24, -12, 4))],
@@ -127,12 +127,5 @@ export default {
       },
     });
   },
-  people: [
-    { o: man({ hat: 'telpak', hatC: 0x1e1a18, robeLayer: L.STRIPES, beard: 0x2a1c12 }), tints: [[0xffd0c8, 0x8a2020], [0xd8e0ff, 0x1a2a6a], [0xffffff, 0x2a5a2a]], weight: 1.8 },
-    { o: man({ hat: 'telpak', hatC: 0xf0ece4, robeLayer: 0, long: true, beard: 0xe0dcd2 }), tints: [[0xb83a2a, 0x2a2a2a], [0x2a4a8a, 0x6a1a1a]], weight: 0.9 },
-    { o: woman({ dressLayer: 0, scarfLayer: L.FLORAL }), tints: [[0xc8202a, 0xffffff], [0xd83a6a, 0xfff0c0], [0x2a6ab8, 0xffffff]], weight: 1.6 },
-    { o: woman({ dressLayer: L.ADRAS, scarfLayer: 0 }), tints: [[0xffffff, 0xf0d8c8], [0xffe8e0, 0xe8f0ff]], weight: 1 },
-    { o: man({ top: 'vest', shirt: 0xf6f0e4, hat: 'doppi', pants: 0x3a3226 }), tints: [[0xf8f4ea, 0x5a3a1a], [0xeef2f6, 0x1a1a1a]], weight: 1 },
-  ],
   birds: ['pigeon', 'swallow'], motes: 'dust',
 };

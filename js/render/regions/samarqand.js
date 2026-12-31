@@ -110,7 +110,6 @@ export default {
         b.d.push(-13, 0.32, -20); fountain(b.d, 0, 0, 1.2); b.d.pop();
         for (const t of [5, 15, 25, 35]) N.chinor(b, -7.9, -t, r, { h: r.range(10, 13) });
         for (const t of [10, 30]) Y.side(b.d, -1, 6.4, t, () => bench(b.d, 0, 0.32, 0, 0));
-        b.npc(-6.6, -10, { y: 0.32, mode: 4, ry: -Math.PI / 2 }); b.npc(-6.6, -30.4, { y: 0.32, mode: 4, ry: -Math.PI / 2 });
         Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 3, { x0: 5.4, x1: 7 });
       },
     ],
@@ -124,7 +123,7 @@ export default {
           Y.trees(b, r, [N.tut, N.chinor], s, 5, 40, 9.6, 11);
           Y.lamps(b.d, 'tile', s, 10, 40, 5.6, 11);
         }
-        Y.side(b.d, 1, 6.8, 20, () => T.tapchan(b.d, 0, 0.32, 0)); b.npc(6.2, -19.6, { y: 0.32 + 0.12, mode: 4, ry: -Math.PI / 2 }); b.npc(7.4, -20.6, { y: 0.32 + 0.12, mode: 4, ry: Math.PI });
+        Y.side(b.d, 1, 6.8, 20, () => T.tapchan(b.d, 0, 0.32, 0, { chef: true }));
         Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 2);
         Y.overhead(b.d, r, 'wires', -14);
       },
@@ -156,7 +155,7 @@ export default {
         }
         b.push(14.5, 0.32, -20); fountain(b, 0, 0, 1.6); b.pop();
         Y.side(b, -1, 25, 20, () => mausoleum(b, 8, 11, { kind: 'onion' }));
-        for (const t of [12, 28]) { Y.side(b.d, 1, 7.6, t, () => bench(b.d, 0, 0.32, 0, 0)); b.npc(7.7, -t + 0.4, { y: 0.32, mode: 4, ry: Math.PI / 2 }); }
+        for (const t of [12, 28]) Y.side(b.d, 1, 7.6, t, () => bench(b.d, 0, 0.32, 0, 0));
         Y.people(b, r, -1, 2, 38, 3, { walk: 0.7 }); Y.people(b, r, 1, 2, 38, 2, { walk: 0.7 });
       },
     ],
@@ -178,12 +177,5 @@ export default {
       },
     });
   },
-  people: [
-    { o: { man: true, top: 'chapan', robeLayer: L.STRIPES, hat: 'doppi', pants: 0x2a2a30, shoe: 0x2a2018, skin: 0xd9a273, mustache: true }, tints: [[0xffffff, 0x2a6a3a], [0xc8d8ff, 0xb8322a], [0xffe0c8, 0x23408a], [0xe8ffe8, 0x7a2a5a]], weight: 2 },
-    { o: { top: 'dress', dressLayer: L.ADRAS, hat: 'scarf', scarfLayer: L.FLORAL, pants: 0x3a2030, shoe: 0x3a2a20, skin: 0xe2ad84 }, tints: [[0xffffff, 0xffffff], [0xffe8f0, 0xe0f0ff], [0xf0f8ff, 0xfff0c8]], weight: 2 },
-    { o: { man: true, top: 'vest', hat: 'doppi', shirt: 0xf6f4ee, pants: 0x2d3340, shoe: 0x1a1a1a, skin: 0xc98d62 }, tints: [[0xf6f6f2, 0x1a1a2a], [0xdce8f6, 0x3a2a20], [0xfff6e8, 0x22303a]], weight: 1.5 },
-    { o: { top: 'dress', dressLayer: L.IKAT, hat: 'braids', hairC: 0x1a120c, pants: 0x2a2a40, shoe: 0x5a2a2a, skin: 0xe9b98f }, tints: [[0xffffff, 0xffffff], [0xffe0e0, 0xffffff]], weight: 1 },
-    { o: { man: true, top: 'chapan', long: true, robeLayer: L.STRIPES, hat: 'salla', beard: 0xd8d4cc, pants: 0x2a2a30, shoe: 0x2a2018, skin: 0xc98d62 }, tints: [[0xc0c8ff, 0x2a4a8a], [0xffffff, 0x5a2a2a]], weight: 0.8 },
-  ],
   birds: ['pigeon', 'swallow'], motes: null,
 };

@@ -22,7 +22,7 @@ export const archCurve = (a) => 0.8 * Math.sqrt(Math.max(0, 1 - a * a)) + 0.2 * 
 export class Builder {
   constructor(skinned = false) {
     this.p = []; this.n = []; this.c = []; this.u = []; this.l = []; this.f = []; this.i = [];
-    this.npcs = [];                  // shu bo'lakdagi odamlar (npc.js chizadi)
+    this.npcs = [];                  // shu bo'lakdagi aholi joylari (render/residents.js chizadi)
     this.skinned = skinned;
     if (skinned) { this.si = []; this.sw = []; }
     this.m = new Matrix4(); this.stack = [];
@@ -353,12 +353,23 @@ export class Builder {
     return this;
   }
 
-  /** Odam qo'yish: x, z — bo'lak ichidagi joy; o: { ry, mode, walk: [z0, z1], greet, outfit, y } */
+  /**
+   * Aholi uchun joy: x, z — bo'lak ichidagi joy; o: { y, ry, mode, walk: [z0, z1] yoki walkTo: [x1, z1], greet,
+   * act — ish (sit, vend, farm, build, carry, play, chef, police), group/idx — suhbat guruhi va undagi o'rni,
+   * goods — rasta mahsuloti, spare — qo'shimcha o'rindiq, who — aynan shu odam (masalan, 'tradWoman') }.
+   * Kim turishi va nima qilishini logic/residents.js tanlaydi.
+   * O'tiriladigan joyda (act: 'sit') y — o'rindiq usti, x/z — o'rindiq markazi, ry — o'tirgan odam qaraydigan tomon.
+   */
   npc(x, z, o = {}) {
     const p = new Vector3(x, o.y ?? 0, z).applyMatrix4(this.m), e = this.m.elements, yaw = Math.atan2(e[8], e[10]);
     let walk = null;
     if (o.walk) { const q = new Vector3(x, o.y ?? 0, o.walk[1]).applyMatrix4(this.m); walk = [p.x, p.z, q.x, q.z]; }
-    this.npcs.push({ x: p.x, y: p.y, z: p.z, ry: yaw + (o.ry ?? 0), mode: o.mode ?? 0, walk, greet: !!o.greet, outfit: o.outfit ?? -1, seed: (((this.npcs.length * 0.618 + p.x * 0.131 - p.z * 0.073) % 1) + 1) % 1 });
+    else if (o.walkTo) { const q = new Vector3(o.walkTo[0], o.y ?? 0, o.walkTo[1]).applyMatrix4(this.m); walk = [p.x, p.z, q.x, q.z]; }
+    this.npcs.push({
+      x: p.x, y: p.y, z: p.z, ry: yaw + (o.ry ?? 0), mode: o.mode ?? (walk ? 1 : 0), walk, greet: !!o.greet,
+      act: o.act ?? null, group: o.group ?? null, idx: o.idx ?? null, goods: o.goods ?? null, spare: !!o.spare, who: o.who ?? null,
+      seed: (((this.npcs.length * 0.618 + p.x * 0.131 - p.z * 0.073) % 1) + 1) % 1,
+    });
     return this;
   }
 

@@ -5,6 +5,8 @@ import { REGIONS } from '../logic/regions.js';
 import { shiftOf } from '../logic/player.js';
 import { motion } from '../logic/obstacles.js';
 import { makeRng } from '../logic/rng.js';
+import { freeSpots } from '../logic/spots.js';
+import { life } from './kit/life.js';
 import { Builder } from './builder.js';
 import { MODELS } from './models.js';
 import { trackBed } from './trackbed.js';
@@ -12,6 +14,7 @@ import { prep, TUNNELS, skylineSteps, envMap } from './atmosphere.js';
 import { LOADERS } from './regions/index.js';
 
 const SLOTS = Math.ceil(VIEW_AHEAD / CHUNK) + 2;
+const LIFE = new Set(['old', 'city', 'park']);   // shu manzaralarda yo'l chetiga kundalik hayot qo'shiladi (kit/life.js)
 const sstep = (a, b, x) => smooth(clamp((x - a) / (b - a), 0, 1));
 
 /**
@@ -52,15 +55,19 @@ export class Scenery {
     kit.pre = prep(def.sky); kit.tunnel = def.K.tunnel?.mood ? TUNNELS[def.K.tunnel.mood] : null;
     kit.sky = yield* skylineSteps(def.skyline, i * 7 + 3);
     kit.env = envMap(this.stage.renderer, kit.pre); yield;
-    yield* this.people.steps(key, def.people);
+    yield* this.people.steps(key);
     for (const name of Object.keys(def.scenes)) {
       const list = def.scenes[name]; kit.v[name] = [];
       for (let k = 0; k < list.length; k++) {
         const b = new Builder(), d = new Builder(); b.d = d;
         const it = list[k](b, makeRng(i * 131 + k * 17 + name.length * 7 + 5));
         if (it && typeof it.next === 'function') for (let s = it.next(); !s.done; s = it.next()) yield;
+        if (LIFE.has(name)) { life(b, { key, index: i, scene: name, k }); yield; }
         const v = { main: b.build(), npcs: [...b.npcs, ...d.npcs] }; yield;
-        v.detail = d.vc ? d.build() : null; kit.v[name][k] = v; yield;
+        v.detail = d.vc ? d.build() : null; yield;
+        // aholi daraxt, ustun yoki devor ichida turib qolmasin, oyog'i ostida yer bo'lsin
+        v.npcs = freeSpots(v.npcs, [v.main, v.detail].filter(Boolean).map((g) => ({ p: g.attributes.position.array, i: g.index.array })));
+        kit.v[name][k] = v; yield;
       }
     }
     const g = new Builder(); def.gate(g); kit.gate = g.build();
@@ -85,14 +92,14 @@ export class Scenery {
   abandon() {
     if (!this.busy) return;
     const kit = this.kits.get(this.busy.i);
-    if (kit && !kit.ready) { this.kits.delete(this.busy.i); if (![...this.kits.values()].some((k) => k.key === kit.key)) this.people.drop(kit.key); }
+    if (kit && !kit.ready) this.kits.delete(this.busy.i);
     this.busy = null;
   }
 
   drop(i) {
     const kit = this.kits.get(i); if (!kit || !kit.ready) return;
     for (const list of Object.values(kit.v)) for (const v of list) { v.main.dispose(); v.detail?.dispose(); }
-    kit.gate?.dispose(); kit.sky?.dispose(); (kit.env?.userData.rt || kit.env)?.dispose(); this.people.drop(kit.key);
+    kit.gate?.dispose(); kit.sky?.dispose(); (kit.env?.userData.rt || kit.env)?.dispose();
     this.kits.delete(i);
   }
 
@@ -155,7 +162,7 @@ export class Scenery {
       const z = -(index * CHUNK - dist), vis = !!slot.v && z - CHUNK < 14;
       for (const m of [slot.main, slot.detail, slot.bed]) { m.position.z = z; m.updateMatrix(); m.matrixWorldNeedsUpdate = true; }
       slot.main.visible = vis; slot.bed.visible = vis; slot.detail.visible = vis && !!slot.v?.detail && z > -this.detail;
-      if (vis) { slot.bed.geometry = slot.bedG[z > -55 ? 0 : 1]; if (z > -125) this.people.place(slot.v.npcs, slot.key, z, k); }
+      if (vis) { slot.bed.geometry = slot.bedG[z > -55 ? 0 : 1]; if (z > -125) this.people.place(slot.v.npcs, slot.key, z, index); }
     }
     this.people.end(dt);
     // Viloyat darvozalari: chegarada (va boshida — 60 m da)

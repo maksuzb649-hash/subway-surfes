@@ -1,6 +1,6 @@
 import { L } from '../textures.js';
 import * as F from '../kit/forms.js';
-import { metro, bridge, man, woman, Y, N, T } from './common.js';
+import { metro, bridge, Y, N, T } from './common.js';
 import { board } from '../props.js';
 
 // ANDIJON: Jahon bozori (meva tog'lari, non, ziravorlar, tandir), mahalla darvozalari, Jome madrasasi,
@@ -106,12 +106,5 @@ export default {
       signY: 15.8,
     });
   },
-  people: [
-    { o: man({ top: 'vest', shirt: 0xf6f2ea, pants: 0x2d3340, mustache: true }), tints: [[0xf8f6f0, 0x2a2a3a], [0xfff2e0, 0x6a2a1a], [0xeaf2fa, 0x1a3a2a]], weight: 2 },
-    { o: woman({ dressLayer: L.FLORAL, scarfLayer: 0 }), tints: [[0xffd8e0, 0xffffff], [0xd8e8ff, 0xfff0c8], [0xfff0c8, 0xd8f0d8]], weight: 2 },
-    { o: woman({ dressLayer: L.ADRAS, scarfLayer: L.FLORAL }), tints: [[0xffffff, 0xffffff]], weight: 1.2 },
-    { o: man({ robeLayer: L.STRIPES, beard: 0xd8d4cc, long: true, hat: 'doppi' }), tints: [[0xffffff, 0x2a4a2a], [0xd8e0ff, 0x6a2a2a]], weight: 0.9 },
-    { o: man({ top: 'shirt', shirt: 0xffffff, pants: 0x2a3a5a, hat: 'cap', short: true }), tints: [[0x2a6ab8, 0xd8232a], [0xffffff, 0x1a1a1a], [0x3a8a4a, 0xffffff]], weight: 1 },
-  ],
   birds: ['pigeon'], motes: null,
 };

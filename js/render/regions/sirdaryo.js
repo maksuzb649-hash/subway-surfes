@@ -1,6 +1,6 @@
 import { L } from '../textures.js';
 import * as F from '../kit/forms.js';
-import { metro, bridge, man, woman, Y, N, T } from './common.js';
+import { metro, bridge, Y, N, T } from './common.js';
 
 // SIRDARYO — daryo bo'yi: paxta va bug'doy dalalari, ihota teraklari, sug'orish kanallari, shlyuzlar,
 // oq uylar va tunuka tomlar, traktorlar; Sirdaryo ustidan po'lat ko'prik. Mayin tong tumani.
@@ -42,8 +42,9 @@ export default {
         b.push(18, Y0, -30, -Math.PI / 2); F.house(b, r, 5, 3, 4, { style: 'village', win: 'small' }); b.pop();
         N.water(b, 9.2, 12.2, Y0 - 0.35, { c: 0x6aa6b8 }); b.box(8.9, Y0 - 0.6, -20, 0.3, 0.6, 40, { c: 0xb8b2a6, seg: 8, skip: 'b' }); b.box(12.5, Y0 - 0.6, -20, 0.3, 0.6, 40, { c: 0xb8b2a6, seg: 8, skip: 'b' });
         b.d.push(0, Y0, 0); T.sluice(b.d, 10.7, -24, 3.4); T.bale(b.d, -11, -8, 0.2, true); T.bale(b.d, -11.4, -11, 0.1, true); T.tractor(b.d, -15, -30, 0.4); b.d.pop();
-        for (let i = 0; i < 5; i++) b.npc(-r.range(12, 26), -r.range(4, 36), { y: Y0 + 0.2, mode: i % 2 ? 3 : 0, ry: r.range(0, 6) });
-        for (let i = 0; i < 3; i++) b.npc(r.range(14, 28), -r.range(4, 36), { y: Y0 + 0.2, mode: 0, ry: r.range(0, 6) });
+        // dalada ishlayotgan dehqonlar (ikki tomonda)
+        for (let i = 0; i < 5; i++) b.npc(-r.range(12, 26), -r.range(4, 36), { y: Y0 + 0.2, act: 'farm', ry: r.range(0, 6) });
+        for (let i = 0; i < 3; i++) b.npc(r.range(14, 28), -r.range(4, 36), { y: Y0 + 0.2, act: 'farm', ry: r.range(0, 6) });
       },
     ],
     city: [
@@ -64,7 +65,9 @@ export default {
         T.poles(b, -1, 7.9, Y0); for (let t = 2; t < 40; t += 3.2) N.terek(b, 22, -t, r, r.range(11, 15));
         for (let t = 4; t < 40; t += 9) { b.push(0, Y0, 0); N.tut(b, -11, -t, r, { h: 6 }); b.pop(); }
         b.d.push(0, Y0, 0); T.haystack(b.d, 14, -20, 1.2); T.tractor(b.d, 20, -8, -0.3, 0xd8232a); b.d.pop();
-        b.npc(11, -16, { y: Y0, mode: 1, walk: [-16, -26] });
+        b.npc(11, -16, { y: Y0, act: 'carry', walk: [-16, -26] });
+        // bug'doyzorda o'roq va ketmon bilan ishlayotgan dehqonlar
+        for (const [x, z, ry] of [[-16, -12, 1.2], [-23, -27, -0.8], [-29, -18, 2.6], [17, -31, 2.2], [26, -14, -1.9]]) b.npc(x, z, { y: Y0, act: 'farm', ry });
       },
     ],
     bridge: [bridge({ ...K, rail: 'metal' }, (b, r) => { for (let i = 0; i < 3; i++) Y.side(b.d, 1, r.range(16, 40), r.range(5, 35), () => T.boat(b.d, 0, 0, r.range(0, 3), 0xf2f2ee)); })],
@@ -81,11 +84,5 @@ export default {
       signY: 11.6,
     });
   },
-  people: [
-    { o: man({ top: 'jacket', hat: 'cap', pants: 0x3a4a3a }), tints: [[0x4a5a3a, 0x2a2a2a], [0x3a4a6a, 0x2a2a2a], [0x6a5a4a, 0x2a2a2a]], weight: 1.6 },
-    { o: woman({ dressLayer: L.FLORAL, scarfLayer: 0 }), tints: [[0xffe8c8, 0xffffff], [0xc8e0ff, 0xfff0c8], [0xffd8e0, 0xffffff]], weight: 1.8 },
-    { o: man({ top: 'vest', shirt: 0xeeeae2, hat: 'doppi', pants: 0x2a2a30 }), tints: [[0xefebe3, 0x2a2a2a]], weight: 1 },
-    { o: woman({ dressLayer: L.IKAT, scarfLayer: L.FLORAL }), tints: [[0xffffff, 0xffffff]], weight: 0.8 },
-  ],
   birds: ['gull', 'stork'], motes: 'cotton',
 };

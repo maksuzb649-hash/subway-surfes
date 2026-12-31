@@ -1,6 +1,6 @@
 import { L } from '../textures.js';
 import * as F from '../kit/forms.js';
-import { metro, bridge, man, woman, Y, N, T } from './common.js';
+import { metro, bridge, Y, N, T } from './common.js';
 
 // FARG'ONA: Marg'ilon atlasi quritilayotgan hovlilar, Rishton kulolchiligi, ariqlar, teraklar,
 // gullagan o'rikzorlar, uzum so'rilari va qorli tog'lar. Yumshoq tong.
@@ -34,7 +34,8 @@ export default {
         yield;
         Y.row(b, r, 1, 0, 40, 10.6, (q) => q.range(8, 11), home);
         street(b, r, 1, 0, 40); Y.trees(b, r, [N.tut], -1, 4, 40, 9.9, 18);
-        b.npc(-12.6, -9, { y: 0.3, mode: 3, ry: Math.PI / 2 }); b.npc(-13.2, -27, { y: 0.3, mode: 3, ry: -Math.PI / 2 }); b.npc(-13.6, -15, { y: 0.3, mode: 0, ry: 1 });
+        // atlas yoyilgan hovlida atlas ko'ylakli ayollar
+        b.npc(-12.6, -9, { y: 0.3, who: 'tradWoman', ry: Math.PI / 2 }); b.npc(-13.2, -27, { y: 0.3, who: 'tradWoman', ry: -Math.PI / 2 }); b.npc(-13.6, -15, { y: 0.3, who: 'elderWoman', ry: 1 });
         Y.people(b, r, -1, 2, 38, 2, { x0: 5.4, x1: 7.6 }); Y.people(b, r, 1, 2, 38, 3);
       },
       // Rishton kulollari: devorlarda laganlar, kulolchilik rastalari, xumdon
@@ -60,7 +61,7 @@ export default {
           N.vineRow(b.d, s * 7.6, -2, -38, r, 2.6);
           Y.trees(b, r, [N.willow, N.tut], s, 6, 40, 9.9, 14);
         }
-        Y.side(b.d, -1, 6.4, 20, () => T.tapchan(b.d, 0, 0.32, 0)); b.npc(-6, -20.4, { y: 0.44, mode: 4, ry: Math.PI / 2 });
+        Y.side(b.d, -1, 6.4, 20, () => T.tapchan(b.d, 0, 0.32, 0, { chef: true }));
         Y.people(b, r, -1, 2, 38, 2); Y.people(b, r, 1, 2, 38, 3);
       },
     ],
@@ -83,7 +84,7 @@ export default {
           N.grass(b.d, s * 7.5, s * 20, -1, -39, 40, r, { y: -0.45 });
         }
         for (let i = 0; i < 6; i++) T.beehive(b.d, -9 - (i % 3) * 1.4, -12 - Math.floor(i / 3) * 1.6);
-        b.npc(-8.6, -16, { y: -0.45, mode: 0, ry: 0.6 }); b.npc(11, -25, { y: -0.45, mode: 1, walk: [-25, -35] });
+        b.npc(-8.6, -16, { y: -0.45, act: 'farm', ry: 0.6 }); b.npc(11, -25, { y: -0.45, act: 'carry', walk: [-25, -35] });
       },
     ],
     bridge: [bridge(K, (b, r) => { for (let t = 4; t < 40; t += 5) N.terek(b, -44 - r.range(0, 4), -t, r); })],
@@ -101,11 +102,5 @@ export default {
       signY: 15.9,
     });
   },
-  people: [
-    { o: woman({ dressLayer: L.ADRAS, scarfLayer: L.FLORAL }), tints: [[0xffffff, 0xffffff], [0xffffff, 0xffe8f0], [0xfff4e8, 0xe8f4ff]], weight: 2.6 },
-    { o: woman({ dressLayer: L.IKAT, hat: 'braids', hairC: 0x1a120c }), tints: [[0xffffff, 0xffffff]], weight: 1 },
-    { o: man({ robeLayer: 0, mustache: true }), tints: [[0x2a2a3a, 0x2a6a3a], [0x1e3050, 0x8a2a2a], [0x3a2a2a, 0x2a4a8a]], weight: 1.6 },
-    { o: man({ top: 'vest', shirt: 0xf4f2ec, pants: 0x2d3340 }), tints: [[0xf8f6f0, 0x2a2a2a], [0xeaf2fa, 0x4a2a1a]], weight: 1.4 },
-  ],
   birds: ['swallow', 'pigeon'], motes: 'petals',
 };

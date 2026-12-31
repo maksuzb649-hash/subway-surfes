@@ -1,6 +1,6 @@
 import { L } from '../textures.js';
 import * as F from '../kit/forms.js';
-import { metro, bridge, man, woman, Y, N, T } from './common.js';
+import { metro, bridge, Y, N, T } from './common.js';
 import { fountain, bench, tulips } from '../props.js';
 import { makeRng } from '../../logic/rng.js';
 
@@ -77,7 +77,7 @@ export default {
           street(b, r, s, 0, 40);
         }
         b.push(15, 0.3, -20); fountain(b, 0, 0, 1.6); b.pop();
-        for (const t of [10, 30]) { Y.side(b.d, -1, 9.2, t, () => bench(b.d, 0, 0.32, 0, 0)); b.npc(-9.3, -t - 0.3, { y: 0.32, mode: 4, ry: -Math.PI / 2 }); }
+        for (const t of [10, 30]) Y.side(b.d, -1, 9.2, t, () => bench(b.d, 0, 0.32, 0, 0));
         Y.people(b, r, -1, 2, 38, 4); Y.people(b, r, 1, 2, 38, 4);
       },
     ],
@@ -91,7 +91,7 @@ export default {
           for (let t = 2; t < 40; t += 6) pink(b, s * r.range(9, 26), -t, r);
           N.roses(b.d, s * 9.6, -20, 1.8, 16, r);
         }
-        for (const t of [12, 28]) { Y.side(b.d, 1, 7.6, t, () => bench(b.d, 0, 0.32, 0, 0)); b.npc(7.7, -t + 0.4, { y: 0.32, mode: 4, ry: Math.PI / 2 }); }
+        for (const t of [12, 28]) Y.side(b.d, 1, 7.6, t, () => bench(b.d, 0, 0.32, 0, 0));
         Y.people(b, r, -1, 2, 38, 3, { walk: 0.7 }); Y.people(b, r, 1, 2, 38, 2, { walk: 0.7 });
       },
     ],
@@ -111,11 +111,5 @@ export default {
       signY: 12.0,
     });
   },
-  people: [
-    { o: woman({ dressLayer: L.FLORAL, scarfLayer: L.FLORAL }), tints: [[0xffd8e4, 0xffffff], [0xd8f0ff, 0xffe8f0], [0xfff4c8, 0xffffff], [0xffffff, 0xffd8e4]], weight: 2.4 },
-    { o: woman({ dressLayer: L.ADRAS, hat: 'braids', hairC: 0x1a120c }), tints: [[0xffffff, 0xffffff]], weight: 1 },
-    { o: man({ top: 'vest', shirt: 0xf8f6f0, hat: 'doppi', hatC: 0x111111, hatPat: 0xffffff, pants: 0x2d3340 }), tints: [[0xf8f6f0, 0x1a1a1a], [0xeef4fa, 0x2a3a2a]], weight: 1.6 },
-    { o: man({ robeLayer: L.STRIPES, hat: 'doppi', mustache: true }), tints: [[0xffffff, 0x2a4a8a], [0xd8e8d8, 0x8a2a2a]], weight: 1.2 },
-  ],
   birds: ['pigeon', 'swallow'], motes: 'petals',
 };

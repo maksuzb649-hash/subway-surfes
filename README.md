@@ -83,15 +83,26 @@ Hamma ekran bitta dizayn tizimidan yig'ilgan (`css/style.css` boshidagi tokenlar
 - O'yin qoidalari o'zgarmagan: to'siqlar, tangalar va kuchaytirgichlar avvalgidek joylashadi, faqat to'siqlarning tashqi ko'rinishi viloyatga mos tanlanadi.
 
 **Aholi ovozlari (ElevenLabs):** 100 ta o'zbekcha gap — bobolar, buvilar, yigitlar, qizlar, bolalar, dehqonlar, do'kondorlar, ko'cha sotuvchilari, quruvchilar, qishloqdoshlar va shaharliklar; har biri yoshi, xarakteri va kasbiga mos. Viloyatga kirganda har safar o'sha viloyatning o'z so'zi va o'z ovozi bilan qisqa salom ("Gullar shahri Namanganga xush kelibsiz!" va h.k.).
-  - Yonidan o'tayotgan, qo'l silkitayotgan odam (ayol yoki erkak) salom beradi; ovoz o'sha tomondan eshitiladi. Vaqti-vaqti bilan uzoqdan bolalar, sotuvchilar, dehqonlar ovozi keladi: shaharda ko'proq sotuvchi va shaharliklar, qishloqda dehqon va qishloqdoshlar.
+  - Yonidan o'tilayotgan odam o'z ovozida gapiradi: oqsoqol — bobo ovozida, buvi — buvi ovozida, sotuvchi — sotuvchi ovozida va h.k.; ovoz o'sha tomondan eshitiladi. Vaqti-vaqti bilan yo'l chetidagi o'ynayotgan bola, sotuvchi, dehqon yoki quruvchi ovozi o'sha tomondan keladi. Mos ovoz fayli hali yo'q odam jim turadi (yosh yigit bobo ovozida gapirmaydi).
   - Bir vaqtda faqat bitta odam gapiradi, gaplar orasida tabiiy tanaffus bor (7–30 soniya), oxirgi gaplar takrorlanmaydi, viloyat salomi har almashinuvda faqat bir marta.
   - Sozlamalar → "Ovoz va musiqa" → **Aholi ovozlari**: bitta kalit hamma odam ovozini (gaplar va viloyat salomlari) o'chiradi yoki yoqadi. Tangalar, tugmalar, o'yin effektlari va musiqa bunga bog'liq emas. Kalit o'yin paytida ham ishlaydi (pauza → Sozlamalar), darhol ta'sir qiladi va saqlanadi. Ovozlar effektlar ovoz balandligiga bo'ysunadi.
   - Telefon uchun: fayllar kerak bo'lganda yuklanadi, xotirada ko'pi bilan 28 tasi turadi, keyingi viloyat salomi oldindan tayyorlanadi; har gap — kichik mono MP3.
   - Ovoz fayllari `assets/NPC_VOICES/` papkasida turadi (`aholi/` — gaplar, `viloyat/` — salomlar). Qaysilari borligini `manifest.json` aytadi: fayli yo'q gap hech qachon tanlanmaydi, fayllar umuman bo'lmasa sozlamalardagi kalit ko'rinmaydi. Fayllarni qo'shish: ElevenLabs'dan yuklangan umumiy fayllarni (`bobo-a.mp3`, `viloyat-samarqand.mp3` …) bitta papkaga qo'yib, `node tools/voices.mjs split <papka>` — ular gaplarga bo'linadi, ovoz balandligi tenglashtiriladi va manifest yangilanadi. Matnlar va ovozlar ro'yxati: `node tools/voices.mjs prompts`.
 
-**Odamlar va jonli muhit:** yo'lkalarda va bozorlarda milliy kiyimdagi erkak va ayollar yuradi, turib suhbatlashadi, ba'zilari Bolaga qo'l silkitadi yoki olqishlaydi. Ular hech qachon yo'laklarga chiqmaydi. Daraxt barglari, bayroqlar, atlas va gilamlar shamolda tebranadi; osmonda qushlar uchadi (Buxoroda laylaklar, Jizzaxda burgutlar); havoda viloyatga qarab gulbarglar, chang yoki paxta tolalari uchadi.
+**Aholi va jonli muhit:** yo'l chetlarida, yo'lkalarda, hovli va bozorlarda 15 xil oddiy odam (tayyor 3D modellar, skeletli animatsiya bilan) o'z kundalik ishi bilan band:
 
-**Tasvir sifati** (sozlamalarda): *past* sifatda materiallar soddaroq, soya yo'q, odamlar kamroq. *O'rta* va *yuqori* sifatda yorug'lik va aks ettirish haqiqiyroq (PBR), soyalar aniqroq. Har qanday darajada tasvir tiniq chiziladi:
+  - **bobolar** skameyka va so'rida o'tiradi (ba'zan buvilar ham), **buvilar** va **yoshlar** 2–3 kishi bo'lib bir-biriga qarab suhbatlashadi — navbat bilan biri gapiradi, qolganlari tinglaydi;
+  - **dehqonlar** paxta va bug'doy dalasida, polizda, bog'da ketmon bilan yer chopadi, qop ko'tarib yuradi;
+  - **sotuvchilar** rasta ortida mahsulotini taxlaydi, xaridorga qo'l ko'ksiga qo'yib salom beradi; non rastasida va qozon yonida **oshpaz** osh damlaydi;
+  - **quruvchilar** g'isht devor teradi, sherigi quti ko'tarib tashiydi; shaharda **militsioner** tartib saqlaydi va yuguruvchiga honor beradi;
+  - **bolalar** to'p tepadi, aylanib o'ynaydi, chapak chaladi; qolganlar yo'lka bo'ylab yuradi, telefonda gaplashadi, soatiga qaraydi, atrofni tomosha qiladi.
+  - Kim qayerda turishi viloyatga qarab tanlanadi: shaharda ishbilarmon, o'qituvchi, shifokor ko'proq, qishloqda dehqon, oqsoqol va buvilar ko'proq. Gapi eshitilayotgan odam og'zini ochib gapiradi.
+  - Odamlar hech qachon yugurish yo'laklariga chiqmaydi va asosiy qahramon o'rnini egallamaydi. Har bo'lak tayyorlanganda joylar bo'lak geometriyasi bilan tekshiriladi: hech kim daraxt, ustun, devor yoki mashina ichida turmaydi, oyog'i ostida yer bo'ladi, yo'li to'silgan yuruvchi yo'lini qisqartiradi. Skameyka, so'ri yoki qurilish faqat bo'sh, tekis va yo'ldan ko'rinadigan joyga qo'yiladi; mavjud manzara o'zgarmaydi.
+  - Telefon uchun: har bir odam turi bir marta yuklanadi (15 ta fayl, jami ~4,7 MB, birinchi ochilishda yuklanadi va keyin saqlanib qoladi), ko'ringan joylarga nusxasi qo'yiladi. Bir vaqtda chiziladiganlar soni sifatga bog'liq (past — 10, o'rta — 16, yuqori — 22), uzoqdagilar chizilmaydi va animatsiyasi kamroq yangilanadi.
+
+Daraxt barglari, bayroqlar, atlas va gilamlar shamolda tebranadi; osmonda qushlar uchadi (Buxoroda laylaklar, Jizzaxda burgutlar); havoda viloyatga qarab gulbarglar, chang yoki paxta tolalari uchadi.
+
+**Tasvir sifati** (sozlamalarda): *past* sifatda materiallar soddaroq, soya yo'q, bir vaqtda ko'rinadigan odamlar kamroq. *O'rta* va *yuqori* sifatda yorug'lik va aks ettirish haqiqiyroq (PBR), soyalar aniqroq. Har qanday darajada tasvir tiniq chiziladi:
 
 | Daraja | Kanvas aniqligi (telefon ekrani zichligiga nisbatan) | Teksturalar |
 |---|---|---|
@@ -154,6 +165,8 @@ npm test
 
 Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan urilish, kuchaytirgichlar), ochko va 2X hisobini, Qobiq bitta zarbani yutishini, Chaqmoq paytida o'yin tugamasligini va masofa aniq hisoblanishini va Bola animatsiyasi bilan to'qnashuv qutisining mosligini tekshiradi. Bundan tashqari, sinov boti yo'l generatori yasagan bir necha ming metr yo'lni o'tadi: shu bilan yo'lda har doim chiqish borligi tekshiriladi.
 
+Aholi uchun testlar: 15 ta model faylida kerakli animatsiyalar borligi, har ishga mos odam tayinlanishi (o'rindiqqa o'tira oladigani, dalaga dehqon, rastaga sotuvchi, qurilishga quruvchi, o'yinga bola), suhbat guruhida hamma bir turda va navbat bilan gapirishi, narsa ichida yoki havoda turgan odam olib tashlanishi, har viloyatda yetarli aholi va butun o'yin bo'ylab har xil ish borligi.
+
 Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~180 soniyada bo'lishini va tunnel ichiga tushmasligini, viloyatlar qo'shilgani bilan yo'l bir xil qolishini tekshiradi. Aholi ovozlari uchun testlar: 100 ta gap takrorlanmasligi, 12 viloyatning har biriga o'z salomi, fayli yo'q gap tanlanmasligi, yaqinda aytilgan gap qaytmasligi, ayol va erkak, shahar va qishloq uchun mos rol tanlanishi. Bildirishnomalar navbati uchun ham testlar bor: bir vaqtda faqat bitta xabar ko'rinishi, viloyat xabari darhol chiqishi va eskirmasligi, takrorlanmasligi, pauzada vaqt to'xtashi, 12 viloyatning har biriga (aylanib qaytganda ham) kirishda xabar hodisasi chiqishi, yugurish davomida e'lon qilingan yutuq yakunda albatta berilishi. Bundan tashqari, 12 viloyatning har bir bo'lagini quradi va hech bir bino, daraxt yoki odam yugurish yo'laklariga, sakrash va jetpak balandligiga kirmasligini tekshiradi.
 
 ## Tuzilma
@@ -183,10 +196,15 @@ assets/NPC_VOICES/    aholi ovozlari (manifest.json — bor fayllar ro'yxati)
 js/ui/motifs.js       viloyat bannerlari uchun milliy naqshlar
 js/render/portraits.js qahramon kartalari uchun 3D portretlar
 js/render/pedestal.js menyuda qahramon ostidagi nurli halqa
-js/render/regions/    12 viloyat: binolar, osmon, odamlar, qushlar, darvoza
+js/render/regions/    12 viloyat: binolar, osmon, aholi joylari, qushlar, darvoza
 js/render/kit/        qurilish to'plami: gumbaz, minora, peshtoq, uylar, daraxtlar, bozor rastalari
 js/render/atmosphere.js  osmon, tuman, yorug'lik va uzoqdagi manzara
-js/render/npc.js      mahalliy odamlar: kiyimlar, yurish va qo'l silkitish harakatlari
+js/logic/residents.js aholi: 15 odam, har joyga kim va qanday ish, animatsiya tanlash (DOM'siz, testlanadi)
+js/logic/spots.js     aholi joylarini bo'lak geometriyasi bilan tekshirish (narsa ichida emas, oyog'i ostida yer)
+js/render/residents.js aholini yuklash, nusxalash, joylashtirish va animatsiya (yaqindagilar ko'proq yangilanadi)
+js/render/kit/life.js kundalik hayot: suhbat, o'yin, skameyka/so'ri, qurilish — bo'sh joylarga
+assets/residents/     15 ta aholi modeli (glTF, telefon uchun yengillashtirilgan)
+tools/residents.mjs   aholi modellarini yengillashtirish skripti
 js/render/ambient.js  qushlar va havoda uchadigan gulbarg, chang, paxta
 js/render/trackbed.js temir yo'l: relslar, shpallar, shag'al
 js/core/              o'yin holatlari, boshqaruv, ovoz va musiqa, saqlash

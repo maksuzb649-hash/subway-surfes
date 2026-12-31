@@ -1,6 +1,6 @@
 import { L } from '../textures.js';
 import * as F from '../kit/forms.js';
-import { metro, bridge, man, woman, slopes, Y, N, T } from './common.js';
+import { metro, bridge, slopes, Y, N, T } from './common.js';
 import { mixHex } from '../builder.js';
 
 // NAVOIY — Qizilqum: barxanlar, saksovul, tuyalar, Raboti Malik karvonsaroyi va Sardoba,
@@ -78,11 +78,5 @@ export default {
       signY: 11.7,
     });
   },
-  people: [
-    { o: man({ robeLayer: 0, hat: 'salla', hatC: 0xf2ece0, beard: 0x2a1c12 }), tints: [[0xe8dcc4, 0x6a4a2a], [0xc8b090, 0x8a2a2a], [0xf2ece0, 0x3a5a6a]], weight: 1.6 },
-    { o: woman({ dressLayer: L.SUZANI, scarfLayer: 0 }), tints: [[0xffe0c8, 0xd8452a], [0xffd8b0, 0xf2c14e], [0xffffff, 0xc0392b]], weight: 1.5 },
-    { o: man({ top: 'vest', shirt: 0xf0e8d8, hat: 'doppi', pants: 0x4a3a2a }), tints: [[0xf2eadc, 0x5a3a1a]], weight: 1 },
-    { o: woman({ dressLayer: L.ADRAS, scarfLayer: L.FLORAL }), tints: [[0xffffff, 0xffe8d0]], weight: 0.8 },
-  ],
   birds: ['eagle'], motes: 'dust',
 };

@@ -76,9 +76,11 @@ export function people(b, r, s, from, to, n, o = {}) {
     else b.npc(x, z, { y, mode: r.chance(0.3) ? 3 : 0, ry: (s < 0 ? -Math.PI / 2 : Math.PI / 2) + r.range(-0.9, 0.9), greet: r.chance(o.greet ?? 0.4) });
   }
 }
-/** Bir guruh suhbatlashayotgan odamlar (bir-biriga qarab) */
+/** Bir guruh suhbatlashayotgan odamlar (bir-biriga qarab): buvilar, yoshlar, oqsoqollar yoki o'ynayotgan bolalar */
 export function group(b, r, x, z, n = 3, y = 0.32) {
-  for (let i = 0; i < n; i++) { const a = i / n * TAU + r.range(-0.3, 0.3); b.npc(x + Math.sin(a) * 0.65, z + Math.cos(a) * 0.65, { y, mode: r.chance(0.5) ? 3 : 0, ry: a + Math.PI }); }
+  // guruh raqami joyidan olinadi (tasodifiy sonlar avvalgidek ishlatiladi — manzara o'zgarmaydi)
+  const id = Math.round(Math.abs(x * 73.1 + z * 19.7 + n * 3.3) * 10);
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + r.range(-0.3, 0.3); r.chance(0.5); b.npc(x + Math.sin(a) * 0.7, z + Math.cos(a) * 0.7, { y, act: 'chat', group: id, idx: i, ry: a + Math.PI }); }
 }
 
 // ---------- Yo'l ustidagi bezaklar (balandligi ≥ 10,4 m: jetpak va poyezd tomiga xalal bermaydi) ----------
@@ -171,7 +173,8 @@ export function tunnel(b, r, K, part, outside) {
     else { T.lamp(b, s * 5.75, -t, 'brass', 0.35); if (S.panels) b.quad([s * 6.25, 1.0, -t + (s < 0 ? 1.6 : -1.6)], [s * 6.25, 1.0, -t - (s < 0 ? 1.6 : -1.6)], [s * 6.25, 3.8, -t - (s < 0 ? 1.6 : -1.6)], [s * 6.25, 3.8, -t + (s < 0 ? 1.6 : -1.6)], { c: 0xffffff, layer: S.panels, uv: [0, 0, 1.2, 1] }); }
   }
   if (part === 'hall' && st !== 'rock') {
-    for (const s of [-1, 1]) for (let t = 4; t < CHUNK - 2; t += 6.5) side(b, s, 5.6, t, () => { b.push(0, 0.35, 0.6); T.stall(b, r, r.pick(S.goods ?? ['carpet', 'textile', 'ceramic']), 3.2); b.pop(); });
+    // rastalar devorga taqalgan: sotuvchi peshtaxta yonida, yo'lga qarab turadi
+    for (const s of [-1, 1]) for (let t = 4; t < CHUNK - 2; t += 6.5) side(b, s, 5.6, t, () => { b.push(0, 0.35, 0.6); T.stall(b, r, r.pick(S.goods ?? ['carpet', 'textile', 'ceramic']), 3.2); b.npc(2.05, -0.5, { act: 'vend', ry: Math.PI }); b.pop(); });
     for (let t = 6; t < CHUNK; t += 10) for (const s of [-1, 1]) b.box(s * 3.2, 9.3, -t, 1.6, 0.12, 1.6, { c: 0xfff4d8, glow: 0.9, layerAll: true, skip: '' });
   }
 }

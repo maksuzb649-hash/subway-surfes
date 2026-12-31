@@ -138,11 +138,16 @@ export function stall(b, r, kind = 'fruit', w = 3.6) {
   else if (kind === 'knives') { g((x) => { b.box(x, top + 0.01, -0.6, 0.06, 0.02, 0.3, { c: 0xdfe6ea, gloss: 0.9, metal: 1 }); b.box(x, top + 0.01, -0.38, 0.07, 0.04, 0.16, { c: r.pick([0x5a2a1a, 0xe8d6b0, 0x1a1a1a]) }); }); hanging(b, 0, 1.0, -d + 0.25, w - 0.8, 1.2, L.CARVE); }
   else if (kind === 'hats') g((x) => { b.lathe(x, top, -0.6, [[0.16, 0, 0x15151c], [0.16, 0.08], [0.13, 0.13], [0.02, 0.16]], 8, { c: 0x15151c }); b.ball(x, top + 0.07, -0.44, 0.03, 0.04, 0.01, { seg: 4, rows: 3, c: 0xf7f3e6 }); });
   else if (kind === 'flowers') g((x) => { b.cyl(x, top, -0.6, 0.15, 0.12, 0.25, 6, { c: 0x7a5a3a }); bush(b, x, top + 0.2, -0.6, 0.25, r, 0xc2185b, r.pick([0xff4f7b, 0xffd23f, 0xffffff, 0xff8a1f])); });
+  // sotuvchi peshtaxta ortida, xaridorga (yo'l tomonga) qarab turadi (tasodifiy son olinmaydi — manzara o'zgarmasin)
+  b.npc((((kind.length * 0.618) % 1) - 0.5) * w * 0.44, -1.45, { act: 'vend', goods: kind, ry: Math.PI });
 }
 
-/** So'ri: gilam to'shalgan supacha, xontaxta va choynak */
-export function tapchan(b, x, z, ry = 0) {
+/** So'ri: gilam to'shalgan supacha, xontaxta va choynak. o.chef — yonida qozonda osh damlayotgan oshpaz */
+export function tapchan(b, x, z, ry = 0, o = {}) {
   b.push(x, 0, z, ry);
+  // so'rining old chetida oyog'ini osiltirib o'tirganlar (ko'pincha oqsoqollar)
+  b.npc(-0.62, 0.7, { y: 0.58, act: 'sit', ry: Math.PI }); b.npc(0.6, 0.7, { y: 0.58, act: 'sit', ry: Math.PI, spare: true });
+  if (o.chef) { kazan(b, 2.05, 0.15); b.npc(2.05, 0.15 + 0.46, { act: 'chef' }); }
   b.box(0, 0.4, 0, 2.6, 0.12, 1.9, { c: C.woodL, skip: '' });
   b.box(0, 0.52, 0, 2.4, 0.06, 1.7, { c: 0xffffff, topLayer: L.CARPET, tile: 2.4 });
   for (const xx of [-1.2, 1.2]) for (const zz of [-0.85, 0.85]) b.box(xx, 0, zz, 0.1, zz < 0 ? 1.05 : 0.4, 0.1, { c: C.wood });
@@ -151,6 +156,33 @@ export function tapchan(b, x, z, ry = 0) {
   b.ball(0.15, 0.9, 0.05, 0.11, 0.1, 0.11, { seg: 8, rows: 4, c: 0x1f5fb0, top: 0xffffff, gloss: 0.6 });
   for (const xx of [-0.2, -0.05]) b.lathe(xx, 0.82, 0.2, [[0.035, 0], [0.05, 0.06]], 6, { c: 0x1f5fb0 });
   b.pop();
+}
+
+/** O'choq ustidagi qozon: ichida osh (oshpaz kapgir bilan aralashtiradi) */
+export function kazan(b, x, z) {
+  b.box(x, 0, z, 0.86, 0.42, 0.86, { c: 0xb98f68, layer: L.ADOBE, tile: 0.9, skip: 'b' });
+  b.box(x, 0.06, z + 0.43, 0.3, 0.2, 0.02, { c: 0x2a1a10, skip: '' });
+  b.lathe(x, 0.42, z, [[0.12, 0, 0x1c1c1e], [0.3, 0.08], [0.4, 0.22], [0.42, 0.3, 0x2c2c30]], 12, { c: 0x1c1c1e, gloss: 0.5, metal: 0.6 });
+  b.disc(x, 0.66, z, 0.38, 12, { c: 0xe0a040, top: 0xf2c060 });
+  for (let i = 0; i < 7; i++) { const a = i * 2.4; b.ball(x + Math.sin(a) * 0.2, 0.67, z + Math.cos(a) * 0.2, 0.05, 0.03, 0.05, { seg: 5, rows: 3, c: i % 2 ? 0xc9622a : 0xf6e2b0 }); }
+}
+
+/**
+ * Qurilish: g'ishtdan terilayotgan devor, g'isht taxlami, qum uyumi. Bitta quruvchi devorga mix qoqadi,
+ * ikkinchisi quti ko'tarib yo'l bo'ylab yuradi. Mahalliy +z — yo'l tomoni.
+ */
+export function site(b) {
+  const r = makeRng(41), brick = 0xb5583a, mortar = 0xd8c8b0;     // o'z tasodif manbai: bo'lakdagi boshqa narsalar o'zgarmaydi
+  for (let k = 0; k < 7; k++) {
+    const y = k * 0.16, n = 7 - (k > 3 ? k - 3 : 0), off = k % 2 ? 0.2 : 0;
+    for (let i = 0; i < n; i++) b.box(-1.6 + off + i * 0.42, y, -1.5, 0.4, 0.14, 0.26, { c: r.chance(0.2) ? 0xa44c30 : brick, top: mortar });
+  }
+  for (let k = 0; k < 4; k++) for (let i = 0; i < 3; i++) b.box(2.2 + (i - 1) * 0.42, k * 0.16, -0.6, 0.4, 0.14, 0.9, { c: brick, top: mortar });
+  b.box(2.2, 0, -0.6, 1.4, 0.06, 1.1, { c: 0x8a6a48 });
+  b.ball(-2.6, 0, -0.4, 0.7, 0.42, 0.6, { seg: 8, rows: 4, c: 0xd9b67a, top: 0xe8cc94 });
+  b.cyl(-1.9, 0, 0.2, 0.18, 0.15, 0.32, 8, { c: 0x7a7f86, cap: false });
+  b.npc(-0.4, -1.0, { act: 'build', ry: 0 });
+  b.npc(-2.4, 0.45, { act: 'carry', walkTo: [2.4, 0.45] });
 }
 
 export function samovar(b, x, y, z) {

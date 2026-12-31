@@ -1,6 +1,6 @@
 import { Stage, QUALITY } from './render/stage.js';
 import { U, worldMaterial, worldStdMaterial, shinyMaterial, characterMaterial } from './render/materials.js';
-import { People } from './render/npc.js';
+import { Residents } from './render/residents.js';
 import { Ambient } from './render/ambient.js';
 import { Weather } from './render/weather.js';
 import { Portraits } from './render/portraits.js';
@@ -18,6 +18,7 @@ import { Game } from './core/game.js';
 import { UI } from './ui/ui.js';
 import { t, setLang } from './ui/i18n.js';
 import { warmUp } from './render/warmup.js';
+import { REGIONS } from './logic/regions.js';
 
 const canvas = document.getElementById('game');
 const save = new Save(safeStore());
@@ -65,7 +66,9 @@ async function boot() {
 
   U.atlas.value = await makeAtlas(first.atlas, (p) => { load.work = p * 0.3; paint(); });
   U.atlas.value.anisotropy = stage.aniso(first);     // yo'l, yo'lka va devorlar qiya burchakda ham tiniq ko'rinadi
-  const people = new People(stage.scene), ambient = new Ambient(stage.scene), weather = new Weather(stage.scene);
+  // aholi modellari fon rejimida yuklanadi (avval boshlang'ich viloyatda kerak bo'ladiganlari)
+  const people = new Residents(stage.scene), ambient = new Ambient(stage.scene), weather = new Weather(stage.scene);
+  const peopleP = people.loadAll(REGIONS[game.startRegion] || REGIONS[0]);
   const scenery = new Scenery(stage.scene, first.pbr ? worldStd : world, people, ambient, stage);
   await scenery.prepare(async (p) => { load.work = 0.3 + p * 0.45; paint(); await breathe(); }, game.startRegion);
   const track = new TrackView(stage.scene, world, shiny); await track.prepare(async (p) => { load.work = 0.75 + p * 0.1; paint(); await breathe(); });
@@ -78,6 +81,8 @@ async function boot() {
   rig.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   game.freshRun();
   load.work = 0.88; paint(); await pause();
+  // modellar tayyor bo'lsa shaderlari ham oldindan tayyorlanadi; tarmoq sekin bo'lsa kutib o'tirmaymiz
+  await Promise.race([peopleP, new Promise((r) => setTimeout(r, 4000))]);
   await warmUp(game, (p) => { load.work = 0.88 + p * 0.12; paint(); });
 
   const fit = () => { stage.resize(); game.layout(); };

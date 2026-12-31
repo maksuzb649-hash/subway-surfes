@@ -1,6 +1,6 @@
 import { L } from '../textures.js';
 import * as F from '../kit/forms.js';
-import { metro, bridge, man, woman, slopes, Y, N, T } from './common.js';
+import { metro, bridge, slopes, Y, N, T } from './common.js';
 import { mixHex } from '../builder.js';
 
 // SURXONDARYO — Boysun tog' qishloqlari: qizg'ish qoyalar, zinapoya tosh uylar, yong'oqzorlar,
@@ -60,7 +60,7 @@ export default {
         Y.side(b, -1, 17, 20, () => { b.push(0, Y0, 0); F.stupa(b, 9); b.pop(); });
         Y.side(b, 1, 16, 20, () => { b.push(0, Y0, 0); F.wallCren(b, 30, 6, { c: 0xc8a07a, bat: 1.6 }); F.bastion(b, -14, -1, 2.6, 7.5, { c: 0xc8a07a }); F.bastion(b, 14, -1, 2.6, 6.5, { c: 0xc8a07a }); b.pop(); });
         for (const s of [-1, 1]) for (let t = 4; t < 40; t += 9) { b.push(0, Y0, 0); N.terek(b, s * 9.6, -t, r); b.pop(); }
-        b.npc(-12, -14, { y: Y0, mode: 3, ry: 1 }); b.npc(-12.8, -15, { y: Y0, mode: 0, ry: 2.4 }); Y.people(b, r, 1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 });
+        b.npc(-12, -14, { y: Y0, act: 'chat', group: 1, idx: 0, ry: 1 }); b.npc(-12.8, -15, { y: Y0, act: 'chat', group: 1, idx: 1, ry: 2.4 }); Y.people(b, r, 1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 });
       },
     ],
     park: [
@@ -86,11 +86,5 @@ export default {
       signY: 15.9,
     });
   },
-  people: [
-    { o: man({ robeLayer: L.STRIPES, hat: 'telpak', hatC: 0xc8a878, beard: 0x2a1c12 }), tints: [[0xffffff, 0x8a2a1a], [0xffe8c8, 0x2a4a2a]], weight: 1.4 },
-    { o: woman({ dressLayer: L.SUZANI, scarfLayer: 0 }), tints: [[0xffffff, 0xd8232a], [0xffd8c0, 0xff8a1f], [0xffe0e0, 0x8e1b2c]], weight: 1.6 },
-    { o: woman({ dressLayer: L.ADRAS, scarfLayer: 0 }), tints: [[0xffffff, 0xd81b60], [0xffffff, 0xf6c100]], weight: 1.2 },
-    { o: man({ top: 'vest', shirt: 0xf2ece2, hat: 'doppi', pants: 0x3a3226 }), tints: [[0xf4eee4, 0x6a2a1a]], weight: 1 },
-  ],
   birds: ['eagle'], motes: null,
 };

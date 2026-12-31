@@ -116,7 +116,7 @@ export class Game {
     const want = this.save.data.settings.quality, lv = level || (want === 'auto' ? this.level : want); this.pending = null;
     this.stage.setQuality(lv); const q = this.stage.quality;
     this.scenery.setMaterial(q.pbr ? this.worldStd : this.world); this.scenery.setShadows(q.envShadow); this.scenery.detail = q.detail;
-    this.effects.amount = q.particles; this.people.amount = q.npc; this.ambient.amount = q.particles; if (this.weather) this.weather.q = q.particles;
+    this.effects.amount = q.particles; this.people.setQuality(q); this.ambient.amount = q.particles; if (this.weather) this.weather.q = q.particles;
     this.track.setShiny(this.stage.quality.shiny ? this.shiny : this.world); this.perf = { list: [], good: 0, prev: 0, lock: false };
   }
   applyPending() { if (this.pending) { this.level = this.pending; this.applyQuality(); } }
@@ -214,6 +214,7 @@ export class Game {
     }
     this.ui.notifyTick(dt, this.state === 'play' && !this.ui.hintNow);
     if (this.state === 'play' && !this.ui.hintNow) this.voices.update(dt, run.regions.key(run.region), this.people?.near);
+    if (this.people) this.people.talking = this.voices.who;        // gapirayotgan odam og'zini ochib gapiradi (Talk)
     if (this.state === 'dying') { this.timer += dt; if (this.timer > 1.25) { const n = this.save.data.items.heart; if (n > 0 && this.revives < MAX_REVIVES && run.s > 60) { this.state = 'revive'; this.timer = 0; this.ui.revive(n); this.audio.setMode('pause'); } else this.finish(); } }
     else if (this.state === 'revive') { this.timer += dt; const k = 1 - this.timer / 6; this.ui.reviveTime(Math.max(0, k)); if (k <= 0) this.finish(); }
     else if (this.state === 'count') { this.countT -= dt; if (this.countT <= 0) { this.countN--; if (this.countN === 0) { this.state = 'play'; this.ui.count(''); this.audio.setMode('play'); this.audio.play('go'); } else { this.ui.count(String(this.countN)); this.audio.play('count'); this.countT = 0.62; } } }

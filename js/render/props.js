@@ -88,9 +88,13 @@ export function tulips(b, x, z, w, d, r, cols = [0xe23b3b, 0xf6c02c, 0xe85d9a, 0
 
 // ---------- Odamlar, chiroqlar, mayda buyumlar ----------
 
-/** Odam: endi jonli (npc.js chizadi) — bu yerda faqat joyi va qarab turgan tomoni yoziladi */
-export function person(b, x, y, z, ry, r) {
-  b.npc(x, z, { y, ry: ry + Math.PI, mode: r.chance(0.35) ? 3 : 0, greet: r.chance(0.3) });
+/**
+ * Odam: faqat joyi va qarab turgan tomoni yoziladi (kimligi va ishi — logic/residents.js).
+ * Tasodifiy sonlar avvalgidek ikki marta olinadi — shunda bo'lakdagi qolgan manzara o'zgarmaydi.
+ */
+export function person(b, x, y, z, ry, r, act = null) {
+  const chatty = r.chance(0.35), greet = r.chance(0.3);
+  b.npc(x, z, { y, ry: ry + Math.PI, greet: greet || (chatty && act === 'vend'), act });
 }
 
 export function lampOld(b, x, z, y = 0) {
@@ -115,6 +119,8 @@ export function lampNew(b, x, z, dir, flag) {
 
 export function bench(b, x, y, z, ry, w = 1.9) {
   b.push(x, y, z, ry);
+  // o'rindiqlar: bobolar (ba'zan buvilar) o'tiradi; ikkinchi joy kamdan-kam band
+  b.npc(-w * 0.22, -0.03, { y: 0.49, act: 'sit', ry: Math.PI }); b.npc(w * 0.24, -0.03, { y: 0.49, act: 'sit', ry: Math.PI, spare: true });
   for (let i = 0; i < 3; i++) b.box(0, 0.44, -0.18 + i * 0.17, w, 0.05, 0.13, { c: PAL.woodL });
   for (let i = 0; i < 2; i++) b.box(0, 0.68 + i * 0.2, -0.32, w, 0.13, 0.04, { c: PAL.woodL, skip: '' });
   for (const s of [-1, 1]) { b.box(s * w * 0.38, 0, 0, 0.07, 0.44, 0.44, { c: PAL.dark }); b.box(s * w * 0.38, 0.4, -0.34, 0.07, 0.55, 0.06, { c: PAL.dark }); }
@@ -272,7 +278,7 @@ export function stall(b, r, w = 4.6) {
   } else {
     for (let k = 0; k < 5; k++) for (let j = 0; j < 2; j++) { b.push(-w * 0.36 + k * w * 0.18, 0.9 + j * 0.02, 0.05 + j * 0.55, 0, 1, 0.5); b.lathe(0, 0, 0, [[0.27, 0, 0xb5651d], [0.29, 0.06, 0xdc9a45], [0.2, 0.1, 0xe9b863], [0.12, 0.05, 0xc97f33], [0.01, 0.05, 0xc97f33]], 9, {}); b.pop(); }
   }
-  if (r.chance(0.7)) person(b, r.range(-w * 0.3, w * 0.3), 0, -0.9, 0, r);
+  if (r.chance(0.7)) person(b, r.range(-w * 0.3, w * 0.3), 0, -0.9, 0, r, 'vend');
 }
 
 // ---------- Zamonaviy shahar ----------
