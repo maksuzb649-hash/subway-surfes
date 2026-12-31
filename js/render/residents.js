@@ -51,6 +51,9 @@ export class Residents {
   /** Sifat: past darajada yengil (Lambert) material, bir vaqtda kamroq odam */
   setQuality(q) {
     this.amount = q.npc; this.level = q.label in BUDGET ? q.label : 'medium';
+    // soyalar: o'rta va yuqori sifatda odamlar daraxt va binolar soyasida qoraradi; yuqorida yaqindagilar yerga soya tashlaydi
+    this.shadows = q.shadow > 0; this.casters = q.label === 'high';
+    for (const i of this.pool) this.shade(i, false);
     if (this.pbr === q.pbr) return; this.pbr = q.pbr;
     for (const t of this.tpl.values()) this.dress(t);
     for (const i of this.pool) this.wear(i);
@@ -89,6 +92,12 @@ export class Residents {
     });
   }
   wear(i) { i.root.traverse((o) => { if (o.isMesh) o.material = i.tpl.mats.get(i.tpl.src.get(o.name)); }); }
+  /** Soya: cast — yerga soya tashlaydi (faqat yuqori sifatda va yaqinda), qabul qilish — sifatga qarab */
+  shade(i, cast) {
+    const recv = !!this.shadows;
+    if (i.cast === cast && i.recv === recv) return;
+    i.cast = cast; i.recv = recv; i.root.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = recv; } });
+  }
 
   /** Viloyat tayyorlanayotganda: uning odamlarini yuklashni boshlaydi (kutib o'tirmaydi) */
   * steps(key) { for (const k of castFor(key)) this.load(k); yield; }
@@ -97,8 +106,8 @@ export class Residents {
     let i = this.pool.find((x) => x.tpl === t && !x.busy);
     if (!i) {
       const root = cloneSkinned(t.scene); root.visible = false; this.scene.add(root);
-      i = { tpl: t, root, mixer: new THREE.AnimationMixer(root), acts: new Map(), clip: null, busy: false, acc: 0, ball: null };
-      this.wear(i); this.pool.push(i);
+      i = { tpl: t, root, mixer: new THREE.AnimationMixer(root), acts: new Map(), clip: null, busy: false, acc: 0, ball: null, cast: null, recv: null };
+      this.wear(i); this.shade(i, false); this.pool.push(i);
     }
     i.busy = true; i.clip = null; i.root.visible = true; this.active++;
     return i;
@@ -157,6 +166,7 @@ export class Residents {
       const talk = this.talking === id && !moving && !['sit', 'farm', 'build', 'chef', 'play'].includes(c.act);
       this.play(i, talk ? 'Talk' : clipFor(c, c.who, t, u, { near, moving, greet: p.greet || c.act === 'vend' }), u);
       i.root.position.set(x, y, z); i.root.rotation.y = ry + Math.PI;
+      this.shade(i, this.casters && z > -24 && z < 6 && Math.abs(x) < 13);   // yaqindagilar (soya kamerasi qamrovida)
       if (c.act === 'play' && i.clip === 'Special_KickBall') this.ballFor(i, x, y, z, ry);
       else if (i.ball) { i.ball.visible = false; this.balls.push(i.ball); i.ball = null; }
       // soya (o'tirganlarda o'rindiq ostida emas — oyoq ostida)
@@ -192,5 +202,9 @@ export class Residents {
   }
 
   /** Yuklanish ekranida shaderlarni oldindan tayyorlash uchun: har turdan bittasini ko'rsatadi */
-  warm() { const out = []; for (const t of this.tpl.values()) { const i = this.acquire(t); i.root.position.set(0, -50, -30); out.push(i); } return () => out.forEach((i) => this.release(i)); }
+  warm() {
+    const out = [];
+    for (const t of this.tpl.values()) { const i = this.acquire(t); i.root.position.set(0, -50, -30); this.shade(i, !!this.casters); out.push(i); }
+    return () => out.forEach((i) => { this.shade(i, false); this.release(i); });
+  }
 }

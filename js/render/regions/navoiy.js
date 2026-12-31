@@ -37,13 +37,13 @@ export default {
       // Raboti Malik va Sardoba, dam olayotgan tuyalar
       function* (b, r) {
         desert(b); yield;
-        Y.side(b, -1, 18, 20, () => { b.push(0, Y0, 0); F.rabat(b, 18, 14); b.box(-15, 0, -6, 12, 4.5, 1.6, { c: 0xd2a874, layer: L.BRICK, tile: 2.4, skip: 'b' }); b.box(15, 0, -6, 12, 3.2, 1.6, { c: 0xd2a874, layer: L.BRICK, tile: 2.4, skip: 'b' }); b.pop(); });
+        Y.side(b, -1, 18, 20, () => { b.push(0, Y0, 0); F.rabat(b, 18, 14); b.box(-15, 0, -6, 12, 4.5, 1.6, { c: 0xd2a874, layer: L.BRICK, tile: 2.4, skip: 'b' }); b.box(15, 0, -6, 12, 3.2, 1.6, { c: 0xd2a874, layer: L.BRICK, tile: 2.4, skip: 'b' }); b.pop(); }); yield;
         yield;
-        Y.side(b, 1, 16, 22, () => { b.push(0, Y0, 0); F.sardoba(b, 6); b.pop(); });
-        shrubs(b, r, -1, 5); shrubs(b, r, 1, 5); T.poles(b, 1, 7.9, Y0);
+        Y.side(b, 1, 16, 22, () => { b.push(0, Y0, 0); F.sardoba(b, 6); b.pop(); }); yield;
+        shrubs(b, r, -1, 5); shrubs(b, r, 1, 5); T.poles(b, 1, 7.9, Y0); yield;
         for (let i = 0; i < 4; i++) { b.push(0, Y0, 0); N.saxaul(b, r.range(8.5, 12), -r.range(2, 38), r, 0.8); b.pop(); }
-        b.d.push(0, Y0, 0); T.camel(b.d, -9.5, -6, 1.2, true); T.camel(b.d, -10.5, -9, 0.6); T.camel(b.d, 9.6, -36, -1.4, true); b.d.pop();
-        b.npc(-9, -10.6, { y: Y0, mode: 3, ry: 2.4 }); b.npc(9.8, -8, { y: Y0, mode: 0, ry: -1.6, greet: true });
+        b.d.push(0, Y0, 0); T.camel(b.d, -9.5, -6, 1.2, true); T.camel(b.d, -10.5, -9, 0.6); T.camel(b.d, 9.6, -36, -1.4, true); b.d.pop(); yield;
+        b.npc(-9, -10.6, { y: Y0, mode: 3, ry: 2.4 }); b.npc(9.8, -8, { y: Y0, mode: 0, ry: -1.6, greet: true }); yield;
       },
     ],
     city: [
@@ -51,20 +51,20 @@ export default {
       function* (b, r) {
         desert(b); yield;
         for (const s of [-1, 1]) { Y.row(b, r, s, 0, 40, 10, (q) => q.range(7, 9), adobe); yield; shrubs(b, r, s, 4); }
-        Y.lamps(b.d, 'brass', -1, 8, 40, 7.5, 16, Y0); Y.lamps(b.d, 'brass', 1, 16, 40, 7.5, 16, Y0);
-        b.d.push(0, Y0, 0); T.arava(b.d, 8.4, -20, 0.2, 'hay'); T.donkey(b.d, 8.2, -16.6, 0); b.d.pop();
-        Y.people(b, r, -1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 }); Y.people(b, r, 1, 2, 38, 2, { x0: 7.4, x1: 8.4, y: Y0 });
+        Y.lamps(b.d, 'brass', -1, 8, 40, 7.5, 16, Y0); Y.lamps(b.d, 'brass', 1, 16, 40, 7.5, 16, Y0); yield;
+        b.d.push(0, Y0, 0); T.arava(b.d, 8.4, -20, 0.2, 'hay'); T.donkey(b.d, 8.2, -16.6, 0); b.d.pop(); yield;
+        Y.people(b, r, -1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 }); Y.people(b, r, 1, 2, 38, 2, { x0: 7.4, x1: 8.4, y: Y0 }); yield;
       },
     ],
     park: [
       // Qizilqum: barxanlar, o'tov oromgohi, karvon
       function* (b, r) {
-        desert(b); yield; T.poles(b, -1, 7.9, Y0);
+        desert(b); yield; T.poles(b, -1, 7.9, Y0); yield;
         shrubs(b, r, -1, 10); shrubs(b, r, 1, 10); yield;
         for (const [x, t] of [[16, 10], [21, 14], [17, 22]]) { b.push(x, dune(x, -t), -t); F.yurt(b, 2.7); b.pop(); }
-        b.d.push(0, Y0, 0); for (let i = 0; i < 4; i++) T.camel(b.d, -9.4, -8 - i * 3.6, 0); b.d.pop();
-        b.npc(-9.4, -4.6, { y: Y0, mode: 1, walk: [-4.6, -2] }); b.npc(15, -17, { y: dune(15, -17), mode: 3, ry: 1 });
-        N.rocks(b.d, -12, -30, 1.4, r, 0xb88a5a);
+        b.d.push(0, Y0, 0); for (let i = 0; i < 4; i++) T.camel(b.d, -9.4, -8 - i * 3.6, 0); b.d.pop(); yield;
+        b.npc(-9.4, -4.6, { y: Y0, mode: 1, walk: [-4.6, -2] }); b.npc(15, -17, { y: dune(15, -17), mode: 3, ry: 1 }); yield;
+        N.rocks(b.d, -12, -30, 1.4, r, 0xb88a5a); yield;
       },
     ],
     bridge: [bridge(K, (b, r) => { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) N.saxaul(b, s * r.range(44, 60), -r.range(2, 38), r); })],

@@ -40,32 +40,32 @@ export default {
           forestAt(b, r, s, 8);
           for (let t = 6; t < 40; t += 13) { b.push(0, Y0, 0); N.blossom(b, s * 8.4, -t, r, 0xffffff); b.pop(); }
         }
-        b.d.push(0, Y0, 0); T.haystack(b.d, -9, -6, 1); T.haystack(b.d, 9.2, -33, 0.9); for (let i = 0; i < 4; i++) T.beehive(b.d, -8.4, -16 - i * 1.3); b.d.pop();
-        for (let i = 0; i < 5; i++) b.d.push(0, Y0, 0), T.sheep(b.d, 8.6 + r.range(0, 2), -18 - r.range(0, 8), r.range(0, 6)), b.d.pop();
-        Y.people(b, r, -1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 }); Y.people(b, r, 1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 });
-        T.poles(b, 1, 7.9, Y0);
+        b.d.push(0, Y0, 0); T.haystack(b.d, -9, -6, 1); T.haystack(b.d, 9.2, -33, 0.9); for (let i = 0; i < 4; i++) T.beehive(b.d, -8.4, -16 - i * 1.3); b.d.pop(); yield;
+        for (let i = 0; i < 5; i++) b.d.push(0, Y0, 0), T.sheep(b.d, 8.6 + r.range(0, 2), -18 - r.range(0, 8), r.range(0, 6)), b.d.pop(); yield;
+        Y.people(b, r, -1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 }); Y.people(b, r, 1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 }); yield;
+        T.poles(b, 1, 7.9, Y0); yield;
       },
     ],
     city: [
       // Qishloq ko'chasi: tunuka tomli uylar, suv minorasi, Damas
       function* (b, r) {
-        Y.base(b, { walkL: L.ASPHALT, walkC: 0xc8c6c0, walkT: 4, farL: L.GRASS, farC: 0x7a9a52, curb: 0xb8b4aa }, { walk: 3.4 });
+        Y.base(b, { walkL: L.ASPHALT, walkC: 0xc8c6c0, walkT: 4, farL: L.GRASS, farC: 0x7a9a52, curb: 0xb8b4aa }, { walk: 3.4 }); yield;
         for (const s of [-1, 1]) { Y.row(b, r, s, 0, 40, 10.2, (q) => q.range(8, 10), (bb, q, w) => F.house(bb, q, w, q.range(3.8, 4.8), 8, { style: 'village' })); yield; Y.trees(b, r, [N.terek, N.tut], s, 4, 40, 9.2, 9); }
-        T.waterTower(b, 24, -20); T.damas(b.d, 7.6, -12, Math.PI);
-        for (let t = 0; t < 40; t += 20) T.pylon(b, -20, -t);
-        Y.people(b, r, -1, 2, 38, 2); Y.people(b, r, 1, 2, 38, 2);
+        T.waterTower(b, 24, -20); T.damas(b.d, 7.6, -12, Math.PI); yield;
+        for (let t = 0; t < 40; t += 20) T.pylon(b, -20, -t); yield;
+        Y.people(b, r, -1, 2, 38, 2); Y.people(b, r, 1, 2, 38, 2); yield;
       },
     ],
     park: [
       // Archazor: tog' yon bag'irlari, soy, o'tovlar, otlar
       function* (b, r) {
-        land(b); yield; T.poles(b, -1, 7.9, Y0);
+        land(b); yield; T.poles(b, -1, 7.9, Y0); yield;
         for (let i = 0; i < 6; i++) { b.push(0, Y0, 0); N.archa(b, r.range(9, 13), -r.range(2, 38), r, r.range(4.5, 7)); b.pop(); }
         for (const s of [-1, 1]) { forestAt(b, r, s, 16); yield; for (let i = 0; i < 5; i++) { const ax = r.range(9, 30), z = -r.range(2, 38); b.push(0, hill(ax, z) - Y0, 0); N.rocks(b, s * ax, z, r.range(0.8, 1.8), r, 0x9a948a); b.pop(); } }
-        N.water(b, 9.4, 11.6, Y0 - 0.25, { c: 0x6aaec4 }); N.rocks(b.d, 10.5, -8, 0.6, r); N.rocks(b.d, 10.2, -27, 0.5, r);
+        N.water(b, 9.4, 11.6, Y0 - 0.25, { c: 0x6aaec4 }); N.rocks(b.d, 10.5, -8, 0.6, r); N.rocks(b.d, 10.2, -27, 0.5, r); yield;
         for (const t of [10, 18]) { b.push(-12, Y0, -t); F.yurt(b, 2.8); b.pop(); }
-        b.d.push(0, Y0, 0); T.horse(b.d, -9, -28, 0.7); T.horse(b.d, -9.5, -30.4, 2.2, 0xe8e0d0); b.d.pop();
-        b.npc(-9.4, -14, { y: Y0, mode: 3, ry: 0.8 }); b.npc(-10.6, -21.6, { y: Y0, mode: 0, ry: 2 });
+        b.d.push(0, Y0, 0); T.horse(b.d, -9, -28, 0.7); T.horse(b.d, -9.5, -30.4, 2.2, 0xe8e0d0); b.d.pop(); yield;
+        b.npc(-9.4, -14, { y: Y0, mode: 3, ry: 0.8 }); b.npc(-10.6, -21.6, { y: Y0, mode: 0, ry: 2 }); yield;
       },
     ],
     bridge: [bridge({ ...K, bankC: 0x6f9a4a, rail: 'metal' }, (b, r) => { for (const s of [-1, 1]) for (let i = 0; i < 6; i++) N.archa(b, s * r.range(44, 70), -r.range(2, 38), r, r.range(6, 9)); })],

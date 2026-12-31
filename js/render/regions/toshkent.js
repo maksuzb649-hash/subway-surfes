@@ -10,7 +10,8 @@ import metro from '../biomes/metro.js';
 // mashhur metro bekatlari. Kechki shahar: derazalar va chiroqlar yonadi.
 
 const { C } = F;
-const more = (list, n = 2) => list.map((fn) => (b, r) => { fn(b, r); Y.people(b, r, -1, 2, 38, n); Y.people(b, r, 1, 2, 38, n); });
+// bo'lak qismlari orasida to'xtab (yield) yasaladi — o'yin davomida keyingi viloyat tayyorlanayotganda qotmaydi
+const more = (list, n = 2) => list.map((fn) => function* (b, r) { const it = fn(b, r); if (it && it.next) yield* it; Y.people(b, r, -1, 2, 38, n); Y.people(b, r, 1, 2, 38, n); });
 const K = { lamp: 'modern', tunnel: { style: 'metro', mood: 'metro' } };
 
 export default {

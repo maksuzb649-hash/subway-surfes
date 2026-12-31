@@ -14,10 +14,14 @@ import { tapchan, site } from './things.js';
 const TAU = Math.PI * 2;
 const PERSON = [0.35, 0.8, 0.35];                 // bir odamning yarim o'lchami (oyoqdan 0,45 m yuqoridan)
 
+/** Bir martada (sinovlar uchun): lifeSteps oxirigacha */
+export function life(b, o) { const it = lifeSteps(b, o); while (!it.next().done); }
+
 /**
+ * Qadamlab (o'yinda: har qadam orasida kadr chiziladi, qotish bo'lmaydi).
  * b — bo'lak quruvchisi (b.d — mayda narsalar), o — { key: viloyat, index: viloyat raqami, scene: old/city/park, k: variant }
  */
-export function life(b, o) {
+export function* lifeSteps(b, o) {
   const r = makeRng(o.index * 977 + o.k * 61 + o.scene.length * 13 + 7), d = b.d || b, village = SETTING[o.key] === 'village';
   const S = new Solid([b, b.d].filter((x) => x && x.p && x.vc).map((x) => ({ p: x.p, i: x.i })));
   const spots = [...b.npcs, ...(b.d?.npcs || [])];
@@ -27,6 +31,7 @@ export function life(b, o) {
     else S.take([p.x, p.y + 1, p.z], [0.4, 0.8, 0.4]);
   }
   const seats = spots.filter((p) => p.act === 'sit').length;
+  yield;
 
   /** Yo'lka sathi: (x, z) atrofida 4 nuqtada bir xil balandlikdagi yer bo'lsa — o'sha, aks holda null */
   const level = (x, z, hw, hd) => {
@@ -56,6 +61,7 @@ export function life(b, o) {
     });
   }
 
+  yield;
   // 2) O'ynayotgan bolalar: yo'l bo'ylab (to'p yo'lga emas, yo'lka bo'ylab uchadi)
   if (r.chance(village ? 0.45 : 0.3)) {
     tryN(6, () => {
@@ -68,6 +74,7 @@ export function life(b, o) {
     });
   }
 
+  yield;
   // 3) O'rindiq: bo'lakda o'tiradigan joy bo'lmasa — qishloqda so'ri, shaharda skameyka (yo'lga qarab)
   if (!seats && r.chance(0.7)) {
     tryN(8, () => {
@@ -82,11 +89,13 @@ export function life(b, o) {
     });
   }
 
+  yield;
   // 4) Qurilish: g'isht devor terayotgan quruvchi va quti tashiyotgan sherigi (har bo'lakda emas).
   //    Hamma mos joylar ko'rib chiqiladi: yer tekis, joy bo'sh, tepasi ochiq (uy ichida emas), yo'ldan ko'rinadi.
   if (r.chance(village ? 0.4 : 0.5)) {
-    const ok = [];
+    const ok = []; let tried = 0;
     for (const s of [-1, 1]) for (const dist of [8.6, 9.4, 10.4, 11.6, 13, 14.6]) for (let t = 6; t <= CHUNK - 6; t += 2.5) {
+      if (++tried % 24 === 0) yield;
       const x = s * (dist + 0.5), z = -t;
       const y = vacant(x, z, 1.35, 3.7, 0.1, 2.2); if (y === null) continue;
       if (S.hits([x, y + 5.6, z], [0.5, 3.4, 1.2])) continue;

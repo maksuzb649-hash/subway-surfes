@@ -55,19 +55,19 @@ export default {
           F.minaret(b, -18.2, -1.5, { kind: 'slim', h: 29 }); F.minaret(b, 18.2, -1.5, { kind: 'slim', h: 29 });
         });
         yield;
-        Y.side(b, -1, 15.5, 20, () => { F.dome(b, -10.5, 11.5, -10, { r: 3.6, kind: 'melon', drum: 3.4 }); F.dome(b, 10.5, 11.5, -10, { r: 3.6, kind: 'melon', drum: 3.4 }); });
+        Y.side(b, -1, 15.5, 20, () => { F.dome(b, -10.5, 11.5, -10, { r: 3.6, kind: 'melon', drum: 3.4 }); F.dome(b, 10.5, 11.5, -10, { r: 3.6, kind: 'melon', drum: 3.4 }); }); yield;
         yield;
-        Y.side(b, 1, 10.6, 20, () => F.arcade(b, 39, 8.6, { floors: 2, back: L.PANJARA }));
-        street(b, r, -1, 0, 8); street(b, r, -1, 32, 40); street(b, r, 1, 0, 40);
+        Y.side(b, 1, 10.6, 20, () => F.arcade(b, 39, 8.6, { floors: 2, back: L.PANJARA })); yield;
+        street(b, r, -1, 0, 8); street(b, r, -1, 32, 40); street(b, r, 1, 0, 40); yield;
         yield;
-        for (const t of [13, 27]) Y.side(b.d, 1, 7.5, t, () => T.stall(b.d, r, r.pick(['ceramic', 'textile', 'hats']), 3.4));
-        Y.overhead(b.d, r, 'bunting', -7, { half: 9.4 }); Y.overhead(b.d, r, 'bunting', -33, { half: 9.4 });
-        Y.people(b, r, -1, 2, 38, 4); Y.people(b, r, 1, 2, 38, 3, { x0: 5.5, x1: 6.6 }); Y.group(b, r, -11.5, -18);
-        T.flagPole(b.d, -10.2, -3, 9, 1); T.flagPole(b.d, -10.2, -37, 9, 1);
+        for (const t of [13, 27]) Y.side(b.d, 1, 7.5, t, () => T.stall(b.d, r, r.pick(['ceramic', 'textile', 'hats']), 3.4)); yield;
+        Y.overhead(b.d, r, 'bunting', -7, { half: 9.4 }); Y.overhead(b.d, r, 'bunting', -33, { half: 9.4 }); yield;
+        Y.people(b, r, -1, 2, 38, 4); Y.people(b, r, 1, 2, 38, 3, { x0: 5.5, x1: 6.6 }); Y.group(b, r, -11.5, -18); yield;
+        T.flagPole(b.d, -10.2, -3, 9, 1); T.flagPole(b.d, -10.2, -37, 9, 1); yield;
       },
       // 1. Shohizinda: ikki tomonda koshinli maqbaralar qatori, sarvlar
       function* (b, r) {
-        Y.base(b, K, { walk: 3.6 });
+        Y.base(b, K, { walk: 3.6 }); yield;
         for (const s of [-1, 1]) {
           let t = 1;
           while (t < 38) {
@@ -75,93 +75,93 @@ export default {
             Y.side(b, s, 9.4, t + w / 2, () => mausoleum(b, w - 0.3, h, { face: f, domeC: dc, kind: r.chance(0.6) ? 'melon' : 'onion' }));
             t += w; yield;
           }
-          for (let t2 = 4; t2 < 40; t2 += 13) N.cypress(b, s * 8.1, -t2, r, r.range(6, 8));
+          for (let t2 = 4; t2 < 40; t2 += 13) { N.cypress(b, s * 8.1, -t2, r, r.range(6, 8)); yield; }
         }
-        Y.lamps(b.d, 'tile', -1, 6, 40, 5.6, 13); Y.lamps(b.d, 'tile', 1, 12, 40, 5.6, 13);
-        Y.people(b, r, -1, 2, 38, 3, { x0: 5.5, x1: 7.6, walk: 0.7 }); Y.people(b, r, 1, 2, 38, 3, { x0: 5.5, x1: 7.6, walk: 0.7 });
-        Y.overhead(b.d, r, 'lanterns', -20, { half: 8.6 });
+        Y.lamps(b.d, 'tile', -1, 6, 40, 5.6, 13); Y.lamps(b.d, 'tile', 1, 12, 40, 5.6, 13); yield;
+        Y.people(b, r, -1, 2, 38, 3, { x0: 5.5, x1: 7.6, walk: 0.7 }); Y.people(b, r, 1, 2, 38, 3, { x0: 5.5, x1: 7.6, walk: 0.7 }); yield;
+        Y.overhead(b.d, r, 'lanterns', -20, { half: 8.6 }); yield;
       },
       // 2. Siyob bozori va Bibixonim: rastalar, ulkan gumbaz
       function* (b, r) {
-        Y.base(b, K);
-        Y.side(b, -1, 26, 20, () => { F.portal(b, { w: 22, h: 27, d: 3, ow: 11, oh: 18, depth: 3.8, body: { w: 30, h: 15, d: 22 }, face: L.KUFIC, frame: L.GIRIH }); });
+        Y.base(b, K); yield;
+        Y.side(b, -1, 26, 20, () => { F.portal(b, { w: 22, h: 27, d: 3, ow: 11, oh: 18, depth: 3.8, body: { w: 30, h: 15, d: 22 }, face: L.KUFIC, frame: L.GIRIH }); }); yield;
         yield;
-        F.dome(b, -48, 15, -20, { r: 9.5, kind: 'melon', drum: 6, ribs: 48, c: C.azure });
-        F.minaret(b, -27, -6, { kind: 'slim', h: 33, r0: 1.6, r1: 1.4 }); F.minaret(b, -27, -34, { kind: 'slim', h: 33, r0: 1.6, r1: 1.4 });
+        F.dome(b, -48, 15, -20, { r: 9.5, kind: 'melon', drum: 6, ribs: 48, c: C.azure }); yield;
+        F.minaret(b, -27, -6, { kind: 'slim', h: 33, r0: 1.6, r1: 1.4 }); F.minaret(b, -27, -34, { kind: 'slim', h: 33, r0: 1.6, r1: 1.4 }); yield;
         yield;
-        for (const s of [-1, 1]) for (let t = 3.5; t < 39; t += 6.4) Y.side(b.d, s, 7.4, t, () => T.stall(b.d, r, r.pick(['bread', 'fruit', 'spice', 'melons', 'bread']), 4.4));
-        Y.row(b, r, 1, 0, 40, 12.2, (q) => q.range(8, 11), (bb, q, w) => F.house(bb, q, w, q.range(5, 7.5), 8, { style: 'brick', dome: q.chance(0.3) }));
+        for (const s of [-1, 1]) for (let t = 3.5; t < 39; t += 6.4) Y.side(b.d, s, 7.4, t, () => T.stall(b.d, r, r.pick(['bread', 'fruit', 'spice', 'melons', 'bread']), 4.4)); yield;
+        Y.row(b, r, 1, 0, 40, 12.2, (q) => q.range(8, 11), (bb, q, w) => F.house(bb, q, w, q.range(5, 7.5), 8, { style: 'brick', dome: q.chance(0.3) })); yield;
         yield;
-        Y.overhead(b.d, r, 'lanterns', -10); Y.overhead(b.d, r, 'lanterns', -30);
-        Y.people(b, r, -1, 2, 38, 5, { x0: 5.4, x1: 6.4, walk: 0.6 }); Y.people(b, r, 1, 2, 38, 5, { x0: 5.4, x1: 6.4, walk: 0.6 });
+        Y.overhead(b.d, r, 'lanterns', -10); Y.overhead(b.d, r, 'lanterns', -30); yield;
+        Y.people(b, r, -1, 2, 38, 5, { x0: 5.4, x1: 6.4, walk: 0.6 }); Y.people(b, r, 1, 2, 38, 5, { x0: 5.4, x1: 6.4, walk: 0.6 }); yield;
       },
       // 3. Go'ri Amir: sakkiz qirrali asos, baland baraban, qovurg'ali gumbaz; chapda bog'
       function* (b, r) {
-        Y.base(b, K);
-        b.lathe(22, 0.3, -20, [[7.4, 0], [7.4, 9]], 8, { c: C.brick, layer: L.KUFIC, repU: 10, repV: 4, hard: true });
-        F.dome(b, 22, 9.3, -20, { r: 6.4, kind: 'melon', drum: 7.5, ribs: 64, c: C.azure });
-        F.minaret(b, 13.4, -9, { kind: 'slim', h: 22 }); F.minaret(b, 13.4, -31, { kind: 'slim', h: 22 });
+        Y.base(b, K); yield;
+        b.lathe(22, 0.3, -20, [[7.4, 0], [7.4, 9]], 8, { c: C.brick, layer: L.KUFIC, repU: 10, repV: 4, hard: true }); yield;
+        F.dome(b, 22, 9.3, -20, { r: 6.4, kind: 'melon', drum: 7.5, ribs: 64, c: C.azure }); yield;
+        F.minaret(b, 13.4, -9, { kind: 'slim', h: 22 }); F.minaret(b, 13.4, -31, { kind: 'slim', h: 22 }); yield;
         yield;
-        Y.side(b, 1, 10.4, 20, () => { b.box(0, 0, -0.4, 40, 3.2, 0.8, { c: C.brick, layer: L.KUFIC, tile: 1.6, skip: 'b' }); F.portal(b, { w: 9, h: 11, d: 1.6, ow: 4.4, oh: 7, depth: 2, turrets: true, tile: 1.8 }); });
-        Y.lamps(b.d, 'tile', 1, 4, 40, 5.7, 12);
+        Y.side(b, 1, 10.4, 20, () => { b.box(0, 0, -0.4, 40, 3.2, 0.8, { c: C.brick, layer: L.KUFIC, tile: 1.6, skip: 'b' }); F.portal(b, { w: 9, h: 11, d: 1.6, ow: 4.4, oh: 7, depth: 2, turrets: true, tile: 1.8 }); }); yield;
+        Y.lamps(b.d, 'tile', 1, 4, 40, 5.7, 12); yield;
         yield;
-        Y.side(b, -1, 9.5, 20, () => { b.box(0, 0, -6, 40, 0.3, 12, { c: 0x6f9a4a, topLayer: L.GRASS, tile: 3, skip: 'b' }); });
-        N.roses(b.d, -11, -8, 3, 3, r); N.roses(b.d, -11, -32, 3, 3, r);
-        b.d.push(-13, 0.32, -20); fountain(b.d, 0, 0, 1.2); b.d.pop();
-        for (const t of [5, 15, 25, 35]) N.chinor(b, -7.9, -t, r, { h: r.range(10, 13) });
-        for (const t of [10, 30]) Y.side(b.d, -1, 6.4, t, () => bench(b.d, 0, 0.32, 0, 0));
-        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 3, { x0: 5.4, x1: 7 });
+        Y.side(b, -1, 9.5, 20, () => { b.box(0, 0, -6, 40, 0.3, 12, { c: 0x6f9a4a, topLayer: L.GRASS, tile: 3, skip: 'b' }); }); yield;
+        N.roses(b.d, -11, -8, 3, 3, r); N.roses(b.d, -11, -32, 3, 3, r); yield;
+        b.d.push(-13, 0.32, -20); fountain(b.d, 0, 0, 1.2); b.d.pop(); yield;
+        for (const t of [5, 15, 25, 35]) N.chinor(b, -7.9, -t, r, { h: r.range(10, 13) }); yield;
+        for (const t of [10, 30]) Y.side(b.d, -1, 6.4, t, () => bench(b.d, 0, 0.32, 0, 0)); yield;
+        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 3, { x0: 5.4, x1: 7 }); yield;
       },
     ],
     city: [
       // Mahalla: g'isht uylar, darvozalar, ariq, tut daraxtlari
       function* (b, r) {
-        Y.base(b, K, { aryk: true, walk: 3.6 });
+        Y.base(b, K, { aryk: true, walk: 3.6 }); yield;
         for (const s of [-1, 1]) {
           Y.row(b, r, s, 0, 40, 10.4, (q) => q.range(7.5, 10.5), (bb, q, w) => { F.house(bb, q, w, q.range(4.5, 7.5), 8, { style: q.chance(0.6) ? 'brick' : 'mahalla' }); if (q.chance(0.4)) { bb.push(0, 0, 0.3); F.darvoza(bb, 2.8, 3.0); bb.pop(); } });
           yield;
           Y.trees(b, r, [N.tut, N.chinor], s, 5, 40, 9.6, 11);
           Y.lamps(b.d, 'tile', s, 10, 40, 5.6, 11);
         }
-        Y.side(b.d, 1, 6.8, 20, () => T.tapchan(b.d, 0, 0.32, 0, { chef: true }));
-        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 2);
-        Y.overhead(b.d, r, 'wires', -14);
+        Y.side(b.d, 1, 6.8, 20, () => T.tapchan(b.d, 0, 0.32, 0, { chef: true })); yield;
+        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 2); yield;
+        Y.overhead(b.d, r, 'wires', -14); yield;
       },
       // Hunarmandlar ko'chasi: kulolchilik va so'zana do'konlari
       function* (b, r) {
-        Y.base(b, K);
+        Y.base(b, K); yield;
         for (const s of [-1, 1]) {
           Y.row(b, r, s, 0, 40, 10.8, (q) => q.range(8, 10), (bb, q, w) => { F.house(bb, q, w, q.range(5, 6.5), 8, { style: 'brick', win: 'arched' }); T.plates(bb, 0, 3.6, 0.05, 3, 1, 0.34); });
           yield;
-          for (let t = 5; t < 38; t += 9) Y.side(b.d, s, 7.6, t, () => T.stall(b.d, r, r.pick(['ceramic', 'textile', 'carpet', 'ceramic']), 3.6));
+          for (let t = 5; t < 38; t += 9) { Y.side(b.d, s, 7.6, t, () => T.stall(b.d, r, r.pick(['ceramic', 'textile', 'carpet', 'ceramic']), 3.6)); yield; }
         }
-        Y.overhead(b.d, r, 'banner', -20, { layers: [L.SUZANI, L.ADRAS, L.ZARDOZI] });
-        street(b, r, -1, 0, 40, 9.9);
-        Y.people(b, r, -1, 2, 38, 4, { x0: 5.4, x1: 6.6 }); Y.people(b, r, 1, 2, 38, 4, { x0: 5.4, x1: 6.6 });
+        Y.overhead(b.d, r, 'banner', -20, { layers: [L.SUZANI, L.ADRAS, L.ZARDOZI] }); yield;
+        street(b, r, -1, 0, 40, 9.9); yield;
+        Y.people(b, r, -1, 2, 38, 4, { x0: 5.4, x1: 6.6 }); Y.people(b, r, 1, 2, 38, 4, { x0: 5.4, x1: 6.6 }); yield;
       },
     ],
     park: [
       // Atirgul bog'i: favvora, sarvlar, gulzorlar, o'rindiqlar
       function* (b, r) {
-        Y.base(b, K, { walk: 3.4 });
+        Y.base(b, K, { walk: 3.4 }); yield;
         for (const s of [-1, 1]) {
           b.box(s * 18, 0.3, -20, 17, 0.05, 40, { c: 0x6f9a4a, topLayer: L.GRASS, tile: 3, skip: 'b', seg: 8 });
-          for (let t = 3; t < 40; t += 6) N.cypress(b, s * 9.3, -t, r);
-          for (let t = 8; t < 36; t += 14) N.flowerBed(b.d, s * 14, -t, 6, 4);
+          for (let t = 3; t < 40; t += 6) { N.cypress(b, s * 9.3, -t, r); yield; }
+          for (let t = 8; t < 36; t += 14) { N.flowerBed(b.d, s * 14, -t, 6, 4); yield; }
           N.roses(b.d, s * 20, -20, 5, 8, r);
           yield;
-          for (let t = 6; t < 40; t += 16) N.chinor(b, s * r.range(16, 24), -t, r);
+          for (let t = 6; t < 40; t += 16) { N.chinor(b, s * r.range(16, 24), -t, r); yield; }
           Y.lamps(b.d, 'tile', s, 6, 40, 5.6, 12);
         }
-        b.push(14.5, 0.32, -20); fountain(b, 0, 0, 1.6); b.pop();
-        Y.side(b, -1, 25, 20, () => mausoleum(b, 8, 11, { kind: 'onion' }));
-        for (const t of [12, 28]) Y.side(b.d, 1, 7.6, t, () => bench(b.d, 0, 0.32, 0, 0));
-        Y.people(b, r, -1, 2, 38, 3, { walk: 0.7 }); Y.people(b, r, 1, 2, 38, 2, { walk: 0.7 });
+        b.push(14.5, 0.32, -20); fountain(b, 0, 0, 1.6); b.pop(); yield;
+        Y.side(b, -1, 25, 20, () => mausoleum(b, 8, 11, { kind: 'onion' })); yield;
+        for (const t of [12, 28]) Y.side(b.d, 1, 7.6, t, () => bench(b.d, 0, 0.32, 0, 0)); yield;
+        Y.people(b, r, -1, 2, 38, 3, { walk: 0.7 }); Y.people(b, r, 1, 2, 38, 2, { walk: 0.7 }); yield;
       },
     ],
     bridge: [function* (b, r) { Y.bridge(b, r, K); yield; Y.people(b, r, -1, 4, 36, 2, { x0: 6, x1: 8.2, walk: 0.8 }); Y.people(b, r, 1, 4, 36, 2, { x0: 6, x1: 8.2, walk: 0.8 }); }],
     metro: ['in', 'mid', 'hall', 'out'].map((part) => function* (b, r) {
-      Y.tunnel(b, r, K, part, (bb, from, to) => { Y.base(bb, K); street(bb, r, -1, from, to); street(bb, r, 1, from, to); });
+      yield* Y.tunnelSteps(b, r, K, part, (bb, from, to) => { Y.base(bb, K); street(bb, r, -1, from, to); street(bb, r, 1, from, to); });
       yield;
       if (part === 'hall') { Y.people(b, r, -1, 4, 36, 3, { x0: 5.2, x1: 5.6, walk: 0.8 }); Y.people(b, r, 1, 4, 36, 3, { x0: 5.2, x1: 5.6, walk: 0.8 }); }
     }),

@@ -48,27 +48,27 @@ export default {
       function* (b, r) {
         valley(b); yield;
         for (const s of [-1, 1]) { terraces(b, r, s); yield; Y.row(b, r, s, 0, 40, 9.6, (q) => q.range(7, 9), stone); for (let t = 8; t < 40; t += 14) { b.push(0, Y0, 0); N.yongoq(b, s * 12.5, -t, r); b.pop(); } }
-        Y.overhead(b.d, r, 'banner', -14, { half: 8.4, layers: [L.SUZANI, L.ADRAS, L.CARPET] }); Y.overhead(b.d, r, 'bunting', -30, { half: 8.4, cols: [0xd8232a, 0xff8a1f, 0xffd23f, 0x23a455, 0xb14dff] });
-        b.d.push(0, Y0, 0); T.donkey(b.d, 8.2, -10, 0.3); T.horse(b.d, -8.4, -26, 2.8); for (let i = 0; i < 3; i++) T.beehive(b.d, 8.4, -30 - i * 1.3); b.d.pop();
-        Y.people(b, r, -1, 2, 38, 3, { x0: 7.4, x1: 8.4, y: Y0, greet: 0.6 }); Y.people(b, r, 1, 2, 38, 3, { x0: 7.4, x1: 8.4, y: Y0, greet: 0.6 });
+        Y.overhead(b.d, r, 'banner', -14, { half: 8.4, layers: [L.SUZANI, L.ADRAS, L.CARPET] }); Y.overhead(b.d, r, 'bunting', -30, { half: 8.4, cols: [0xd8232a, 0xff8a1f, 0xffd23f, 0x23a455, 0xb14dff] }); yield;
+        b.d.push(0, Y0, 0); T.donkey(b.d, 8.2, -10, 0.3); T.horse(b.d, -8.4, -26, 2.8); for (let i = 0; i < 3; i++) T.beehive(b.d, 8.4, -30 - i * 1.3); b.d.pop(); yield;
+        Y.people(b, r, -1, 2, 38, 3, { x0: 7.4, x1: 8.4, y: Y0, greet: 0.6 }); Y.people(b, r, 1, 2, 38, 3, { x0: 7.4, x1: 8.4, y: Y0, greet: 0.6 }); yield;
       },
     ],
     city: [
       // Termiz: Fayoztepa stupasi, paxsa qal'a qoldiqlari
       function* (b, r) {
         valley(b); yield;
-        Y.side(b, -1, 17, 20, () => { b.push(0, Y0, 0); F.stupa(b, 9); b.pop(); });
-        Y.side(b, 1, 16, 20, () => { b.push(0, Y0, 0); F.wallCren(b, 30, 6, { c: 0xc8a07a, bat: 1.6 }); F.bastion(b, -14, -1, 2.6, 7.5, { c: 0xc8a07a }); F.bastion(b, 14, -1, 2.6, 6.5, { c: 0xc8a07a }); b.pop(); });
+        Y.side(b, -1, 17, 20, () => { b.push(0, Y0, 0); F.stupa(b, 9); b.pop(); }); yield;
+        Y.side(b, 1, 16, 20, () => { b.push(0, Y0, 0); F.wallCren(b, 30, 6, { c: 0xc8a07a, bat: 1.6 }); F.bastion(b, -14, -1, 2.6, 7.5, { c: 0xc8a07a }); F.bastion(b, 14, -1, 2.6, 6.5, { c: 0xc8a07a }); b.pop(); }); yield;
         for (const s of [-1, 1]) for (let t = 4; t < 40; t += 9) { b.push(0, Y0, 0); N.terek(b, s * 9.6, -t, r); b.pop(); }
-        b.npc(-12, -14, { y: Y0, act: 'chat', group: 1, idx: 0, ry: 1 }); b.npc(-12.8, -15, { y: Y0, act: 'chat', group: 1, idx: 1, ry: 2.4 }); Y.people(b, r, 1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 });
+        b.npc(-12, -14, { y: Y0, act: 'chat', group: 1, idx: 0, ry: 1 }); b.npc(-12.8, -15, { y: Y0, act: 'chat', group: 1, idx: 1, ry: 2.4 }); Y.people(b, r, 1, 2, 38, 2, { x0: 7.4, x1: 8.6, y: Y0 }); yield;
       },
     ],
     park: [
       // Darband darasi: tik qoyalar, tog' soyi, burgutlar
       function* (b, r) {
-        Y.open(b, K, { far: false });
+        Y.open(b, K, { far: false }); yield;
         for (const s of [-1, 1]) { N.terrain(b, s * 7.2, s * 60, 10, (x, z) => Y0 + Math.max(0, Math.abs(x) - 10) * 2.2 + 2.5 * Math.sin(Math.abs(x) * 0.4 + z * TAU / 40) * Math.min(1, Math.max(0, Math.abs(x) - 10) / 4), (x, y) => mixHex(0x9a5a3a, 0xc88a5a, Math.min(1, y / 40)), { layer: L.ROCK, tile: 6 }); yield; }
-        N.water(b, 7.4, 9.8, Y0 - 0.2, { c: 0x5a9ab0 }); N.rocks(b.d, 8.6, -12, 0.7, r, 0xa8603e); N.rocks(b.d, 8.2, -31, 0.6, r, 0xa8603e);
+        N.water(b, 7.4, 9.8, Y0 - 0.2, { c: 0x5a9ab0 }); N.rocks(b.d, 8.6, -12, 0.7, r, 0xa8603e); N.rocks(b.d, 8.2, -31, 0.6, r, 0xa8603e); yield;
         for (let t = 6; t < 40; t += 16) { b.push(0, Y0, 0); N.yongoq(b, -9.2, -t, r); b.pop(); }
       },
     ],

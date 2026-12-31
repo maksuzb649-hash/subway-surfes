@@ -42,52 +42,52 @@ export default {
       function* (b, r) {
         Y.base(b, K); yield;
         Y.side(b, -1, 22, 20, () => akSaray(b)); yield;
-        for (const t of [6, 34]) N.chinor(b, -12, -t, r, { h: 13 });
-        Y.side(b, 1, 10.8, 20, () => F.arcade(b, 39, 8, { floors: 1, back: L.SUZANI }));
-        street(b, r, 1, 0, 40);
-        Y.people(b, r, -1, 2, 38, 4, { x0: 5.5, x1: 10 }); Y.people(b, r, 1, 2, 38, 3); Y.group(b, r, -12, -20);
-        T.flagPole(b.d, -9.6, -2, 9, 1);
+        for (const t of [6, 34]) N.chinor(b, -12, -t, r, { h: 13 }); yield;
+        Y.side(b, 1, 10.8, 20, () => F.arcade(b, 39, 8, { floors: 1, back: L.SUZANI })); yield;
+        street(b, r, 1, 0, 40); yield;
+        Y.people(b, r, -1, 2, 38, 4, { x0: 5.5, x1: 10 }); Y.people(b, r, 1, 2, 38, 3); Y.group(b, r, -12, -20); yield;
+        T.flagPole(b.d, -9.6, -2, 9, 1); yield;
       },
       // Ko'k gumbaz masjidi
       function* (b, r) {
-        Y.base(b, K);
-        Y.side(b, -1, 15, 20, () => F.portal(b, { w: 14, h: 16, d: 2.2, ow: 6.6, oh: 10.6, depth: 3, face: L.GIRIH, frame: L.KUFIC, body: { w: 30, h: 11, d: 18 } }));
-        F.dome(b, -36, 11.3, -20, { r: 8, kind: 'hemi', c: C.azure, drum: 4.5 });
+        Y.base(b, K); yield;
+        Y.side(b, -1, 15, 20, () => F.portal(b, { w: 14, h: 16, d: 2.2, ow: 6.6, oh: 10.6, depth: 3, face: L.GIRIH, frame: L.KUFIC, body: { w: 30, h: 11, d: 18 } })); yield;
+        F.dome(b, -36, 11.3, -20, { r: 8, kind: 'hemi', c: C.azure, drum: 4.5 }); yield;
         yield;
-        Y.row(b, r, 1, 0, 40, 10.8, (q) => q.range(8, 11), home);
-        street(b, r, -1, 0, 9); street(b, r, -1, 31, 40); street(b, r, 1, 0, 40);
-        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 3);
+        Y.row(b, r, 1, 0, 40, 10.8, (q) => q.range(8, 11), home); yield;
+        street(b, r, -1, 0, 9); street(b, r, -1, 31, 40); street(b, r, 1, 0, 40); yield;
+        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 3); yield;
       },
       // So'zana bozori
       function* (b, r) {
-        Y.base(b, K);
+        Y.base(b, K); yield;
         for (const s of [-1, 1]) {
-          for (let t = 4; t < 38; t += 6.6) Y.side(b.d, s, 7.4, t, () => T.stall(b.d, r, r.pick(['textile', 'carpet', 'hats', 'textile']), 4));
+          for (let t = 4; t < 38; t += 6.6) { Y.side(b.d, s, 7.4, t, () => T.stall(b.d, r, r.pick(['textile', 'carpet', 'hats', 'textile']), 4)); yield; }
           Y.row(b, r, s, 0, 40, 11.6, (q) => q.range(8, 10), (bb, q, w) => { home(bb, q, w); T.hanging(bb, 0, 1.4, 0.06, Math.min(3.6, w - 2), 2.4, q.pick([L.SUZANI, L.SUZANI, L.CARPET])); });
           yield;
         }
-        Y.overhead(b.d, r, 'banner', -10, { layers: [L.SUZANI] }); Y.overhead(b.d, r, 'banner', -30, { layers: [L.SUZANI, L.CARPET] });
-        Y.people(b, r, -1, 2, 38, 5, { x0: 5.3, x1: 6.4, walk: 0.6 }); Y.people(b, r, 1, 2, 38, 5, { x0: 5.3, x1: 6.4, walk: 0.6 });
+        Y.overhead(b.d, r, 'banner', -10, { layers: [L.SUZANI] }); Y.overhead(b.d, r, 'banner', -30, { layers: [L.SUZANI, L.CARPET] }); yield;
+        Y.people(b, r, -1, 2, 38, 5, { x0: 5.3, x1: 6.4, walk: 0.6 }); Y.people(b, r, 1, 2, 38, 5, { x0: 5.3, x1: 6.4, walk: 0.6 }); yield;
       },
     ],
     city: [
       function* (b, r) {
-        Y.base(b, K, { aryk: true, walk: 3.6 });
+        Y.base(b, K, { aryk: true, walk: 3.6 }); yield;
         for (const s of [-1, 1]) { Y.row(b, r, s, 0, 40, 10.4, (q) => q.range(7.5, 10), (bb, q, w) => { home(bb, q, w); if (q.chance(0.4)) { bb.push(0, 0, 0.3); F.darvoza(bb, 2.8, 3); bb.pop(); } }); yield; street(b, r, s, 0, 40); }
-        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 2);
+        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 2); yield;
       },
     ],
     park: [
       // Anor va yong'oq bog'lari, uzumzor
       function* (b, r) {
-        Y.open(b, { ...K, farL: L.GRASS, farC: 0x8a9a52 });
+        Y.open(b, { ...K, farL: L.GRASS, farC: 0x8a9a52 }); yield;
         for (const s of [-1, 1]) {
-          for (let x = 10; x < 30; x += 4) N.vineRow(b.d, s * x, -2, -38, r, 2.2);
+          for (let x = 10; x < 30; x += 4) { N.vineRow(b.d, s * x, -2, -38, r, 2.2); yield; }
           yield;
-          for (let t = 4; t < 40; t += 8) N.anor(b, s * 8.4, -t, r);
-          for (let t = 6; t < 40; t += 12) N.yongoq(b, s * 34, -t, r);
+          for (let t = 4; t < 40; t += 8) { N.anor(b, s * 8.4, -t, r); yield; }
+          for (let t = 6; t < 40; t += 12) { N.yongoq(b, s * 34, -t, r); yield; }
         }
-        b.npc(-12, -14, { y: -0.45, act: 'farm', ry: 1.2 }); b.npc(13.8, -26, { y: -0.45, act: 'farm', ry: -1 });
+        b.npc(-12, -14, { y: -0.45, act: 'farm', ry: 1.2 }); b.npc(13.8, -26, { y: -0.45, act: 'farm', ry: -1 }); yield;
       },
     ],
     bridge: [bridge(K)],

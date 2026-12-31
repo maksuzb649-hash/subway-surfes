@@ -37,37 +37,37 @@ export default {
       // Paxta dalalari: kanal, shlyuz, terimchilar
       function* (b, r) {
         fields(b, r, 'cotton'); yield;
-        T.poles(b, 1, 7.9, Y0); for (let t = 3; t < 40; t += 3.2) N.terek(b, 21, -t, r, r.range(11, 15));
+        T.poles(b, 1, 7.9, Y0); for (let t = 3; t < 40; t += 3.2) N.terek(b, 21, -t, r, r.range(11, 15)); yield;
         for (let t = 4; t < 40; t += 8) { b.push(0, Y0, 0); N.tut(b, -13.6, -t, r, { h: 5.5 }); b.pop(); }
-        b.push(18, Y0, -30, -Math.PI / 2); F.house(b, r, 5, 3, 4, { style: 'village', win: 'small' }); b.pop();
-        N.water(b, 9.2, 12.2, Y0 - 0.35, { c: 0x6aa6b8 }); b.box(8.9, Y0 - 0.6, -20, 0.3, 0.6, 40, { c: 0xb8b2a6, seg: 8, skip: 'b' }); b.box(12.5, Y0 - 0.6, -20, 0.3, 0.6, 40, { c: 0xb8b2a6, seg: 8, skip: 'b' });
-        b.d.push(0, Y0, 0); T.sluice(b.d, 10.7, -24, 3.4); T.bale(b.d, -11, -8, 0.2, true); T.bale(b.d, -11.4, -11, 0.1, true); T.tractor(b.d, -15, -30, 0.4); b.d.pop();
+        b.push(18, Y0, -30, -Math.PI / 2); F.house(b, r, 5, 3, 4, { style: 'village', win: 'small' }); b.pop(); yield;
+        N.water(b, 9.2, 12.2, Y0 - 0.35, { c: 0x6aa6b8 }); b.box(8.9, Y0 - 0.6, -20, 0.3, 0.6, 40, { c: 0xb8b2a6, seg: 8, skip: 'b' }); b.box(12.5, Y0 - 0.6, -20, 0.3, 0.6, 40, { c: 0xb8b2a6, seg: 8, skip: 'b' }); yield;
+        b.d.push(0, Y0, 0); T.sluice(b.d, 10.7, -24, 3.4); T.bale(b.d, -11, -8, 0.2, true); T.bale(b.d, -11.4, -11, 0.1, true); T.tractor(b.d, -15, -30, 0.4); b.d.pop(); yield;
         // dalada ishlayotgan dehqonlar (ikki tomonda)
-        for (let i = 0; i < 5; i++) b.npc(-r.range(12, 26), -r.range(4, 36), { y: Y0 + 0.2, act: 'farm', ry: r.range(0, 6) });
-        for (let i = 0; i < 3; i++) b.npc(r.range(14, 28), -r.range(4, 36), { y: Y0 + 0.2, act: 'farm', ry: r.range(0, 6) });
+        for (let i = 0; i < 5; i++) b.npc(-r.range(12, 26), -r.range(4, 36), { y: Y0 + 0.2, act: 'farm', ry: r.range(0, 6) }); yield;
+        for (let i = 0; i < 3; i++) b.npc(r.range(14, 28), -r.range(4, 36), { y: Y0 + 0.2, act: 'farm', ry: r.range(0, 6) }); yield;
       },
     ],
     city: [
       // Qishloq: oq uylar, pichan g'aramlari, suv minorasi, elektr ustunlari
       function* (b, r) {
-        Y.base(b, K, { walk: 3.2 });
+        Y.base(b, K, { walk: 3.2 }); yield;
         for (const s of [-1, 1]) { Y.row(b, r, s, 0, 40, 10, (q) => q.range(8, 10), village); yield; Y.trees(b, r, [N.terek, N.tut], s, 3, 40, 9, 8); }
-        T.waterTower(b, -22, -18); T.haystack(b.d, 22, -10, 1.1); T.haystack(b.d, 25, -14, 0.9);
-        for (let t = 0; t < 40; t += 20) T.pylon(b, 18, -t);
-        T.damas(b.d, 7.5, -30, Math.PI); b.d.push(0, 0.32, 0); for (let i = 0; i < 4; i++) T.sheep(b.d, -7.6 - (i % 2), -12 - i * 1.1, 0.5); b.d.pop();
-        Y.people(b, r, -1, 2, 38, 2); Y.people(b, r, 1, 2, 38, 3);
+        T.waterTower(b, -22, -18); T.haystack(b.d, 22, -10, 1.1); T.haystack(b.d, 25, -14, 0.9); yield;
+        for (let t = 0; t < 40; t += 20) T.pylon(b, 18, -t); yield;
+        T.damas(b.d, 7.5, -30, Math.PI); b.d.push(0, 0.32, 0); for (let i = 0; i < 4; i++) T.sheep(b.d, -7.6 - (i % 2), -12 - i * 1.1, 0.5); b.d.pop(); yield;
+        Y.people(b, r, -1, 2, 38, 2); Y.people(b, r, 1, 2, 38, 3); yield;
       },
     ],
     park: [
       // Bug'doyzor va tutzor
       function* (b, r) {
         fields(b, r, 'wheat'); yield;
-        T.poles(b, -1, 7.9, Y0); for (let t = 2; t < 40; t += 3.2) N.terek(b, 22, -t, r, r.range(11, 15));
+        T.poles(b, -1, 7.9, Y0); for (let t = 2; t < 40; t += 3.2) N.terek(b, 22, -t, r, r.range(11, 15)); yield;
         for (let t = 4; t < 40; t += 9) { b.push(0, Y0, 0); N.tut(b, -11, -t, r, { h: 6 }); b.pop(); }
-        b.d.push(0, Y0, 0); T.haystack(b.d, 14, -20, 1.2); T.tractor(b.d, 20, -8, -0.3, 0xd8232a); b.d.pop();
-        b.npc(11, -16, { y: Y0, act: 'carry', walk: [-16, -26] });
+        b.d.push(0, Y0, 0); T.haystack(b.d, 14, -20, 1.2); T.tractor(b.d, 20, -8, -0.3, 0xd8232a); b.d.pop(); yield;
+        b.npc(11, -16, { y: Y0, act: 'carry', walk: [-16, -26] }); yield;
         // bug'doyzorda o'roq va ketmon bilan ishlayotgan dehqonlar
-        for (const [x, z, ry] of [[-16, -12, 1.2], [-23, -27, -0.8], [-29, -18, 2.6], [17, -31, 2.2], [26, -14, -1.9]]) b.npc(x, z, { y: Y0, act: 'farm', ry });
+        for (const [x, z, ry] of [[-16, -12, 1.2], [-23, -27, -0.8], [-29, -18, 2.6], [17, -31, 2.2], [26, -14, -1.9]]) b.npc(x, z, { y: Y0, act: 'farm', ry }); yield;
       },
     ],
     bridge: [bridge({ ...K, rail: 'metal' }, (b, r) => { for (let i = 0; i < 3; i++) Y.side(b.d, 1, r.range(16, 40), r.range(5, 35), () => T.boat(b.d, 0, 0, r.range(0, 3), 0xf2f2ee)); })],

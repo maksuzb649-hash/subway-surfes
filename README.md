@@ -102,7 +102,7 @@ Hamma ekran bitta dizayn tizimidan yig'ilgan (`css/style.css` boshidagi tokenlar
 
 Daraxt barglari, bayroqlar, atlas va gilamlar shamolda tebranadi; osmonda qushlar uchadi (Buxoroda laylaklar, Jizzaxda burgutlar); havoda viloyatga qarab gulbarglar, chang yoki paxta tolalari uchadi.
 
-**Tasvir sifati** (sozlamalarda): *past* sifatda materiallar soddaroq, soya yo'q, bir vaqtda ko'rinadigan odamlar kamroq. *O'rta* va *yuqori* sifatda yorug'lik va aks ettirish haqiqiyroq (PBR), soyalar aniqroq. Har qanday darajada tasvir tiniq chiziladi:
+**Tasvir sifati** (sozlamalarda): *past* sifatda materiallar soddaroq, soya yo'q, bir vaqtda ko'rinadigan odamlar kamroq. *O'rta* va *yuqori* sifatda yorug'lik va aks ettirish haqiqiyroq (PBR), soyalar aniqroq. Shu darajalarda aholi daraxt va bino soyasida qorayadi, *yuqori* sifatda yaqindagi odamlar yerga haqiqiy soya tashlaydi; manzara chetlari yumshoq vinyetka bilan biroz qoraytiriladi. Keyingi viloyat o'yin davomida mayda qadamlarda tayyorlanadi (har qadam bir necha millisekund) — shuning uchun almashinuvda qotish bo'lmaydi. Har qanday darajada tasvir tiniq chiziladi:
 
 | Daraja | Kanvas aniqligi (telefon ekrani zichligiga nisbatan) | Teksturalar |
 |---|---|---|
@@ -139,6 +139,24 @@ python3 tools/optimize_glb.py YangiModel.glb assets/models/bola.glb --max 1024
 
 Keyin `npm start` bilan `http://localhost:8080/tools/measure_bola.html` ni oching va chiqqan `Sirgalish` balandliklarini `js/config.js` → `SLIDE.height` ga ko'chiring. Animatsiya nomlarida *Turish*, *Yugurish*, *Sakrash*, *Sirgalish* so'zlari bo'lishi kerak (yoki inglizcha *idle*, *run*, *jump*, *slide*).
 
+## Android ilova (APK)
+
+Tayyor ilova: [`RELEASE/ToshkentRunner-1.8.0.apk`](RELEASE/ToshkentRunner-1.8.0.apk) — o'rnatish tartibi [`RELEASE/README.md`](RELEASE/README.md) da. Belgisi — `android/icon-source.jpg` rasmi.
+
+- O'yin to'liq ilova ichida: internet kerak emas (WebView fayllarni ilovaning o'zidan oladi, natijalar telefonda saqlanadi).
+- To'liq ekran, ekran o'chmaydi, telefonni burganda o'yin qayta boshlanmaydi; fonga o'tganda pauza va ovoz to'xtaydi; "Orqaga" tugmasi o'yin ichida ishlaydi.
+- Android 7.0+, yangilangan "Android System WebView" (yoki Chrome) kerak.
+
+Qayta qurish (Gradle'siz, Ubuntu paketlari bilan):
+
+```bash
+sudo apt-get install default-jdk-headless aapt dalvik-exchange zipalign apksigner android-sdk-platform-23
+python3 android/make-icons.py    # belgi o'zgarsa
+bash android/build.sh            # → RELEASE/ToshkentRunner-<versiya>.apk
+```
+
+Imzo kaliti repozitoriyada saqlanmaydi (`~/.toshkent-runner/`): ilovani keyinroq yangilash uchun xuddi shu kalit kerak.
+
 ## GitHub Pages'da ochish (telefonda o'ynash uchun)
 
 1. Repozitoriyada **Settings → Pages** bo'limini oching.
@@ -166,6 +184,8 @@ npm test
 Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan urilish, kuchaytirgichlar), ochko va 2X hisobini, Qobiq bitta zarbani yutishini, Chaqmoq paytida o'yin tugamasligini va masofa aniq hisoblanishini va Bola animatsiyasi bilan to'qnashuv qutisining mosligini tekshiradi. Bundan tashqari, sinov boti yo'l generatori yasagan bir necha ming metr yo'lni o'tadi: shu bilan yo'lda har doim chiqish borligi tekshiriladi.
 
 Aholi uchun testlar: 15 ta model faylida kerakli animatsiyalar borligi, har ishga mos odam tayinlanishi (o'rindiqqa o'tira oladigani, dalaga dehqon, rastaga sotuvchi, qurilishga quruvchi, o'yinga bola), suhbat guruhida hamma bir turda va navbat bilan gapirishi, narsa ichida yoki havoda turgan odam olib tashlanishi, har viloyatda yetarli aholi va butun o'yin bo'ylab har xil ish borligi.
+
+Android ilova uchun: fayl manzillarini (yo'l, fayl turi, ilova fayllaridan tashqariga chiqmaslik) tekshiruvchi sinov `android/build.sh` ichida, har qurishda ishlaydi.
 
 Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~180 soniyada bo'lishini va tunnel ichiga tushmasligini, viloyatlar qo'shilgani bilan yo'l bir xil qolishini tekshiradi. Aholi ovozlari uchun testlar: 100 ta gap takrorlanmasligi, 12 viloyatning har biriga o'z salomi, fayli yo'q gap tanlanmasligi, yaqinda aytilgan gap qaytmasligi, ayol va erkak, shahar va qishloq uchun mos rol tanlanishi. Bildirishnomalar navbati uchun ham testlar bor: bir vaqtda faqat bitta xabar ko'rinishi, viloyat xabari darhol chiqishi va eskirmasligi, takrorlanmasligi, pauzada vaqt to'xtashi, 12 viloyatning har biriga (aylanib qaytganda ham) kirishda xabar hodisasi chiqishi, yugurish davomida e'lon qilingan yutuq yakunda albatta berilishi. Bundan tashqari, 12 viloyatning har bir bo'lagini quradi va hech bir bino, daraxt yoki odam yugurish yo'laklariga, sakrash va jetpak balandligiga kirmasligini tekshiradi.
 
@@ -205,6 +225,8 @@ js/render/residents.js aholini yuklash, nusxalash, joylashtirish va animatsiya (
 js/render/kit/life.js kundalik hayot: suhbat, o'yin, skameyka/so'ri, qurilish — bo'sh joylarga
 assets/residents/     15 ta aholi modeli (glTF, telefon uchun yengillashtirilgan)
 tools/residents.mjs   aholi modellarini yengillashtirish skripti
+android/              Android ilova: WebView faoliyati (Java), belgilar, build.sh (APK qurish)
+RELEASE/              tayyor APK va o'rnatish tartibi
 js/render/ambient.js  qushlar va havoda uchadigan gulbarg, chang, paxta
 js/render/trackbed.js temir yo'l: relslar, shpallar, shag'al
 js/core/              o'yin holatlari, boshqaruv, ovoz va musiqa, saqlash

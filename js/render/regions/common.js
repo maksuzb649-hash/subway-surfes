@@ -7,7 +7,7 @@ import * as T from '../kit/things.js';
 /** Tunnel zonasi: kirish, o'rta, zal (bozor/bekat), chiqish. outside(b, from, to, r) — tunnel tashqarisidagi ko'cha */
 export function metro(K, outside, extra) {
   return ['in', 'mid', 'hall', 'out'].map((part) => function* (b, r) {
-    Y.tunnel(b, r, K, part, (bb, from, to) => outside(bb, from, to, r));
+    yield* Y.tunnelSteps(b, r, K, part, (bb, from, to) => outside(bb, from, to, r));
     yield;
     if (part === 'hall' || K.tunnel.style === 'pergola' || K.tunnel.style === 'flowers') { Y.people(b, r, -1, 4, 36, 2, { x0: 5.3, x1: 6.2, walk: 0.8 }); Y.people(b, r, 1, 4, 36, 2, { x0: 5.3, x1: 6.2, walk: 0.8 }); }
     extra?.(b, r, part);

@@ -88,6 +88,7 @@ async function boot() {
   const fit = () => { stage.resize(); game.layout(); };
   addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
   document.addEventListener('visibilitychange', () => game.hidden(document.hidden)); addEventListener('pagehide', () => game.hidden(true));
+  window.__appHidden = (h) => game.hidden(!!h);      // Android ilova: fonga o'tganda pauza va ovozni to'xtatish
   addEventListener('popstate', () => game.deviceBack()); addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('pointerdown', () => audio.unlock(), { passive: true });
   document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault());
@@ -101,4 +102,5 @@ async function boot() {
 }
 
 boot().catch((e) => { console.error(e); ui.error(t('errStart')); });
-if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// oflayn kesh faqat brauzerda (Android ilovada hamma fayl ilovaning o'zida)
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/ToshkentRunnerApp/.test(navigator.userAgent)) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

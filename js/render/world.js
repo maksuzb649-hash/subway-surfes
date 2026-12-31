@@ -6,7 +6,7 @@ import { shiftOf } from '../logic/player.js';
 import { motion } from '../logic/obstacles.js';
 import { makeRng } from '../logic/rng.js';
 import { freeSpots } from '../logic/spots.js';
-import { life } from './kit/life.js';
+import { lifeSteps } from './kit/life.js';
 import { Builder } from './builder.js';
 import { MODELS } from './models.js';
 import { trackBed } from './trackbed.js';
@@ -62,7 +62,7 @@ export class Scenery {
         const b = new Builder(), d = new Builder(); b.d = d;
         const it = list[k](b, makeRng(i * 131 + k * 17 + name.length * 7 + 5));
         if (it && typeof it.next === 'function') for (let s = it.next(); !s.done; s = it.next()) yield;
-        if (LIFE.has(name)) { life(b, { key, index: i, scene: name, k }); yield; }
+        if (LIFE.has(name)) { yield* lifeSteps(b, { key, index: i, scene: name, k }); yield; }
         const v = { main: b.build(), npcs: [...b.npcs, ...d.npcs] }; yield;
         v.detail = d.vc ? d.build() : null; yield;
         // aholi daraxt, ustun yoki devor ichida turib qolmasin, oyog'i ostida yer bo'lsin

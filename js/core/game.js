@@ -114,7 +114,7 @@ export class Game {
   }
   applyQuality(level) {
     const want = this.save.data.settings.quality, lv = level || (want === 'auto' ? this.level : want); this.pending = null;
-    this.stage.setQuality(lv); const q = this.stage.quality;
+    this.stage.setQuality(lv); const q = this.stage.quality; document.body.dataset.q = lv;
     this.scenery.setMaterial(q.pbr ? this.worldStd : this.world); this.scenery.setShadows(q.envShadow); this.scenery.detail = q.detail;
     this.effects.amount = q.particles; this.people.setQuality(q); this.ambient.amount = q.particles; if (this.weather) this.weather.q = q.particles;
     this.track.setShiny(this.stage.quality.shiny ? this.shiny : this.world); this.perf = { list: [], good: 0, prev: 0, lock: false };

@@ -44,92 +44,92 @@ export default {
       // Poi Kalon: Minorai Kalon, Mir Arab madrasasining egizak feruza gumbazlari
       function* (b, r) {
         Y.base(b, K); yield;
-        F.minaret(b, 19, -21, { kind: 'kalyan', h: 42, r0: 2.5, r1: 1.5 });
-        T.storkNest(b.d, 19, 42 * 0.8 + 6.6, -21, 1.2);
-        Y.side(b, 1, 12, 8, () => F.arcade(b, 14, 8, { floors: 1, face: L.BRICK, back: L.CARPET }));
-        Y.side(b, 1, 12, 33, () => F.arcade(b, 12, 8, { floors: 1, face: L.BRICK, back: L.CARPET }));
+        F.minaret(b, 19, -21, { kind: 'kalyan', h: 42, r0: 2.5, r1: 1.5 }); yield;
+        T.storkNest(b.d, 19, 42 * 0.8 + 6.6, -21, 1.2); yield;
+        Y.side(b, 1, 12, 8, () => F.arcade(b, 14, 8, { floors: 1, face: L.BRICK, back: L.CARPET })); yield;
+        Y.side(b, 1, 12, 33, () => F.arcade(b, 12, 8, { floors: 1, face: L.BRICK, back: L.CARPET })); yield;
         yield;
-        Y.side(b, -1, 15, 20, () => { F.portal(b, { w: 14, h: 17, d: 2.2, ow: 6.6, oh: 11, depth: 3, face: L.KUFIC, frame: L.BRICKPAT, body: { w: 34, h: 10, d: 14 }, bodyC: C.brick, turretDome: C.turq }); });
-        Y.side(b, -1, 15, 20, () => { F.dome(b, -9, 10.5, -9, { r: 3.4, kind: 'melon', drum: 2.6, c: C.turq, ribs: 26 }); F.dome(b, 9, 10.5, -9, { r: 3.4, kind: 'melon', drum: 2.6, c: C.turq, ribs: 26 }); });
+        Y.side(b, -1, 15, 20, () => { F.portal(b, { w: 14, h: 17, d: 2.2, ow: 6.6, oh: 11, depth: 3, face: L.KUFIC, frame: L.BRICKPAT, body: { w: 34, h: 10, d: 14 }, bodyC: C.brick, turretDome: C.turq }); }); yield;
+        Y.side(b, -1, 15, 20, () => { F.dome(b, -9, 10.5, -9, { r: 3.4, kind: 'melon', drum: 2.6, c: C.turq, ribs: 26 }); F.dome(b, 9, 10.5, -9, { r: 3.4, kind: 'melon', drum: 2.6, c: C.turq, ribs: 26 }); }); yield;
         yield;
-        street(b, r, -1, 0, 8); street(b, r, -1, 32, 40);
-        Y.people(b, r, -1, 2, 38, 4); Y.people(b, r, 1, 2, 38, 3, { x0: 5.5, x1: 7.2 }); Y.group(b, r, 9.5, -20);
-        Y.overhead(b.d, r, 'lanterns', -6, { half: 9.4, cols: [0xffc23a, 0xff8a3c, 0x2fb5a8] });
+        street(b, r, -1, 0, 8); street(b, r, -1, 32, 40); yield;
+        Y.people(b, r, -1, 2, 38, 4); Y.people(b, r, 1, 2, 38, 3, { x0: 5.5, x1: 7.2 }); Y.group(b, r, 9.5, -20); yield;
+        Y.overhead(b.d, r, 'lanterns', -6, { half: 9.4, cols: [0xffc23a, 0xff8a3c, 0x2fb5a8] }); yield;
       },
       // Toqi Zargaron: savdo gumbazlari, gilam va pichoq rastalari
       function* (b, r) {
-        Y.base(b, K);
+        Y.base(b, K); yield;
         for (const s of [-1, 1]) {
           Y.side(b, s, 10.2, 9, () => F.toki(b, 12)); yield;
           Y.side(b, s, 10.2, 30, () => F.toki(b, 12, { h: 5.6 })); yield;
-          for (let t = 4; t < 38; t += 7.5) Y.side(b.d, s, 7.5, t, () => T.stall(b.d, r, r.pick(['carpet', 'knives', 'ceramic', 'textile']), 3.6));
+          for (let t = 4; t < 38; t += 7.5) { Y.side(b.d, s, 7.5, t, () => T.stall(b.d, r, r.pick(['carpet', 'knives', 'ceramic', 'textile']), 3.6)); yield; }
         }
-        Y.overhead(b.d, r, 'banner', -20, { layers: [L.SUZANI, L.ZARDOZI, L.CARPET] });
-        Y.people(b, r, -1, 2, 38, 5, { x0: 5.3, x1: 6.3, walk: 0.6 }); Y.people(b, r, 1, 2, 38, 5, { x0: 5.3, x1: 6.3, walk: 0.6 });
+        Y.overhead(b.d, r, 'banner', -20, { layers: [L.SUZANI, L.ZARDOZI, L.CARPET] }); yield;
+        Y.people(b, r, -1, 2, 38, 5, { x0: 5.3, x1: 6.3, walk: 0.6 }); Y.people(b, r, 1, 2, 38, 5, { x0: 5.3, x1: 6.3, walk: 0.6 }); yield;
       },
       // Chor Minor va laylaklar
       function* (b, r) {
-        Y.base(b, K);
-        Y.side(b, -1, 13, 20, () => chorMinor(b));
-        T.storkNest(b.d, -13 + 0, 9.4 + 2.8, -15.8, 0.4);
-        Y.row(b, r, -1, 0, 13, 10.5, (q) => q.range(7, 9), adobe); Y.row(b, r, -1, 27, 40, 10.5, (q) => q.range(7, 9), adobe);
+        Y.base(b, K); yield;
+        Y.side(b, -1, 13, 20, () => chorMinor(b)); yield;
+        T.storkNest(b.d, -13 + 0, 9.4 + 2.8, -15.8, 0.4); yield;
+        Y.row(b, r, -1, 0, 13, 10.5, (q) => q.range(7, 9), adobe); Y.row(b, r, -1, 27, 40, 10.5, (q) => q.range(7, 9), adobe); yield;
         yield;
-        Y.row(b, r, 1, 0, 40, 10.5, (q) => q.range(7.5, 10), adobe);
-        street(b, r, 1, 0, 40); Y.trees(b, r, [N.tut], -1, 6, 40, 8.4, 14);
-        for (const t of [8, 31]) Y.side(b.d, 1, 7.4, t, () => T.tapchan(b.d, 0, 0.32, 0, { chef: t === 8 }));
-        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 2);
+        Y.row(b, r, 1, 0, 40, 10.5, (q) => q.range(7.5, 10), adobe); yield;
+        street(b, r, 1, 0, 40); Y.trees(b, r, [N.tut], -1, 6, 40, 8.4, 14); yield;
+        for (const t of [8, 31]) Y.side(b.d, 1, 7.4, t, () => T.tapchan(b.d, 0, 0.32, 0, { chef: t === 8 })); yield;
+        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 2); yield;
       },
       // Labi hovuz: hovuz, qari tutlar, so'rilar, Nodir Devonbegi madrasasi
       function* (b, r) {
-        Y.base(b, K, { walk: 3.4 });
-        b.box(-21, -0.2, -20, 18, 0.5, 30, { c: 0xc9b08a, layer: L.SLABS, tile: 1.6, skip: 'b' });
-        for (let i = 0; i < 3; i++) b.box(-21, 0.05 - i * 0.25, -20, 16 - i * 1.4, 0.25, 28 - i * 1.4, { c: 0xbfa680, layer: L.SLABS, tile: 1.4, skip: 'b' });
-        N.water(b, -27.5, -14.5, -0.55, { c: 0x5f9a8e });
+        Y.base(b, K, { walk: 3.4 }); yield;
+        b.box(-21, -0.2, -20, 18, 0.5, 30, { c: 0xc9b08a, layer: L.SLABS, tile: 1.6, skip: 'b' }); yield;
+        for (let i = 0; i < 3; i++) b.box(-21, 0.05 - i * 0.25, -20, 16 - i * 1.4, 0.25, 28 - i * 1.4, { c: 0xbfa680, layer: L.SLABS, tile: 1.4, skip: 'b' }); yield;
+        N.water(b, -27.5, -14.5, -0.55, { c: 0x5f9a8e }); yield;
         yield;
-        for (const [x, t] of [[-11, 6], [-11.5, 22], [-11, 35], [-30.5, 10], [-30.5, 30]]) N.tut(b, x, -t, r, { h: 7.5 });
-        Y.side(b, -1, 33, 20, () => F.portal(b, { w: 16, h: 16, d: 2, ow: 7.4, oh: 10.4, depth: 3, face: L.MAJOLICA, frame: L.KUFIC, body: { w: 30, h: 10, d: 10 } }));
+        for (const [x, t] of [[-11, 6], [-11.5, 22], [-11, 35], [-30.5, 10], [-30.5, 30]]) N.tut(b, x, -t, r, { h: 7.5 }); yield;
+        Y.side(b, -1, 33, 20, () => F.portal(b, { w: 16, h: 16, d: 2, ow: 7.4, oh: 10.4, depth: 3, face: L.MAJOLICA, frame: L.KUFIC, body: { w: 30, h: 10, d: 10 } })); yield;
         yield;
-        for (const t of [10, 28]) Y.side(b.d, -1, 10.6, t, () => T.tapchan(b.d, 0, 0.32, 0));
-        Y.row(b, r, 1, 0, 40, 10.8, (q) => q.range(8, 11), adobe);
-        Y.side(b.d, 1, 7.2, 20, () => { T.samovar(b.d, 0.6, 0.32, 0); bench(b.d, -0.6, 0.32, 0.4, 0); });
-        street(b, r, 1, 0, 40);
-        Y.people(b, r, -1, 2, 38, 3, { x0: 5.4, x1: 8 }); Y.people(b, r, 1, 2, 38, 3);
+        for (const t of [10, 28]) Y.side(b.d, -1, 10.6, t, () => T.tapchan(b.d, 0, 0.32, 0)); yield;
+        Y.row(b, r, 1, 0, 40, 10.8, (q) => q.range(8, 11), adobe); yield;
+        Y.side(b.d, 1, 7.2, 20, () => { T.samovar(b.d, 0.6, 0.32, 0); bench(b.d, -0.6, 0.32, 0.4, 0); }); yield;
+        street(b, r, 1, 0, 40); yield;
+        Y.people(b, r, -1, 2, 38, 3, { x0: 5.4, x1: 8 }); Y.people(b, r, 1, 2, 38, 3); yield;
       },
     ],
     city: [
       // Ark qal'asi: qiya devorlar va burjlar
       function* (b, r) {
-        Y.base(b, K);
+        Y.base(b, K); yield;
         Y.side(b, 1, 14, 20, () => {
           F.wallCren(b, 40, 13, { c: 0xd0ae7e, bat: 2.4, slits: true });
           F.bastion(b, -13, -2, 3.4, 15, { c: 0xd0ae7e }); F.bastion(b, 13, -2, 3.4, 15, { c: 0xd0ae7e });
           b.arch(0, 0, 0.6, 6, 9, 3.2, 6.4, 1.2, { c: 0xd0ae7e, layer: L.BRICK, tile: 2.4, back: 0x4a3420, depth: 2, noBack: true });
         });
         yield;
-        Y.row(b, r, -1, 0, 40, 10.5, (q) => q.range(7.5, 10), adobe);
-        street(b, r, -1, 0, 40);
-        T.camel(b.d, 9.2, -6, 0.3); T.arava(b.d, 8.4, -31, 0.1, 'melons');
-        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 3, { x0: 5.4, x1: 7.6 });
+        Y.row(b, r, -1, 0, 40, 10.5, (q) => q.range(7.5, 10), adobe); yield;
+        street(b, r, -1, 0, 40); yield;
+        T.camel(b.d, 9.2, -6, 0.3); T.arava(b.d, 8.4, -31, 0.1, 'melons'); yield;
+        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 3, { x0: 5.4, x1: 7.6 }); yield;
       },
       // Mahalla: paxsa uylar, gumbazchalar, misgarlar
       function* (b, r) {
-        Y.base(b, K);
+        Y.base(b, K); yield;
         for (const s of [-1, 1]) { Y.row(b, r, s, 0, 40, 10.4, (q) => q.range(7, 9.5), adobe); yield; street(b, r, s, 0, 40); }
-        for (const t of [12, 27]) Y.side(b.d, 1, 7.6, t, () => T.stall(b.d, r, r.pick(['knives', 'ceramic']), 3.2));
-        Y.overhead(b.d, r, 'wires', -18);
-        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 3);
+        for (const t of [12, 27]) Y.side(b.d, 1, 7.6, t, () => T.stall(b.d, r, r.pick(['knives', 'ceramic']), 3.2)); yield;
+        Y.overhead(b.d, r, 'wires', -18); yield;
+        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 3); yield;
       },
     ],
     park: [
       // Somoniylar bog'i
       function* (b, r) {
-        Y.base(b, K, { walk: 3.4 });
+        Y.base(b, K, { walk: 3.4 }); yield;
         for (const s of [-1, 1]) { b.box(s * 20, 0.3, -20, 20, 0.05, 40, { c: 0x7f9a4a, topLayer: L.GRASS, tile: 3, skip: 'b', seg: 8 }); for (let t = 4; t < 40; t += 9) N.terek(b, s * 9.4, -t, r); yield; }
-        Y.side(b, -1, 18, 20, () => F.samanid(b, 9.5));
-        for (const t of [8, 32]) N.chinor(b, 16, -t, r);
-        Y.lamps(b.d, 'brass', -1, 6, 40, 5.6, 12); Y.lamps(b.d, 'brass', 1, 12, 40, 5.6, 12);
-        for (const t of [12, 28]) Y.side(b.d, 1, 7.4, t, () => bench(b.d, 0, 0.32, 0, 0));
-        Y.people(b, r, -1, 2, 38, 3, { walk: 0.7 }); Y.people(b, r, 1, 2, 38, 2, { walk: 0.7 });
+        Y.side(b, -1, 18, 20, () => F.samanid(b, 9.5)); yield;
+        for (const t of [8, 32]) N.chinor(b, 16, -t, r); yield;
+        Y.lamps(b.d, 'brass', -1, 6, 40, 5.6, 12); Y.lamps(b.d, 'brass', 1, 12, 40, 5.6, 12); yield;
+        for (const t of [12, 28]) Y.side(b.d, 1, 7.4, t, () => bench(b.d, 0, 0.32, 0, 0)); yield;
+        Y.people(b, r, -1, 2, 38, 3, { walk: 0.7 }); Y.people(b, r, 1, 2, 38, 2, { walk: 0.7 }); yield;
       },
     ],
     bridge: [bridge(K)],

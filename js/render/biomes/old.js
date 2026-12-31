@@ -39,62 +39,62 @@ function arcade(b, w, h = 6.4) {
 export default {
   variants: [
     // Mahalla ko'chasi
-    (b, r) => {
-      base(b);
+    function* (b, r) {
+      base(b); yield;
       for (const s of [-1, 1]) { houses(b, r, s); street(b, r, s); }
-      for (let i = 0; i < 4; i++) P.person(b, r.pick([-1, 1]) * r.range(5.6, 7.4), 0.3, -r.range(2, 38), r.range(0, 6), r);
-      P.pennants(b, 20, 11.6, 9, r);
-      side(b, -1, 8.7, 6, () => { P.jar(b, 0, 0.3, 0, 1.3); P.jar(b, 0.9, 0.3, 0.1, 1); P.jar(b, -0.8, 0.3, 0.1, 0.8, 0xc98352); });
-      side(b, 1, 8.6, 31, () => P.bench(b, 0, 0.3, 0, 0));
+      for (let i = 0; i < 4; i++) P.person(b, r.pick([-1, 1]) * r.range(5.6, 7.4), 0.3, -r.range(2, 38), r.range(0, 6), r); yield;
+      P.pennants(b, 20, 11.6, 9, r); yield;
+      side(b, -1, 8.7, 6, () => { P.jar(b, 0, 0.3, 0, 1.3); P.jar(b, 0.9, 0.3, 0.1, 1); P.jar(b, -0.8, 0.3, 0.1, 0.8, 0xc98352); }); yield;
+      side(b, 1, 8.6, 31, () => P.bench(b, 0, 0.3, 0, 0)); yield;
     },
     // Peshtoq (katta koshinli darvoza) va bozor rastalari
-    (b, r) => {
-      base(b);
-      houses(b, r, -1, 0, 11); houses(b, r, -1, 29, 40);
-      side(b, -1, 10.6, 20, () => P.portal(b, 12, 15));
-      houses(b, r, 1, 0, 40, 11.4);
-      for (let t = 4; t < 38; t += 6.4) side(b, 1, 7.6, t, () => { b.push(0, 0.3, 0); P.stall(b, r); b.pop(); });
-      for (const t of [4, 36]) P.tree(b, -7.7, -t, r);
-      for (const t of [10.5, 29.5]) P.lampOld(b, -5.7, -t, 0.3);
-      P.lanterns(b, 9, 11.4, 9); P.lanterns(b, 31, 11.4, 9);
+    function* (b, r) {
+      base(b); yield;
+      houses(b, r, -1, 0, 11); houses(b, r, -1, 29, 40); yield;
+      side(b, -1, 10.6, 20, () => P.portal(b, 12, 15)); yield;
+      houses(b, r, 1, 0, 40, 11.4); yield;
+      for (let t = 4; t < 38; t += 6.4) side(b, 1, 7.6, t, () => { b.push(0, 0.3, 0); P.stall(b, r); b.pop(); }); yield;
+      for (const t of [4, 36]) P.tree(b, -7.7, -t, r); yield;
+      for (const t of [10.5, 29.5]) P.lampOld(b, -5.7, -t, 0.3); yield;
+      P.lanterns(b, 9, 11.4, 9); P.lanterns(b, 31, 11.4, 9); yield;
     },
     // Ko'k gumbazlar va minora
-    (b, r) => {
-      base(b);
-      houses(b, r, -1); street(b, r, -1, 11);
-      side(b, 1, 10.2, 20, () => arcade(b, 38));
-      P.dome(b, 16, 6.4, -12, 4.4, { drum: 2.8 }); P.dome(b, 16.5, 6.4, -27, 3.2, { drum: 2.2, c: PAL.cobalt });
-      P.minaret(b, 11.6, -36.5, 25, 1.35);
+    function* (b, r) {
+      base(b); yield;
+      houses(b, r, -1); street(b, r, -1, 11); yield;
+      side(b, 1, 10.2, 20, () => arcade(b, 38)); yield;
+      P.dome(b, 16, 6.4, -12, 4.4, { drum: 2.8 }); P.dome(b, 16.5, 6.4, -27, 3.2, { drum: 2.2, c: PAL.cobalt }); yield;
+      P.minaret(b, 11.6, -36.5, 25, 1.35); yield;
       for (const t of [6, 15, 24]) { P.archa(b, 7.4, -t, r); }
-      for (const t of [10.5, 19.5, 28.5]) P.lampOld(b, 5.7, -t, 0.3);
-      P.person(b, 6.8, 0.3, -13, 2, r); P.person(b, 7.3, 0.3, -13.6, 5, r);
+      for (const t of [10.5, 19.5, 28.5]) P.lampOld(b, 5.7, -t, 0.3); yield;
+      P.person(b, 6.8, 0.3, -13, 2, r); P.person(b, 7.3, 0.3, -13.6, 5, r); yield;
     },
     // Chorsu: bozor va ulkan gumbaz
-    (b, r) => {
-      base(b);
-      for (const s of [-1, 1]) for (let t = 3.5; t < 39; t += 6.2) side(b, s, 7.7, t, () => { b.push(0, 0.3, 0); P.stall(b, r, 5); b.pop(); });
-      P.dome(b, -25, 0.3, -20, 13, { drum: 5, ribs: 40 });
-      houses(b, r, 1, 0, 40, 11.6); houses(b, r, -1, 0, 7, 11.6); houses(b, r, -1, 33, 40, 11.6);
-      for (let i = 0; i < 5; i++) P.person(b, r.pick([-1, 1]) * r.range(5.3, 6.3), 0.3, -r.range(2, 38), r.range(0, 6), r);
-      side(b, -1, 5.5, 20, () => P.board(b, 'BOZOR', 0, 3.6, 0, 3.4, 1.1, { two: true }));
-      for (const z of [-18.2, -21.8]) b.box(-5.5, 0.3, z, 0.14, 3.6, 0.14, { c: PAL.woodD });
-      P.lanterns(b, 6, 11.4, 9); P.lanterns(b, 20, 11.6, 9); P.lanterns(b, 34, 11.4, 9);
+    function* (b, r) {
+      base(b); yield;
+      for (const s of [-1, 1]) for (let t = 3.5; t < 39; t += 6.2) side(b, s, 7.7, t, () => { b.push(0, 0.3, 0); P.stall(b, r, 5); b.pop(); }); yield;
+      P.dome(b, -25, 0.3, -20, 13, { drum: 5, ribs: 40 }); yield;
+      houses(b, r, 1, 0, 40, 11.6); houses(b, r, -1, 0, 7, 11.6); houses(b, r, -1, 33, 40, 11.6); yield;
+      for (let i = 0; i < 5; i++) P.person(b, r.pick([-1, 1]) * r.range(5.3, 6.3), 0.3, -r.range(2, 38), r.range(0, 6), r); yield;
+      side(b, -1, 5.5, 20, () => P.board(b, 'BOZOR', 0, 3.6, 0, 3.4, 1.1, { two: true })); yield;
+      for (const z of [-18.2, -21.8]) b.box(-5.5, 0.3, z, 0.14, 3.6, 0.14, { c: PAL.woodD }); yield;
+      P.lanterns(b, 6, 11.4, 9); P.lanterns(b, 20, 11.6, 9); P.lanterns(b, 34, 11.4, 9); yield;
     },
     // Teraklar va choyxona
-    (b, r) => {
-      base(b);
-      houses(b, r, 1); street(b, r, 1, 12);
-      side(b, -1, 9.4, 14, () => { P.house(b, r, 14, 5.4, 9, { porch: true, c: 0xf0d8ac }); P.board(b, 'CHOYXONA', 0, 4.1, 2.5, 4.6, 0.95); });
-      for (let t = 23; t < 40; t += 3.4) P.poplar(b, -9.6, -t, r);
-      houses(b, r, -1, 23, 40, 13.5);
+    function* (b, r) {
+      base(b); yield;
+      houses(b, r, 1); street(b, r, 1, 12); yield;
+      side(b, -1, 9.4, 14, () => { P.house(b, r, 14, 5.4, 9, { porch: true, c: 0xf0d8ac }); P.board(b, 'CHOYXONA', 0, 4.1, 2.5, 4.6, 0.95); }); yield;
+      for (let t = 23; t < 40; t += 3.4) P.poplar(b, -9.6, -t, r); yield;
+      houses(b, r, -1, 23, 40, 13.5); yield;
       for (const t of [9, 14, 19]) side(b, -1, 6.5, t, () => { // so'ri
         b.push(0, 0.3, 0); b.box(0, 0.28, 0, 2.4, 0.12, 1.7, { c: PAL.woodL, skip: '' });
         b.box(0, 0.4, 0, 2.2, 0.06, 1.5, { c: 0xffffff, topLayer: L.CARPET, topTile: 2.2 });
         for (const x of [-1.1, 1.1]) for (const z of [-0.75, 0.75]) b.box(x, 0, z, 0.1, z < 0 ? 0.85 : 0.32, 0.1, { c: PAL.wood });
         b.box(0, 0.62, -0.78, 2.3, 0.1, 0.05, { c: PAL.wood, skip: '' }); b.box(0, 0.46, 0.05, 0.9, 0.22, 0.6, { c: PAL.wood }); b.ball(0.1, 0.76, 0.05, 0.11, 0.1, 0.11, { seg: 6, rows: 4, c: 0x1f5fb0, top: 0xffffff });
-        b.pop(); });
-      P.pennants(b, 30, 11.6, 9, r);
-      P.person(b, -6, 0.3, -11.6, 1, r);
+        b.pop(); }); yield;
+      P.pennants(b, 30, 11.6, 9, r); yield;
+      P.person(b, -6, 0.3, -11.6, 1, r); yield;
     },
   ],
 };

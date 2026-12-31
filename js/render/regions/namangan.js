@@ -35,40 +35,40 @@ export default {
     old: [
       // Gullar ko'chasi: gulli ravoqlar, gul to'shaklari, gullagan daraxtlar
       function* (b, r) {
-        Y.base(b, K);
+        Y.base(b, K); yield;
         for (const s of [-1, 1]) { Y.row(b, r, s, 0, 40, 10.6, (q) => q.range(8, 11), home); yield; street(b, r, s, 0, 40); beds(b, r, s); }
-        Y.overhead(b.d, r, 'garland', -6, { half: 9.2 }); Y.overhead(b.d, r, 'garland', -20, { half: 9.2 }); Y.overhead(b.d, r, 'garland', -34, { half: 9.2 });
-        Y.people(b, r, -1, 2, 38, 4); Y.people(b, r, 1, 2, 38, 3);
+        Y.overhead(b.d, r, 'garland', -6, { half: 9.2 }); Y.overhead(b.d, r, 'garland', -20, { half: 9.2 }); Y.overhead(b.d, r, 'garland', -34, { half: 9.2 }); yield;
+        Y.people(b, r, -1, 2, 38, 4); Y.people(b, r, 1, 2, 38, 3); yield;
       },
       // Mulla Qirg'iz madrasasi va gul bozori
       function* (b, r) {
-        Y.base(b, K);
-        Y.side(b, -1, 14, 20, () => { F.arcade(b, 36, 9, { floors: 2, face: L.BRICK, back: L.PANJARA }); b.push(0, 0, 0.6); F.portal(b, { w: 12, h: 14, d: 2, ow: 5.6, oh: 9.4, depth: 2.6, face: L.MAJOLICA, frame: L.KUFIC }); b.pop(); });
-        F.dome(b, -25, 9, -12, { r: 3.2, kind: 'melon', drum: 2, c: C.turq, ribs: 24 }); F.dome(b, -25, 9, -28, { r: 3.2, kind: 'melon', drum: 2, c: C.turq, ribs: 24 });
+        Y.base(b, K); yield;
+        Y.side(b, -1, 14, 20, () => { F.arcade(b, 36, 9, { floors: 2, face: L.BRICK, back: L.PANJARA }); b.push(0, 0, 0.6); F.portal(b, { w: 12, h: 14, d: 2, ow: 5.6, oh: 9.4, depth: 2.6, face: L.MAJOLICA, frame: L.KUFIC }); b.pop(); }); yield;
+        F.dome(b, -25, 9, -12, { r: 3.2, kind: 'melon', drum: 2, c: C.turq, ribs: 24 }); F.dome(b, -25, 9, -28, { r: 3.2, kind: 'melon', drum: 2, c: C.turq, ribs: 24 }); yield;
         yield;
-        for (let t = 4; t < 38; t += 6.5) Y.side(b.d, 1, 7.3, t, () => T.stall(b.d, r, 'flowers', 3.8));
-        Y.row(b, r, 1, 0, 40, 12, (q) => q.range(8, 11), home);
-        b.push(-10.5, 0.3, -20); fountain(b, 0, 0, 1.3); b.pop();
-        street(b, r, -1, 0, 8); street(b, r, -1, 32, 40);
-        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 5, { x0: 5.3, x1: 6.4 });
+        for (let t = 4; t < 38; t += 6.5) Y.side(b.d, 1, 7.3, t, () => T.stall(b.d, r, 'flowers', 3.8)); yield;
+        Y.row(b, r, 1, 0, 40, 12, (q) => q.range(8, 11), home); yield;
+        b.push(-10.5, 0.3, -20); fountain(b, 0, 0, 1.3); b.pop(); yield;
+        street(b, r, -1, 0, 8); street(b, r, -1, 32, 40); yield;
+        Y.people(b, r, -1, 2, 38, 3); Y.people(b, r, 1, 2, 38, 5, { x0: 5.3, x1: 6.4 }); yield;
       },
       // Chust do'ppi va pichoq bozori, gulli darvozalar
       function* (b, r) {
-        Y.base(b, K);
+        Y.base(b, K); yield;
         for (const s of [-1, 1]) {
-          for (let t = 5; t < 38; t += 7) Y.side(b.d, s, 7.4, t, () => T.stall(b.d, r, r.pick(['hats', 'knives', 'hats', 'textile']), 3.8));
+          for (let t = 5; t < 38; t += 7) { Y.side(b.d, s, 7.4, t, () => T.stall(b.d, r, r.pick(['hats', 'knives', 'hats', 'textile']), 3.8)); yield; }
           Y.side(b, s, 11, 20, () => { b.box(0, 0, -0.3, 40, 3.2, 0.6, { c: 0xf6f0ea, layer: L.PLASTER, tile: 3, skip: 'b' }); for (const x of [-10, 10]) { b.push(x, 0, 0.35); F.darvoza(b, 3.2, 3, { c: 0x2a6ab0 }); b.pop(); for (let k = 0; k < 7; k++) N.bush(b, x - 2 + k * 0.66, 3.5 + Math.sin(k / 6 * Math.PI) * 0.6, 0.4, 0.38, r, 0x2f6a2a, r.pick(FL)); } });
           yield;
           Y.side(b, s, 15.5, 20, () => F.house(b, r, 20, 6, 8, { style: 'village' }));
         }
-        Y.overhead(b.d, r, 'bunting', -12, { cols: [0xff4f7b, 0xffffff, 0xffd23f, 0x23a455] }); Y.overhead(b.d, r, 'garland', -28, { half: 9.2 });
-        Y.people(b, r, -1, 2, 38, 4, { x0: 5.3, x1: 6.4 }); Y.people(b, r, 1, 2, 38, 4, { x0: 5.3, x1: 6.4 });
+        Y.overhead(b.d, r, 'bunting', -12, { cols: [0xff4f7b, 0xffffff, 0xffd23f, 0x23a455] }); Y.overhead(b.d, r, 'garland', -28, { half: 9.2 }); yield;
+        Y.people(b, r, -1, 2, 38, 4, { x0: 5.3, x1: 6.4 }); Y.people(b, r, 1, 2, 38, 4, { x0: 5.3, x1: 6.4 }); yield;
       },
     ],
     city: [
       // Gul sayli xiyoboni: katta gulzorlar, favvoralar
       function* (b, r) {
-        Y.base(b, K, { walk: 4.2 });
+        Y.base(b, K, { walk: 4.2 }); yield;
         for (const s of [-1, 1]) {
           b.box(s * 16, 0.3, -20, 13, 0.08, 40, { c: 0x7faf4a, topLayer: L.GRASS, tile: 3, skip: 'b', seg: 8 });
           for (let t = 4; t < 40; t += 12) { N.flowerBed(b.d, s * 15, -t, 7, 5, { y: 0.32 }); b.d.push(s * 15, 0.62, -t); N.roses(b.d, 0, 0, 5, 3, r); b.d.pop(); }
@@ -76,23 +76,23 @@ export default {
           Y.row(b, r, s, 0, 40, 23, (q) => q.range(14, 18), (bb, q, w) => F.panjaraBlock(bb, w, q.range(10, 14), 10, { c: 0xf6ece6 }));
           street(b, r, s, 0, 40);
         }
-        b.push(15, 0.3, -20); fountain(b, 0, 0, 1.6); b.pop();
-        for (const t of [10, 30]) Y.side(b.d, -1, 9.2, t, () => bench(b.d, 0, 0.32, 0, 0));
-        Y.people(b, r, -1, 2, 38, 4); Y.people(b, r, 1, 2, 38, 4);
+        b.push(15, 0.3, -20); fountain(b, 0, 0, 1.6); b.pop(); yield;
+        for (const t of [10, 30]) Y.side(b.d, -1, 9.2, t, () => bench(b.d, 0, 0.32, 0, 0)); yield;
+        Y.people(b, r, -1, 2, 38, 4); Y.people(b, r, 1, 2, 38, 4); yield;
       },
     ],
     park: [
       // Bobur bog'i: lolazor, atirgullar, gullagan bog'
       function* (b, r) {
-        Y.base(b, K, { walk: 3.2 });
+        Y.base(b, K, { walk: 3.2 }); yield;
         for (const s of [-1, 1]) {
-          for (let t = 4; t < 38; t += 9) tulips(b.d, s * r.range(12, 22), -t, 6, 4, r, [0xe23b3b, 0xf6c02c, 0xe85d9a, 0xffffff], 0.3);
+          for (let t = 4; t < 38; t += 9) { tulips(b.d, s * r.range(12, 22), -t, 6, 4, r, [0xe23b3b, 0xf6c02c, 0xe85d9a, 0xffffff], 0.3); yield; }
           yield;
-          for (let t = 2; t < 40; t += 6) pink(b, s * r.range(9, 26), -t, r);
+          for (let t = 2; t < 40; t += 6) { pink(b, s * r.range(9, 26), -t, r); yield; }
           N.roses(b.d, s * 9.6, -20, 1.8, 16, r);
         }
-        for (const t of [12, 28]) Y.side(b.d, 1, 7.6, t, () => bench(b.d, 0, 0.32, 0, 0));
-        Y.people(b, r, -1, 2, 38, 3, { walk: 0.7 }); Y.people(b, r, 1, 2, 38, 2, { walk: 0.7 });
+        for (const t of [12, 28]) Y.side(b.d, 1, 7.6, t, () => bench(b.d, 0, 0.32, 0, 0)); yield;
+        Y.people(b, r, -1, 2, 38, 3, { walk: 0.7 }); Y.people(b, r, 1, 2, 38, 2, { walk: 0.7 }); yield;
       },
     ],
     bridge: [bridge(K, (b, r) => { for (const s of [-1, 1]) for (let t = 3; t < 40; t += 4) N.bush(b.d, s * 9.25, 1.46, -t, 0.3, r, 0x2f6a2a, r.pick(FL)); })],

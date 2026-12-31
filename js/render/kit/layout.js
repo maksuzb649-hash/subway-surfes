@@ -117,14 +117,18 @@ export function vault(w, y0, spring, apex, n = 12) {
  * part: 'in' — kirish (0..16 m tashqari, keyin tunnel), 'mid', 'hall' (bekat/bozor), 'out' — chiqish (0..22 tunnel, keyin tashqari)
  * K.tunnel: { style: 'gallery'|'toki'|'rock'|'pergola'|'flowers'|'truss', wall, ceil, trim, layer, ceilLayer, facade(b) }
  */
-export function tunnel(b, r, K, part, outside) {
+export function tunnel(b, r, K, part, outside) { const it = tunnelSteps(b, r, K, part, outside); while (!it.next().done); }
+
+/** Tunnel qadamlab (har qadamdan keyin kadr chiziladi — o'yin qotmaydi); natija tunnel() bilan bir xil */
+export function* tunnelSteps(b, r, K, part, outside) {
   const S = K.tunnel, st = S.style, t0 = part === 'in' ? 16 : 0, t1 = part === 'out' ? 22 : CHUNK;
-  if (part === 'in') { outside(b, 0, 16); facade(b, K, -16); }
-  if (part === 'out') { outside(b, 22, CHUNK); facade(b, K, -22, true); }
+  if (part === 'in') { outside(b, 0, 16); yield; facade(b, K, -16); yield; }
+  if (part === 'out') { outside(b, 22, CHUNK); yield; facade(b, K, -22, true); yield; }
   const z0 = -t1, z1 = -t0, len = t1 - t0;
   if (st === 'pergola' || st === 'flowers') {
     for (const s of [-1, 1]) { ground(b, s < 0 ? -12 : 5, s < 0 ? -5 : 12, 0.32, L.SLABS, 0xd8cfc0, 2.4); strip(b, s * HALF, -0.2, 0.34, 0.52, { c: 0xb8b0a0, top: 0xe8e0d0, skip: 'bfk' }); }
-    for (let t = t0 + 1.5; t < t1; t += 3) {
+    for (let t = t0 + 1.5, n = 0; t < t1; t += 3, n++) {
+      if (n && n % 4 === 0) yield;
       const z = -t;
       for (const s of [-1, 1]) b.box(s * 5.5, 0.32, z, 0.18, 5.2, 0.18, { c: st === 'pergola' ? 0x6b4a2a : 0xe8e4dc });
       const pts = []; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; pts.push([-Math.cos(a) * 5.5, 5.5 + Math.sin(a) * 3.6, z]); }
@@ -139,7 +143,7 @@ export function tunnel(b, r, K, part, outside) {
     return;
   }
   if (st === 'truss') {
-    N.water(b, -90, 90, -5.5, { c: K.water ?? 0x5f9fae });
+    N.water(b, -90, 90, -5.5, { c: K.water ?? 0x5f9fae }); yield;
     b.box(0, -1.4, z1 + (z0 - z1) / 2, 10.4, 1.2, len, { c: 0x6f7880, skip: 'b', seg: 8 });
     for (const s of [-1, 1]) {
       b.box(s * 5.6, -0.3, (z0 + z1) / 2, 0.4, 0.7, len, { c: 0x58626a, seg: 8, metal: 0.4 });
@@ -158,6 +162,7 @@ export function tunnel(b, r, K, part, outside) {
   // Yopiq tunnel: gallery (koshinli ravoq), toki (g'isht gumbazlar), rock (tog')
   const wall = S.wall ?? 0xe8dcc4, ceil = S.ceil ?? 0xf2e8d6;
   b.extrude(vault(6.3, -0.2, 4.6, 9.7), z0, z1, { closed: false, smooth: true, seg: 8, style: (i) => (i < 2 || i > 10 ? { c: wall, layer: S.layer ?? L.BRICK, tile: 3 } : { c: ceil, layer: S.ceilLayer ?? L.PLASTER, tile: st === 'rock' ? 4 : 3 }) });
+  yield;
   for (const s of [-1, 1]) {
     strip(b, s * 5.5, -0.2, 1.4, 0.55, { c: 0x9a9184, top: S.floor ?? 0xd8cdb8, skip: 'bfk' });
   }
@@ -168,11 +173,13 @@ export function tunnel(b, r, K, part, outside) {
       else if (t % 8 < 4) b.extrude(vault(6.15, -0.2, 4.5, 9.45), z - 0.22, z + 0.22, { closed: false, smooth: true, c: S.rib ?? 0x6a6a68 });
     } else b.extrude(vault(6.1, -0.2, 4.5, 9.4), z - 0.3, z + 0.3, { closed: false, smooth: true, c: t % 8 === 2 ? (S.trim ?? F.C.turq) : (S.rib ?? 0xe5c98f), layer: t % 8 === 2 ? (S.trimLayer ?? 0) : 0, tile: 1.2, gloss: 0.3 });
   }
+  yield;
   for (const s of [-1, 1]) for (let t = t0 + 4; t < t1; t += 8) {
     if (st === 'rock') { b.box(s * 6.0, 3.4, -t, 0.16, 0.36, 1.4, { c: 0xffe2b0, glow: 1, layerAll: true, skip: '' }); b.box(s * 6.08, 3.3, -t, 0.1, 0.56, 1.6, { c: 0x2a2a2a, skip: '' }); }
     else { T.lamp(b, s * 5.75, -t, 'brass', 0.35); if (S.panels) b.quad([s * 6.25, 1.0, -t + (s < 0 ? 1.6 : -1.6)], [s * 6.25, 1.0, -t - (s < 0 ? 1.6 : -1.6)], [s * 6.25, 3.8, -t - (s < 0 ? 1.6 : -1.6)], [s * 6.25, 3.8, -t + (s < 0 ? 1.6 : -1.6)], { c: 0xffffff, layer: S.panels, uv: [0, 0, 1.2, 1] }); }
   }
   if (part === 'hall' && st !== 'rock') {
+    yield;
     // rastalar devorga taqalgan: sotuvchi peshtaxta yonida, yo'lga qarab turadi
     for (const s of [-1, 1]) for (let t = 4; t < CHUNK - 2; t += 6.5) side(b, s, 5.6, t, () => { b.push(0, 0.35, 0.6); T.stall(b, r, r.pick(S.goods ?? ['carpet', 'textile', 'ceramic']), 3.2); b.npc(2.05, -0.5, { act: 'vend', ry: Math.PI }); b.pop(); });
     for (let t = 6; t < CHUNK; t += 10) for (const s of [-1, 1]) b.box(s * 3.2, 9.3, -t, 1.6, 0.12, 1.6, { c: 0xfff4d8, glow: 0.9, layerAll: true, skip: '' });
