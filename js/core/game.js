@@ -66,8 +66,16 @@ export class Game {
   }
   resume() { this.state = 'count'; this.countT = 0; this.countN = 4; this.ui.show('hud'); this.input.enabled = true; this.wake(true); }
 
-  open(name) { this.from = this.state; this.state = name; this.ui.show(name); if (name === 'heroes') this.layout(); this.mark(); }
+  open(name, arg) {
+    if (this.state === 'online' && name !== 'online') this.onlineUI?.hide();
+    if (this.state !== name) this.from = this.state;
+    this.state = name; this.ui.show(name); if (name === 'heroes') this.layout();
+    if (name === 'online') this.onlineUI?.open(arg?.tab, arg?.target);
+    this.mark();
+  }
   back() {
+    // online ekranining o'z navbati (suhbat → ro'yxat → ...) avval yopiladi
+    if (this.state === 'online') { if (this.onlineUI?.back()) return; this.onlineUI?.hide(); }
     if (this.state === 'settings' && this.from === 'pause') { this.state = 'pause'; this.ui.show('pause'); return; }
     if (this.state === 'heroes') this.hero.setHero(this.save.data.hero);
     this.state = 'menu'; this.act = null; this.ui.show('menu');
@@ -83,6 +91,7 @@ export class Game {
     const xp0 = d.prog.xp, gains = finishRun(d.prog, summary(r), now, d.hero); d.coins += gains.coins; this.save.write();
     this.state = 'over'; this.ui.over(r.distance, r.coins, r.points, d.best, res, gains, xp0); this.audio.setMode('over'); this.wake(false);
     if (gains.ach.length || gains.levels.length) setTimeout(() => this.audio.play('achieve'), 700);
+    this.onRun?.({ distance: Math.floor(r.distance), score: Math.floor(r.points), coins: Math.floor(r.coins), seconds: Math.round(r.time || 0), region: r.region | 0 });
     if ((res.best && r.distance > 0) || (res.bestScore && r.points > 0)) { this.audio.play('record'); this.effects.confetti(r.player.x, 0.8, -1.4, 90); }
   }
 
@@ -162,7 +171,9 @@ export class Game {
   hidden(h) { if (h) this.pause(); this.audio.suspend(h); }
 
   key(e) {
-    const c = e.code;
+    const c = e.code, f = e.target;
+    // matn maydonida (chat, qidiruv) yozilayotgan harflar o'yin tugmalari bo'lib ishlamaydi
+    if (f && (f.tagName === 'INPUT' || f.tagName === 'TEXTAREA' || f.isContentEditable) && c !== 'Escape') return;
     if (this.ui.confirming) { if (c === 'Escape') this.ui.closeConfirm(); return; }
     if (c === 'Escape' || c === 'KeyP') { if (this.state === 'play' || this.state === 'count') this.pause(); else if (this.state === 'pause') this.resume(); else if (!['menu', 'over', 'revive', 'dying', 'loading'].includes(this.state)) this.back(); }
     if (this.state === 'heroes' && !e.repeat) { if (c === 'ArrowLeft') this.ui.heroMove(-1); if (c === 'ArrowRight') this.ui.heroMove(1); }

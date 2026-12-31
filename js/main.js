@@ -27,12 +27,20 @@ const audio = new Audio(save.data.settings);
 let game = null;
 const ui = new UI(save, audio, {
   play: () => game.play(), restart: () => game.restart(), pause: () => game.pause(), resume: () => game.resume(), menu: () => game.menu(true),
-  open: (n) => game.open(n), back: () => game.back(), preview: (id) => game.preview(id), heroPicked: (id, isNew) => game.heroPicked(id, isNew),
+  open: (n, a) => openScreen(n, a), back: () => game.back(), preview: (id) => game.preview(id), heroPicked: (id, isNew) => game.heroPicked(id, isNew),
   revive: (y) => game.revive(y), setting: (k) => game?.setting(k), wiped: () => game.wiped(), fullscreen: (v) => game.fullscreen(v), cosmetics: () => game?.wear(),
   portraits: (ids, cb) => game?.portraits?.want(ids, cb),
 });
 
 const pause = () => new Promise((r) => setTimeout(r));
+
+// Online bo'lim (chat, bildirishnomalar, profil, ega paneli) o'yin yuklangach alohida yuklanadi
+let onlineP = null;
+const loadOnline = () => (onlineP ||= import('./online/index.js').then((m) => m.startOnline({ game, ui, save, audio })).catch((e) => { onlineP = null; throw e; }));
+function openScreen(n, a) {
+  if (n !== 'online' || game.onlineUI) { game.open(n, a); return; }
+  loadOnline().then(() => game.open(n, a)).catch(() => ui.toast(t('errFiles')));
+}
 
 /** Bola teksturalari o'zgarmaydi: faqat qiya burchakda xiralashmasligi uchun anizotrop filtr yoqiladi */
 function sharpen(model, aniso) {
@@ -96,6 +104,12 @@ async function boot() {
 
   game.menu(true);
   if (debug) window.__game = game;
+  // online qism o'yin paytida emas, menyuda bo'sh vaqtda yuklanadi (kadrlar uzilmasin)
+  const idleLoad = () => {
+    if (['play', 'count', 'dying'].includes(game.state)) { setTimeout(idleLoad, 4000); return; }
+    (window.requestIdleCallback || ((f) => setTimeout(f, 200)))(() => loadOnline().catch(() => {}), { timeout: 2500 });
+  };
+  setTimeout(idleLoad, 700);
   let prev = 0;
   const loop = (now) => { requestAnimationFrame(loop); const ms = prev ? Math.max(0, now - prev) : 16; prev = now; if (document.hidden || window.__manual) return; game.frame(ms); };
   requestAnimationFrame(loop);

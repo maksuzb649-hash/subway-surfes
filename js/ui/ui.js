@@ -28,6 +28,7 @@ export class UI {
     document.querySelectorAll('.logo-slot').forEach((s, i) => { s.innerHTML = logoSVG('l' + i); });
     const click = (id, fn, snd = 'click') => $(id).addEventListener('click', () => { audio.unlock(); if (snd) audio.play(snd); fn(); });
     click('btnPlay', () => on.play()); click('btnHeroes', () => on.open('heroes')); click('btnShop', () => on.open('shop')); click('btnSettings', () => on.open('settings')); click('btnRecords', () => on.open('records')); click('btnMissions', () => on.open('missions')); click('btnInventory', () => on.open('inventory')); click('menuLevel', () => on.open('missions'));
+    click('btnChat', () => on.open('online', { tab: 'chats' })); click('btnProfile', () => on.open('online', { tab: 'profile' }));
     click('tabMissions', () => this.prog.missions('missions')); click('tabAch', () => this.prog.missions('ach'));
     for (const b of $('shopTabs').children) b.addEventListener('click', () => { audio.unlock(); audio.play('click'); this.shop(b.dataset.tab); });
     document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { audio.unlock(); audio.play('back'); on.back(); }));
@@ -148,6 +149,12 @@ export class UI {
       else { r = L.left; tp = g.bottom + 8; b = H * 0.98; if (H - tp < H * 0.42) { tp = box('#menu .top').bottom; l = g.right; } }
     }
     return { cx: (l + r) / W - 1, cy: 1 - (tp + b) / H, h: Math.max(0.2, (b - tp) / H * 0.97) };
+  }
+
+  /** Online nishonlari: CHAT ustida o'qilmagan xabarlar soni, PROFIL ustida yangi bildirishnoma nuqtasi */
+  onlineBadges(c) {
+    const n = (c.chats || 0) + (c.requests || 0), b = $('chatBadge');
+    b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); $('profileDot').hidden = !c.notifs;
   }
 
   // ---------- Menyu ----------

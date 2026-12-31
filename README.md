@@ -141,9 +141,10 @@ Keyin `npm start` bilan `http://localhost:8080/tools/measure_bola.html` ni ochin
 
 ## Android ilova (APK)
 
-Tayyor ilova: [`RELEASE/ToshkentRunner-1.8.0.apk`](RELEASE/ToshkentRunner-1.8.0.apk) — o'rnatish tartibi [`RELEASE/README.md`](RELEASE/README.md) da. Belgisi — `android/icon-source.jpg` rasmi.
+Tayyor ilova: [`RELEASE/ToshkentRunner-1.9.0.apk`](RELEASE/ToshkentRunner-1.9.0.apk) — o'rnatish tartibi [`RELEASE/README.md`](RELEASE/README.md) da. Belgisi — `android/icon-source.jpg` rasmi.
 
-- O'yin to'liq ilova ichida: internet kerak emas (WebView fayllarni ilovaning o'zidan oladi, natijalar telefonda saqlanadi).
+- O'yin to'liq ilova ichida: internet kerak emas (WebView fayllarni ilovaning o'zidan oladi, natijalar telefonda saqlanadi). Internet faqat online bo'lim uchun va faqat o'yin serveriga (Supabase) hamda Google profil rasmlariga.
+- Online bo'lim uchun: Google orqali kirish tashqi brauzerda ochilib, ilovaga qaytadi; rasm/video tanlash, ovozli xabar (mikrofon faqat ruxsat bilan), ilova yopiq bo'lsa ham tizim bildirishnomalari, chatda klaviatura yozish maydonini yopmaydi.
 - To'liq ekran, ekran o'chmaydi, telefonni burganda o'yin qayta boshlanmaydi; fonga o'tganda pauza va ovoz to'xtaydi; "Orqaga" tugmasi o'yin ichida ishlaydi.
 - Android 7.0+, yangilangan "Android System WebView" (yoki Chrome) kerak.
 
@@ -156,6 +157,18 @@ bash android/build.sh            # → RELEASE/ToshkentRunner-<versiya>.apk
 ```
 
 Imzo kaliti repozitoriyada saqlanmaydi (`~/.toshkent-runner/`): ilovani keyinroq yangilash uchun xuddi shu kalit kerak.
+
+## Online bo'lim: chat, bildirishnomalar, Ega paneli
+
+Menyudagi **CHAT** va **PROFIL** tugmalari. Google akkaunti bilan kiriladi (o'yinning o'zi kirmasdan ham o'ynaladi).
+
+- **Chat**: shaxsiy va guruh suhbatlari, matn, emoji, o'yinning 24 ta stikeri, rasm, video, ovozli xabar; javob berish, tahrirlash, o'chirish, uzatish; yetkazildi/o'qildi belgilari, "yozmoqda…", online holat, o'yinchi qidirish (taxallus yoki TR-kod), bloklash, shikoyat.
+- **Bildirishnomalar**: egasining xabarlari va e'lonlari, moderatsiya xabarlari; Android ilovada ilova yopiq bo'lsa ham keladi.
+- **Profil**: rasm, taxallus, o'yinchi kodi, maxfiylik (kim yoza oladi, online holat), bloklanganlar, o'yin statistikasi.
+- **Ega paneli** (faqat maksuzb649@gmail.com, server tomonida tekshiriladi): umumiy statistika (jami, online, bugun kirganlar, yangilar, obunachilar, versiyalar, 14 kunlik faollik), o'yinchilarni Gmail/ID/kod bo'yicha qidirish va profil, bloklash/ochish (sabab, muddat), bildirishnoma yuborish (ko'rib chiqish, tarix), shikoyatlar, guruhlar, chat holati, sababli kirish jurnali, xatolar va server holati.
+- **Xavfsizlik**: Gmail boshqalarga ko'rinmaydi; 13 yoshgacha chat yopiq; notanish odam xabari so'rov bo'lib keladi; telefon, email, havola va haqoratlar yashiriladi; spam cheklovlari serverda.
+
+Sozlash, xavfsizlik va bildirishnomalar haqida batafsil: [`ONLINE.md`](ONLINE.md).
 
 ## GitHub Pages'da ochish (telefonda o'ynash uchun)
 
@@ -185,6 +198,10 @@ Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan
 
 Aholi uchun testlar: 15 ta model faylida kerakli animatsiyalar borligi, har ishga mos odam tayinlanishi (o'rindiqqa o'tira oladigani, dalaga dehqon, rastaga sotuvchi, qurilishga quruvchi, o'yinga bola), suhbat guruhida hamma bir turda va navbat bilan gapirishi, narsa ichida yoki havoda turgan odam olib tashlanishi, har viloyatda yetarli aholi va butun o'yin bo'ylab har xil ish borligi.
 
+Online bo'lim uchun (`tests/online.test.js`): mijoz chaqiradigan har bir server funksiyasi migratsiyada borligi va parametr nomlari mosligi, hamma server funksiyalari `SECURITY DEFINER` + bo'sh `search_path` + kirish tekshiruvi bilan yozilgani, `admin_*` funksiyalari egalikni tekshirishi, ega faqat Google orqali tasdiqlangan email bo'lishi, hamma jadvalda RLS yoqilgani, chat himoyasi (spam, so'rov cheklovi, 13 yoshgacha yopiq), stikerlar va uch tildagi matnlar to'liqligi, har bir server xato kodiga matn borligi.
+
+Server sinovlari (`supabase/tests/run_local.sh`, mahalliy PostgreSQL kerak): Supabase'ga o'xshash muhitda to'rt migratsiya qo'llanadi va 168 ta tekshiruv o'tadi — mijoz chaqiradigan 56 ta funksiyaning hammasi ega, oddiy o'yinchi, 13 yoshgacha, bloklangan va kirmagan foydalanuvchi nomidan; RLS, fayl ombori va yopiq kanal ruxsatlari, spam cheklovlari, shaxsiy ma'lumot yashirish, moderatsiya jurnali.
+
 Android ilova uchun: fayl manzillarini (yo'l, fayl turi, ilova fayllaridan tashqariga chiqmaslik) tekshiruvchi sinov `android/build.sh` ichida, har qurishda ishlaydi.
 
 Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~180 soniyada bo'lishini va tunnel ichiga tushmasligini, viloyatlar qo'shilgani bilan yo'l bir xil qolishini tekshiradi. Aholi ovozlari uchun testlar: 100 ta gap takrorlanmasligi, 12 viloyatning har biriga o'z salomi, fayli yo'q gap tanlanmasligi, yaqinda aytilgan gap qaytmasligi, ayol va erkak, shahar va qishloq uchun mos rol tanlanishi. Bildirishnomalar navbati uchun ham testlar bor: bir vaqtda faqat bitta xabar ko'rinishi, viloyat xabari darhol chiqishi va eskirmasligi, takrorlanmasligi, pauzada vaqt to'xtashi, 12 viloyatning har biriga (aylanib qaytganda ham) kirishda xabar hodisasi chiqishi, yugurish davomida e'lon qilingan yutuq yakunda albatta berilishi. Bundan tashqari, 12 viloyatning har bir bo'lagini quradi va hech bir bino, daraxt yoki odam yugurish yo'laklariga, sakrash va jetpak balandligiga kirmasligini tekshiradi.
@@ -194,6 +211,11 @@ Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~180 soniyada bo'lishi
 ```
 index.html            barcha ekranlar (o'zbek tilida)
 css/style.css         interfeys ko'rinishi
+css/online.css        online bo'lim ko'rinishi (chat, profil, Ega paneli)
+js/online/            online bo'lim: sessiya, Google orqali kirish, realtime, chat, Ega paneli (ONLINE.md)
+supabase/migrations/  server: jadvallar, RLS, funksiyalar, fayl ombori, realtime
+supabase/tests/       server sinovlari (mahalliy PostgreSQL)
+vendor/supabase/      @supabase/supabase-js (bitta ES modul)
 js/config.js          o'lchamlar, tezlik, narxlar, qahramonlar ro'yxati
 js/logic/             o'yin mantig'i: yugurish, fizika, to'qnashuv, yo'l generatori
 js/render/            3D: muhitlar, poyezdlar, qahramonlar, effektlar, kamera, osmon

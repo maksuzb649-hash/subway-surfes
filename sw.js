@@ -1,5 +1,5 @@
 // Oflayn ishlash: internet bo'lsa yangisini oladi, bo'lmasa saqlab qo'yilganini ochadi.
-const CACHE = 'toshkent-runner-1.8.0';
+const CACHE = 'toshkent-runner-1.9.0';
 // Viloyatlar o'yin davomida navbat bilan yuklanadi. Oflayn ham o'ynash uchun ular oldindan saqlab qo'yiladi (~110 KB).
 const REGIONS = ['samarqand', 'buxoro', 'xorazm', 'fargona', 'andijon', 'namangan', 'toshkent', 'jizzax', 'navoiy', 'qashqadaryo', 'surxondaryo', 'sirdaryo']
   .map((k) => `./js/render/regions/${k}.js`);
@@ -25,5 +25,16 @@ self.addEventListener('fetch', (e) => {
     } catch {
       return (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./index.html')) || Response.error();
     }
+  })());
+});
+
+// Online bo'lim: brauzer bildirishnomasi bosilganda o'yin oynasi ochiladi va kerakli suhbatga o'tadi
+self.addEventListener('notificationclick', (e) => {
+  const open = e.notification.data?.open; e.notification.close();
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const c = list.find((x) => new URL(x.url).origin === location.origin);
+    if (c) { await c.focus(); if (open) c.postMessage({ open }); return; }
+    await self.clients.openWindow('./');
   })());
 });
