@@ -6,7 +6,7 @@
 //
 // Bir guruh — bitta ovoz; gaplar orasida [pause] turadi, bo'lishda shu sukunatlar qidiriladi.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LINES, WELCOME, VOICE_DIR } from '../js/logic/voices.js';
@@ -33,9 +33,9 @@ export const GROUPS = [
 
 /** Viloyat salomlari: har biri boshqa ovoz */
 export const WELCOME_VOICES = {
-  samarqand: ['mTxt5JXLmTu461tUrTvK', 'BAXODIR'], buxoro: ['b63rH61Ny1LpEnqZDAql', 'Abadjon'], xorazm: ['cfWx14ZbaEUT4BjIA5tH', 'Mirjalol'],
+  samarqand: ['YY4lM0ZOtdbkftmYYnIQ', 'Abdullox'], buxoro: ['b63rH61Ny1LpEnqZDAql', 'Abadjon'], xorazm: ['cfWx14ZbaEUT4BjIA5tH', 'Mirjalol'],
   fargona: ['dQR1p9Ft6NUixxE7xn1l', 'Dilzoda'], andijon: ['Ylbe36Z5KbFjBDEAnXRR', 'Nodir'], namangan: ['Znb7CeSYbTJwksl1vVJz', 'Guli'],
-  toshkent: ['YY4lM0ZOtdbkftmYYnIQ', 'Abdullox'], jizzax: ['AEQaBDmO9Yc9cZZjYgvW', 'Umarbek'], navoiy: ['tQBN3grEhnGrrqn0n2Rw', 'Samariddin Siroj'],
+  toshkent: ['mTxt5JXLmTu461tUrTvK', 'BAXODIR'], jizzax: ['AEQaBDmO9Yc9cZZjYgvW', 'Umarbek'], navoiy: ['tQBN3grEhnGrrqn0n2Rw', 'Samariddin Siroj'],
   qashqadaryo: ['YLpRHzXiynpFVbph1aWm', 'Azizbek'], surxondaryo: ['fytsqG6MLzC2aCSw7MLa', 'Asilbek'], sirdaryo: ['lfURk3CpW1Pit4p2rQoL', 'Akmal (calm)'],
 };
 
@@ -55,8 +55,8 @@ function prompts() {
 
 /** Sukunatlarni topadi: [{start, end}] (soniya) */
 function silences(file, noise = -38, min = 0.32) {
-  const out = execFileSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-af', `silencedetect=noise=${noise}dB:d=${min}`, '-f', 'null', '-'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).toString();
-  return out;
+  // silencedetect natijasini ffmpeg stderr'ga yozadi
+  return spawnSync('ffmpeg', ['-nostdin', '-hide_banner', '-nostats', '-i', file, '-af', `silencedetect=noise=${noise}dB:d=${min}`, '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
 }
 function parseSil(log) {
   const s = []; let st = null;
@@ -70,7 +70,7 @@ const duration = (file) => +execFileSync('ffprobe', ['-v', 'error', '-show_entri
 
 /** Bitta parchani kesib, ovoz balandligini tenglashtirib, telefon uchun yengil mono MP3 qiladi */
 function cut(src, from, to, dst) {
-  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(Math.max(0, from)), '-to', String(to), '-i', src,
+  execFileSync('ffmpeg', ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y', '-ss', String(Math.max(0, from)), '-to', String(to), '-i', src,
     '-af', 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.06,areverse,loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=in:d=0.01',
     '-ac', '1', '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '64k', dst]);
 }

@@ -1,3 +1,15 @@
 {
- "files": []
+ "files": [
+  "assets/NPC_VOICES/aholi/bobo-01.mp3",
+  "assets/NPC_VOICES/aholi/bobo-02.mp3",
+  "assets/NPC_VOICES/aholi/bobo-03.mp3",
+  "assets/NPC_VOICES/aholi/bobo-04.mp3",
+  "assets/NPC_VOICES/aholi/bobo-05.mp3",
+  "assets/NPC_VOICES/aholi/buvi-06.mp3",
+  "assets/NPC_VOICES/aholi/buvi-07.mp3",
+  "assets/NPC_VOICES/aholi/buvi-08.mp3",
+  "assets/NPC_VOICES/aholi/buvi-09.mp3",
+  "assets/NPC_VOICES/aholi/buvi-10.mp3",
+  "assets/NPC_VOICES/viloyat/samarqand.mp3"
+ ]
 }

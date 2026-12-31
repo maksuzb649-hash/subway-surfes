@@ -73,7 +73,7 @@ export const LINES = [
 
 /** Viloyat salomlari: har viloyat o'z so'zi va o'z ovozi bilan (qisqa) */
 export const WELCOME = {
-  samarqand: 'Assalomu alaykum! Ko‘hna Samarqandga xush kelibsiz!',
+  samarqand: 'Assalomu alaykum! Samarqandga xush kelibsiz!',
   buxoro: 'Buxoroi sharifga xush kelibsiz, aziz mehmon!',
   xorazm: 'Xorazm vohasiga xush kelibsiz!',
   fargona: 'Assalomu alaykum! Farg‘ona vodiysiga xush kelibsiz!',
