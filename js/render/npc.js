@@ -224,6 +224,7 @@ export class People {
     this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.9, 0.9).rotateX(-Math.PI / 2), blobMaterial(), 160);
     this.blob.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.blob.frustumCulled = false; this.blob.renderOrder = 9; this.blob.count = 0; scene.add(this.blob);
     this.state = new Map();
+    this.near = [];      // yuguruvchiga yaqin, qo'l silkitadigan odamlar — aholi ovozlari shulardan salom beradi
   }
 
   /** Viloyat kiyimlarini tayyorlaydi (geometriya + chizish to'plami) */
@@ -233,13 +234,13 @@ export class People {
   * steps(key, defs) {
     if (this.sets.has(key)) return;
     const set = [];
-    for (const d of defs) { set.push({ crowd: new Crowd(this.scene, outfit(d.o), this.mat, 40), tints: d.tints.map(([a, c]) => [tint(a), tint(c ?? a)]), stride: d.stride ?? (d.o.top === 'dress' ? 0.62 : 1), weight: d.weight ?? 1 }); yield; }
+    for (const d of defs) { set.push({ crowd: new Crowd(this.scene, outfit(d.o), this.mat, 40), tints: d.tints.map(([a, c]) => [tint(a), tint(c ?? a)]), stride: d.stride ?? (d.o.top === 'dress' ? 0.62 : 1), weight: d.weight ?? 1, female: d.o.top === 'dress' }); yield; }
     set.total = set.reduce((a, s) => a + s.weight, 0);
     this.sets.set(key, set);
   }
   drop(key) { const s = this.sets.get(key); if (!s) return; for (const o of s) o.crowd.dispose(this.scene); this.sets.delete(key); }
 
-  begin() { for (const s of this.sets.values()) for (const o of s) o.crowd.n = 0; this.nb = 0; }
+  begin() { for (const s of this.sets.values()) for (const o of s) o.crowd.n = 0; this.nb = 0; this.near.length = 0; }
 
   /**
    * list — bo'lakdagi odamlar (Builder.npc), key — viloyat, oz — bo'lakning z siljishi, slot — holat kaliti
@@ -266,7 +267,10 @@ export class People {
       }
       if (z < -150 || z > 10) continue;
       let mb = 0;
-      if (p.greet) { const want = z > -18 && z < 2 ? 1 : 0; st.blend[i] += (want - st.blend[i]) * 0.08; mb = st.blend[i]; if (mb > 0.02) mode = p.seed > 0.5 ? MODE.wave : MODE.cheer; }
+      if (p.greet) {
+        const want = z > -18 && z < 2 ? 1 : 0; st.blend[i] += (want - st.blend[i]) * 0.08; mb = st.blend[i]; if (mb > 0.02) mode = p.seed > 0.5 ? MODE.wave : MODE.cheer;
+        if (z > -22 && z < 1 && this.near.length < 8) this.near.push({ x, z, f: S.female, id: `${slot}:${i}` });
+      }
       else if (mode === MODE.talk || mode === MODE.sit) mb = 1;
       const s = 0.93 + ((p.seed * 5.3) % 1) * 0.14;
       M4.compose(V.set(x, p.y, z), Q.setFromAxisAngle(UP, ry), SC.set(s, s, s));

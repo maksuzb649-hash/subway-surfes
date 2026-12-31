@@ -7,7 +7,7 @@ import { makeRng } from '../js/logic/rng.js';
 import { shiftOf } from '../js/logic/player.js';
 import { nextMetroStart, zoneAt } from '../js/logic/zones.js';
 import { Bot } from './bot.js';
-import { RegionClock } from '../js/logic/regions.js';
+import { RegionClock, REGION_SEC, REGIONS } from '../js/logic/regions.js';
 
 const DT = 1 / 60;
 
@@ -323,15 +323,15 @@ test('sirg\'alayotganda yana pastga surish: quti yuqoriga sakramaydi, eng past h
 
 // ---------- Viloyatlar ----------
 
-test('viloyatlar: har ~60 soniyalik o\'yinda almashadi, chegara tunnel ichida emas, tartib to\'g\'ri', () => {
+test('viloyatlar: har ~180 soniyalik o\'yinda almashadi, chegara tunnel ichida emas, tartib to\'g\'ri', () => {
   const R = new RegionClock(); let s = 0, t = 0, prev = 0; const at = [];
-  for (; t < 13.5 * 60; t += DT) {
+  for (; t < 13.5 * REGION_SEC; t += DT) {
     s += speedAt(s) * DT; R.sync(t, s); R.plan(s + 300);
     const k = R.at(s); if (k !== prev) { at.push(t); prev = k; }
   }
-  assert.equal(at.length, 13, '13,5 daqiqada 13 marta almashadi');
+  assert.equal(at.length, 13, '13,5 viloyat vaqtida 13 marta almashadi');
   at.forEach((t0, i) => {
-    assert.ok(t0 >= (i + 1) * 60 - 0.5 && t0 < (i + 1) * 60 + 16, `${i + 1}-o'tish ${t0.toFixed(1)} s da`);
+    assert.ok(t0 >= (i + 1) * REGION_SEC - 0.5 && t0 < (i + 1) * REGION_SEC + 16, `${i + 1}-o'tish ${t0.toFixed(1)} s da`);
     const b = R.start(i + 1), z = zoneAt(b);
     assert.ok(z.biome !== 'metro' || b === z.start, 'chegara tunnel o\'rtasida emas');
     assert.equal(b % 40, 0, 'chegara bo\'lak boshida');
@@ -348,13 +348,13 @@ test('viloyatlar: yo\'l va to\'siqlar viloyatga bog\'liq emas (faqat ko\'rinishi
   assert.ok(withR.obs.some((o, i) => o.skin !== plain.obs[i].skin), 'ko\'rinishlar viloyatga qarab almashadi');
 });
 
-test('viloyatlar: haqiqiy o\'yinda 60 soniyada almashadi va "keyingi manzil" oldindan aytiladi', () => {
+test('viloyatlar: haqiqiy o\'yinda 180 soniyada almashadi va "keyingi manzil" oldindan aytiladi', () => {
   const run = new Run({ seed: 11 }), bot = new Bot(run, makeRng(5)), ev = [];
-  for (let t = 0; t < 130 && !run.over; t += DT) { bot.tick(DT); run.step(DT); for (const e of run.events) if (e.type.startsWith('region')) ev.push({ ...e, t: run.time }); run.events.length = 0; }
+  for (let t = 0; t < 2 * REGION_SEC + 10 && !run.over; t += DT) { bot.tick(DT); run.step(DT); for (const e of run.events) if (e.type.startsWith('region')) ev.push({ ...e, t: run.time }); run.events.length = 0; }
   const next = ev.filter((e) => e.type === 'regionNext'), cross = ev.filter((e) => e.type === 'region');
   assert.ok(!run.over, 'bot yiqilmadi');
   assert.equal(cross.length, 2); assert.deepEqual(cross.map((e) => e.key), ['buxoro', 'xorazm']);
-  cross.forEach((e, i) => { assert.ok(Math.abs(e.t - (i + 1) * 60) < 16, `${e.key}: ${e.t.toFixed(1)} s`); assert.ok(next[i] && next[i].key === e.key && e.t - next[i].t > 2, 'oldindan aytildi'); });
+  cross.forEach((e, i) => { assert.ok(Math.abs(e.t - (i + 1) * REGION_SEC) < 16, `${e.key}: ${e.t.toFixed(1)} s`); assert.ok(next[i] && next[i].key === e.key && e.t - next[i].t > 2, 'oldindan aytildi'); });
 });
 
 // ---------- Ochko, tezlik darajasi va kuchaytirgichlar ----------
@@ -698,10 +698,48 @@ test('viloyatlar: 12 viloyatning har biriga kirishda xabar hodisasi chiqadi, ayl
   const run = new Run({ seed: 11 * 7919 }); run.player.noDouble = true; run.power.star = 1e9; run.powerMax.star = 1e9;
   const seen = [];
   while (run.region < 13) {
-    const nb = run.regions.start(run.region + 1);
-    if (nb !== undefined && nb - run.s > 40) run.s = nb - 40;            // keyingi chegaraga yaqinlashamiz (vaqtni tejash)
-    for (let i = 0; i < 400 && seen.length <= run.region; i++) { run.step(DT); for (const e of run.events) if (e.type === 'region') seen.push(e); run.events.length = 0; }
+    run.time = Math.max(run.time, (run.region + 1) * REGION_SEC - 2);   // o'yin soatini keyingi chegaraga yaqinlashtiramiz (testni tezlashtirish)
+    for (let i = 0; i < 600 && seen.length <= run.region; i++) { run.step(DT); for (const e of run.events) if (e.type === 'region') seen.push(e); run.events.length = 0; }
   }
   assert.deepEqual(seen.map((e) => e.k), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   assert.deepEqual(seen.map((e) => e.key), ['buxoro', 'xorazm', 'fargona', 'andijon', 'namangan', 'toshkent', 'jizzax', 'navoiy', 'qashqadaryo', 'surxondaryo', 'sirdaryo', 'samarqand', 'buxoro']);
+});
+
+// ---------- Aholi ovozlari ----------
+
+test('aholi ovozlari: 100 ta turli gap, 11 rol, 12 viloyatning har biriga o\'z salomi', async () => {
+  const V = await import('../js/logic/voices.js');
+  assert.equal(V.LINES.length, 100);
+  assert.equal(new Set(V.LINES.map((l) => l.id)).size, 100); assert.equal(new Set(V.LINES.map((l) => l.text)).size, 100, 'gaplar takrorlanmaydi');
+  assert.deepEqual(Object.keys(V.ROLES).sort(), ['bobo', 'bola', 'buvi', 'dehqon', 'dokon', 'qishloq', 'qiz', 'quruvchi', 'shahar', 'sotuvchi', 'yigit']);
+  for (const r of Object.keys(V.ROLES)) assert.ok(V.LINES.filter((l) => l.role === r).length >= 8, r);
+  assert.deepEqual(Object.keys(V.WELCOME).sort(), [...REGIONS].sort());
+  assert.equal(new Set(Object.values(V.WELCOME)).size, 12, 'har viloyat boshqa so\'z bilan');
+  for (const k of REGIONS) assert.ok(V.WELCOME[k].toLowerCase().includes('xush kelibsiz'), k);
+});
+
+test('aholi ovozlari: fayli yo\'q gap tanlanmaydi, yaqinda aytilgani qaytmaydi, rol jinsi va muhitga mos', async () => {
+  const V = await import('../js/logic/voices.js');
+  // hech bir fayl yo'q — hech narsa tanlanmaydi (ovoz bor deb aldamaydi)
+  assert.equal(new V.VoicePicker(() => false).pick('city', 'greet', 'm'), null);
+  const all = new V.VoicePicker(() => true, makeRng(4).next);
+  // yaqindan o'tayotgan ayol — faqat buvi yoki qiz; erkak — bobo, yigit, qishloqdosh yoki shaharlik
+  for (let i = 0; i < 40; i++) { const l = all.pick('village', 'greet', 'f'); assert.ok(['buvi', 'qiz'].includes(l.role), l.role); }
+  for (let i = 0; i < 40; i++) { const l = all.pick('city', 'greet', 'm'); assert.ok(['bobo', 'yigit', 'shahar'].includes(l.role), `shaharda: ${l.role}`); }
+  for (let i = 0; i < 40; i++) { const l = all.pick('village', 'greet', 'm'); assert.ok(['bobo', 'yigit', 'qishloq'].includes(l.role), `qishloqda: ${l.role}`); }
+  // uzoqdan eshitiladiganlar: bolalar, dehqon, do'kondor, sotuvchi, quruvchi; qishloqda dehqon bor, shaharda yo'q
+  const amb = new V.VoicePicker(() => true, makeRng(9).next), cityR = new Set(), villR = new Set();
+  for (let i = 0; i < 200; i++) { cityR.add(amb.pick('city', 'ambient').role); villR.add(amb.pick('village', 'ambient').role); }
+  assert.ok(!cityR.has('dehqon') && villR.has('dehqon'));
+  for (const r of [...cityR, ...villR]) assert.ok(['bola', 'dehqon', 'dokon', 'sotuvchi', 'quruvchi'].includes(r), r);
+  // aralash yugurishda: oxirgi 12 ta gap ichida takror yo'q, hech qachon jim qolmaydi (fayllar bor)
+  const p = new V.VoicePicker(() => true, makeRng(1).next), last = [];
+  for (let i = 0; i < 300; i++) { const l = p.pick(i % 2 ? 'city' : 'village', i % 3 ? 'greet' : 'ambient', i % 5 ? 'm' : 'f'); assert.ok(l, 'gap topildi'); assert.ok(!last.slice(-12).includes(l.id), `takror: ${l.id}`); last.push(l.id); }
+  // bitta rolning hamma gapi aytilgach — eng uzoq oldin aytilgani qaytadi (darhol takror emas)
+  const r1 = new V.VoicePicker((f) => f.includes('/qiz-'), makeRng(3).next), seq = [];
+  for (let i = 0; i < 25; i++) seq.push(r1.pick('city', 'greet', 'f').id);
+  assert.equal(new Set(seq.slice(0, 10)).size, 10, 'avval hammasi bir martadan'); for (let i = 1; i < seq.length; i++) assert.notEqual(seq[i], seq[i - 1]);
+  // faqat bitta rolning fayllari bor bo'lsa — faqat o'sha rol
+  const only = new V.VoicePicker((f) => f.includes('/bobo-'), makeRng(2).next);
+  assert.equal(only.pick('city', 'greet', 'm').role, 'bobo'); assert.equal(only.pick('city', 'greet', 'f'), null);
 });

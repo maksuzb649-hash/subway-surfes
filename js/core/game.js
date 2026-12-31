@@ -6,6 +6,8 @@ import { t, setLang, lang } from '../ui/i18n.js';
 import { weatherFor, shownAs } from '../logic/events.js';
 import { summary, finishRun, liveDone, liveAch, syncDaily, MISSIONS, missionGoal, dailyGoal } from '../logic/progress.js';
 import { missionText, ACH_ICON } from '../ui/progressUI.js';
+import { Voices } from './voices.js';
+import { welcomeFile } from '../logic/voices.js';
 
 
 const TOUCH = () => matchMedia('(pointer: coarse)').matches;
@@ -20,6 +22,9 @@ export class Game {
     this.state = 'loading'; this.from = 'menu'; this.run = null; this.t = 0; this.timer = 0; this.yaw = Math.PI; this.heroY = 0; this.stepPhase = 0;
     this.perf = { list: [], good: 0, prev: 0, lock: false }; this.fpsT = 0; this.fpsN = 0; this.greetT = 2.5; this.act = null;
     this.level = 'medium';
+    // aholi ovozlari: bitta kalit hammasini boshqaradi; fayllar topilsa sozlamalarda kalit ko'rinadi
+    this.voices = new Voices(this.audio, () => this.save.data.settings); this.voices.onready = () => this.ui.voicesReady?.();
+    this.ui.voicesAvail = () => this.voices.ready;
   }
 
   /** Ekran o'lchami yoki oyna almashganda qahramon turadigan joyni qayta hisoblaydi */
@@ -30,7 +35,7 @@ export class Game {
   freshRun() { const d = this.save.data; this.run = new Run({ upgrades: { ...d.upgrades }, tutorial: !d.tutorial, best: d.best, region: this.startRegion || 0 }); this.snap = true; this.revives = 0; this.heroY = 0; this.hintI = 0; this.dead = 0; this.weather?.reset(); syncDaily(d.prog, Date.now()); this.seenM = new Set(); this.liveT = 0; }
 
   menu(snap) {
-    this.applyPending(); this.freshRun(); this.state = 'menu'; this.input.enabled = false; this.yaw = Math.PI; this.act = null; this.greetT = 1.6;
+    this.voices.pause(); this.applyPending(); this.freshRun(); this.state = 'menu'; this.input.enabled = false; this.yaw = Math.PI; this.act = null; this.greetT = 1.6;
     this.hero.setHero(this.save.data.hero);
     this.ui.show('menu'); this.audio.setMode('menu'); this.wake(false);
     this.layout(); if (snap) this.camera(0, true); else this.rig.gy = 0;
@@ -50,13 +55,14 @@ export class Game {
     this.hero.setHero(s.data.hero); this.state = 'play'; this.input.enabled = true; this.input.last = null; this.ease = 0.35;
     this.ui.hudReset(); this.ui.show('hud'); this.ui.hud(this.run); this.audio.setMode('play'); this.audio.play('go');
     this.ui.notifier.layout(); this.ui.region(this.run.regions.key(this.run.region), 'welcome', this.run.region);
+    this.voices.reset(); this.voices.welcome(this.run.regions.key(this.run.region), this.run.region, 0.9);
     if (s.data.tutorial && s.useItem('boost')) { this.run.startJet(BOOST_TIME); this.ui.notify('fast', { text: t('fastStart'), icon: 'jetpack', color: '#6ff0d8' }); this.audio.play('power'); }
     this.mark();
   }
 
   pause() {
     if (this.state !== 'play' && this.state !== 'count') return;
-    this.state = 'pause'; this.input.enabled = false; this.ui.count(''); this.ui.pauseSum(this.run); this.ui.show('pause'); this.audio.setMode('pause'); this.wake(false);
+    this.state = 'pause'; this.voices.pause(); this.input.enabled = false; this.ui.count(''); this.ui.pauseSum(this.run); this.ui.show('pause'); this.audio.setMode('pause'); this.wake(false);
   }
   resume() { this.state = 'count'; this.countT = 0; this.countN = 4; this.ui.show('hud'); this.input.enabled = true; this.wake(true); }
 
@@ -71,7 +77,7 @@ export class Game {
   heroPicked(id, isNew) { this.hero.setHero(id); this.act = { mode: 'cheer', t: isNew ? 1.8 : 1.0 }; if (isNew) this.effects.confetti(0, 0.4, 0, 70); }
 
   finish() {
-    const r = this.run, d = this.save.data, done = d.tutorial || r.s > 200, now = Date.now();
+    this.voices.pause(); const r = this.run, d = this.save.data, done = d.tutorial || r.s > 200, now = Date.now();
     const res = this.save.finish(r.distance, r.coins, now, r.points); d.tutorial = done;
     // missiyalar, kunlik sinov, yutuqlar va tajriba: mukofot tangalari shu yerda qo'shiladi
     const xp0 = d.prog.xp, gains = finishRun(d.prog, summary(r), now, d.hero); d.coins += gains.coins; this.save.write();
@@ -90,6 +96,7 @@ export class Game {
     const s = this.save.data.settings;
     if (['sound', 'music', 'soundOn', 'musicOn'].includes(k)) { this.audio.s = s; this.audio.volumes(); }
     if (k === 'lang') setLang(s.lang);
+    if (k === 'voices') this.voices.setEnabled(s.voices !== false);
     if (k === 'swipe') this.input.sens = s.swipe;
     if (k === 'fps' && !s.fps) this.ui.fps('');
     if (k === 'quality') this.applyQuality();
@@ -203,9 +210,10 @@ export class Game {
         // yutuq shu yugurishda ochilsa — darhol xabar (yutuq va tangalar yakunda beriladi)
         for (const id of liveAch(pr, sum, this.seenM)) { this.ui.notify('ach', { key: `ach:${id}`, once: true, label: t('achLiveL'), text: t(`a.${id}`), sub: t(`a.${id}.d`), icon: ACH_ICON[id] || 'cup', gold: true }); this.audio.play('achieve'); }
       }
-      if (run.over && this.state === 'play') { this.state = 'dying'; this.timer = 0; this.input.enabled = false; this.ui.hint(null); }
+      if (run.over && this.state === 'play') { this.state = 'dying'; this.timer = 0; this.input.enabled = false; this.ui.hint(null); this.voices.pause(); }
     }
     this.ui.notifyTick(dt, this.state === 'play' && !this.ui.hintNow);
+    if (this.state === 'play' && !this.ui.hintNow) this.voices.update(dt, run.regions.key(run.region), this.people?.near);
     if (this.state === 'dying') { this.timer += dt; if (this.timer > 1.25) { const n = this.save.data.items.heart; if (n > 0 && this.revives < MAX_REVIVES && run.s > 60) { this.state = 'revive'; this.timer = 0; this.ui.revive(n); this.audio.setMode('pause'); } else this.finish(); } }
     else if (this.state === 'revive') { this.timer += dt; const k = 1 - this.timer / 6; this.ui.reviveTime(Math.max(0, k)); if (k <= 0) this.finish(); }
     else if (this.state === 'count') { this.countT -= dt; if (this.countT <= 0) { this.countN--; if (this.countN === 0) { this.state = 'play'; this.ui.count(''); this.audio.setMode('play'); this.audio.play('go'); } else { this.ui.count(String(this.countN)); this.audio.play('count'); this.countT = 0.62; } } }
@@ -250,8 +258,8 @@ export class Game {
         case 'life': { const it = this.save.data.items; it.heart = Math.min(9, it.heart + 1); this.save.write(); break; }
         case 'stage': A.play('record'); this.ui.stage(e.stage); break;
         // viloyat almashdi: har safar (shu jumladan ilgari bo'lingan viloyatga qaytganda ham) kelish xabari
-        case 'region': A.play('region'); this.ui.region(e.key, 'welcome', e.k); break;
-        case 'regionNext': this.ui.region(e.key, 'next', e.k); break;
+        case 'region': A.play('region'); this.ui.region(e.key, 'welcome', e.k); this.voices.welcome(e.key, e.k); break;
+        case 'regionNext': this.ui.region(e.key, 'next', e.k); this.voices.preload(welcomeFile(e.key)); break;
         case 'milestone': this.ui.notify('milestone', { key: 'milestone', text: `${t('meters', { n: fmt(e.m) })}!`, icon: 'flag', color: '#ffd84a' }); A.play('mile'); break;
         case 'record': this.ui.notify('record', { key: 'record', once: true, text: t('newRecord'), icon: 'crown', gold: true }); A.play('record'); E.confetti(p.x, p.y + 0.6, -3, 60); break;
         case 'revive': E.shock(p.x, 0, 0); break;

@@ -269,10 +269,10 @@ export class UI {
       i.addEventListener('input', () => { s()[key] = +i.value; paint(); changed(key); }); i.addEventListener('change', () => { this.audio.unlock(); show?.(); });
       this.sync.push(() => { i.value = s()[key]; paint(); }); r.append(l, i); return r;
     };
-    const toggle = (key, label, get, set) => {
+    const toggle = (key, label, get, set, when) => {
       const r = el('div', 'row'), b = el('button', 'switch'), l = tag(el('span', 'lab'), label); l.id = `lab-${key}`; b.id = `set-${key}`;
       b.setAttribute('role', 'switch'); b.setAttribute('aria-labelledby', l.id); const g = get || (() => s()[key]);
-      const paint = () => b.setAttribute('aria-checked', String(!!g()));
+      const paint = () => { b.setAttribute('aria-checked', String(!!g())); if (when) r.hidden = !when(); };
       b.addEventListener('click', async () => { this.audio.unlock(); if (set) await set(!g()); else { s()[key] = !s()[key]; changed(key); } this.audio.play('click'); this.sync.forEach((f) => f()); });
       this.sync.push(paint); r.append(l, b); return r;
     };
@@ -295,7 +295,9 @@ export class UI {
     const wipeRow = el('div', 'row col'); wipeRow.append(wipe);
     const about = el('p', 'fine'); this.sync.push(() => { about.textContent = t('about', { v: VERSION }); });
     box.append(
-      group('sound', 'secSound', [toggle('soundOn', 'sound'), range('sound', 'soundVol', 0, 1, 0.05, () => this.audio.play('mile'), () => s().soundOn), toggle('musicOn', 'music'), range('music', 'musicVol', 0, 1, 0.05, null, () => s().musicOn)]),
+      group('sound', 'secSound', [toggle('soundOn', 'sound'), range('sound', 'soundVol', 0, 1, 0.05, () => this.audio.play('mile'), () => s().soundOn), toggle('musicOn', 'music'), range('music', 'musicVol', 0, 1, 0.05, null, () => s().musicOn),
+        // aholi ovozlari: bitta kalit — odamlar gapi va viloyat salomlari; ovoz fayllari bo'lmasa ko'rinmaydi
+        toggle('voices', 'voices', null, null, () => !!this.voicesAvail?.())]),
       group('globe', 'secLang', [langRow]),
       group('display', 'secGraphics', [quality, toggle('weather', 'weather'), toggle('fps', 'fps')]),
       group('pad', 'secControls', [range('swipe', 'swipe', 0.6, 1.8, 0.1), navigator.vibrate ? toggle('vibrate', 'vibrate') : null, document.fullscreenEnabled ? toggle('full', 'fullscreen', () => !!document.fullscreenElement, (v) => this.on.fullscreen(v)) : null]),
@@ -306,6 +308,8 @@ export class UI {
     this.sync.forEach((f) => f());
   }
   settings() { this.sync.forEach((f) => f()); }
+  /** Ovoz fayllari topildi — sozlamalardagi kalit ko'rinadi */
+  voicesReady() { this.sync?.forEach((f) => f()); }
 
   // ---------- Rekordlar va statistika (hamma qiymat saqlangan haqiqiy ma'lumotdan) ----------
   records() {

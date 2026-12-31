@@ -20,7 +20,7 @@ O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://mak
 - **6 ta qiyinlik bosqichi:** Boshlovchi (0–500 m), Oddiy (500–1500), Ilg'or (1500–3000), Ekspert (3000–5000), Usta (5000–10000), Afsonaviy (10000+). Qiyinlik bitta silliq egri chiziq bo'yicha oshadi, bosqich almashganda banner chiqadi. Har bosqichda yangi to'siq turlari, harakatlanuvchi to'siqlar va murakkabroq naqshlar qo'shiladi.
 - **Aqlli yo'l generatori:** to'siqlar o'sha tezlikdagi reaksiya vaqti, sakrash va sirpanish davomiyligini hisobga olib joylashadi; har doim o'tib bo'ladigan yo'l qoladi, to'siqlar ustma-ust tushmaydi, bir xil naqsh ketma-ket takrorlanmaydi. Buni sinov boti 12,5 km gacha (Afsonaviy bosqich) tekshiradi.
 - **Ochko:** har metr uchun 1, har tanga uchun 10, sindirilgan to'siq uchun 25, har 500/1000 metr uchun 100 ochko. Eng yaxshi masofa ham, eng ko'p ochko ham saqlanadi.
-- **12 viloyat**, har biri o'z me'morchiligi, daraxtlari, ranglari, osmoni, odamlari va qushlari bilan (pastda batafsil). Viloyat har 60 soniyada almashadi.
+- **12 viloyat**, har biri o'z me'morchiligi, daraxtlari, ranglari, osmoni, odamlari va qushlari bilan (pastda batafsil). Viloyat har 180 soniyada (3 daqiqada) almashadi.
 - **Yo'l qismlari:** eski shahar, tunnel, yangi shahar, ko'prik va bog'. Ular har bir viloyatda o'sha viloyat uslubida ko'rinadi (masalan, Farg'onada tunnel o'rniga tokzor ayvon, Sirdaryoda temir ko'prik).
 - **To'siqlar:** kelayotgan va turgan poyezdlar, tomga chiqadigan rampalar, uch yo'lakli darvoza va 43 turdagi yangi to'siq: ikki yo'lakli past/baland to'siqlar, chuqur, yog'och, qum qoplari, quvurlar, konteyner; yuqoridan tushadigan yuk va toshlar, yerdan ko'tariladigan ustunlar, tushadigan shlagbaum, yon tomonga suriladigan darvoza va mashinalar, aylanadigan to'siqlar, qulaydigan havoza, tebranadigan shar va lavha, uchar dronlar; yumalab keladigan bochka va g'ildirak, harakatlanuvchi aravacha va yuk ko'targich, tezyurar poyezd. Harakatlanuvchi to'siqlar oldindan ogohlantiradi (ovoz va harakat) va yetib kelishidan ancha oldin o'z joyiga tushib bo'ladi.
 - **Kuchaytirgichlar** (har birining o'z ko'rinishi, rangi, nuri va ovozi bor):
@@ -76,11 +76,18 @@ Hamma ekran bitta dizayn tizimidan yig'ilgan (`css/style.css` boshidagi tokenlar
 
 **Viloyat qanday almashadi:**
 
-- O'yin vaqti har 60 soniyaga yetganda keyingi viloyat boshlanadi: Samarqand → Buxoro → … → Sirdaryo → yana Samarqand. Pauza vaqti hisoblanmaydi.
+- O'yin vaqti har 180 soniyaga (3 daqiqaga) yetganda keyingi viloyat boshlanadi: Samarqand → Buxoro → … → Sirdaryo → yana Samarqand. Pauza vaqti hisoblanmaydi.
 - Chegara hech qachon tunnel ichiga tushmaydi: bunday paytda almashinuv tunneldan chiqqandan keyin bo'ladi.
 - Taxminan 5 soniya oldin ekranda "KEYINGI MANZIL" yozuvi chiqadi. Chegarada yo'l ustida "XUSH KELIBSIZ!" darvozasi turadi, ekran tepasida esa har safar — birinchi yugurishda ham, aylanib ilgari bo'lingan viloyatga qaytganda ham — "XUSH KELIBSIZ, <VILOYAT>!" xabari, viloyat gerbi va nomi chiqadi. Osmon, yorug'lik, tuman va uzoqdagi tog'lar ~80 metr davomida asta o'zgaradi. O'yin bu paytda to'xtamaydi.
 - Keyingi viloyat oldindan, har kadrda bir necha millisekunddan tayyorlanadi. Xotirada bir vaqtda ko'pi bilan 4 viloyat turadi, qolganlari o'chiriladi.
 - O'yin qoidalari o'zgarmagan: to'siqlar, tangalar va kuchaytirgichlar avvalgidek joylashadi, faqat to'siqlarning tashqi ko'rinishi viloyatga mos tanlanadi.
+
+**Aholi ovozlari (ElevenLabs):** 100 ta o'zbekcha gap — bobolar, buvilar, yigitlar, qizlar, bolalar, dehqonlar, do'kondorlar, ko'cha sotuvchilari, quruvchilar, qishloqdoshlar va shaharliklar; har biri yoshi, xarakteri va kasbiga mos. Viloyatga kirganda har safar o'sha viloyatning o'z so'zi va o'z ovozi bilan qisqa salom ("Gullar shahri Namanganga xush kelibsiz!" va h.k.).
+  - Yonidan o'tayotgan, qo'l silkitayotgan odam (ayol yoki erkak) salom beradi; ovoz o'sha tomondan eshitiladi. Vaqti-vaqti bilan uzoqdan bolalar, sotuvchilar, dehqonlar ovozi keladi: shaharda ko'proq sotuvchi va shaharliklar, qishloqda dehqon va qishloqdoshlar.
+  - Bir vaqtda faqat bitta odam gapiradi, gaplar orasida tabiiy tanaffus bor (7–30 soniya), oxirgi gaplar takrorlanmaydi, viloyat salomi har almashinuvda faqat bir marta.
+  - Sozlamalar → "Ovoz va musiqa" → **Aholi ovozlari**: bitta kalit hamma odam ovozini (gaplar va viloyat salomlari) o'chiradi yoki yoqadi. Tangalar, tugmalar, o'yin effektlari va musiqa bunga bog'liq emas. Kalit o'yin paytida ham ishlaydi (pauza → Sozlamalar), darhol ta'sir qiladi va saqlanadi. Ovozlar effektlar ovoz balandligiga bo'ysunadi.
+  - Telefon uchun: fayllar kerak bo'lganda yuklanadi, xotirada ko'pi bilan 28 tasi turadi, keyingi viloyat salomi oldindan tayyorlanadi; har gap — kichik mono MP3.
+  - Ovoz fayllari `assets/NPC_VOICES/` papkasida turadi (`aholi/` — gaplar, `viloyat/` — salomlar). Qaysilari borligini `manifest.json` aytadi: fayli yo'q gap hech qachon tanlanmaydi, fayllar umuman bo'lmasa sozlamalardagi kalit ko'rinmaydi. Fayllarni qo'shish: ElevenLabs'dan yuklangan umumiy fayllarni (`bobo-a.mp3`, `viloyat-samarqand.mp3` …) bitta papkaga qo'yib, `node tools/voices.mjs split <papka>` — ular gaplarga bo'linadi, ovoz balandligi tenglashtiriladi va manifest yangilanadi. Matnlar va ovozlar ro'yxati: `node tools/voices.mjs prompts`.
 
 **Odamlar va jonli muhit:** yo'lkalarda va bozorlarda milliy kiyimdagi erkak va ayollar yuradi, turib suhbatlashadi, ba'zilari Bolaga qo'l silkitadi yoki olqishlaydi. Ular hech qachon yo'laklarga chiqmaydi. Daraxt barglari, bayroqlar, atlas va gilamlar shamolda tebranadi; osmonda qushlar uchadi (Buxoroda laylaklar, Jizzaxda burgutlar); havoda viloyatga qarab gulbarglar, chang yoki paxta tolalari uchadi.
 
@@ -147,7 +154,7 @@ npm test
 
 Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan urilish, kuchaytirgichlar), ochko va 2X hisobini, Qobiq bitta zarbani yutishini, Chaqmoq paytida o'yin tugamasligini va masofa aniq hisoblanishini va Bola animatsiyasi bilan to'qnashuv qutisining mosligini tekshiradi. Bundan tashqari, sinov boti yo'l generatori yasagan bir necha ming metr yo'lni o'tadi: shu bilan yo'lda har doim chiqish borligi tekshiriladi.
 
-Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~60 soniyada bo'lishini va tunnel ichiga tushmasligini, viloyatlar qo'shilgani bilan yo'l bir xil qolishini tekshiradi. Bildirishnomalar navbati uchun ham testlar bor: bir vaqtda faqat bitta xabar ko'rinishi, viloyat xabari darhol chiqishi va eskirmasligi, takrorlanmasligi, pauzada vaqt to'xtashi, 12 viloyatning har biriga (aylanib qaytganda ham) kirishda xabar hodisasi chiqishi, yugurish davomida e'lon qilingan yutuq yakunda albatta berilishi. Bundan tashqari, 12 viloyatning har bir bo'lagini quradi va hech bir bino, daraxt yoki odam yugurish yo'laklariga, sakrash va jetpak balandligiga kirmasligini tekshiradi.
+Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~180 soniyada bo'lishini va tunnel ichiga tushmasligini, viloyatlar qo'shilgani bilan yo'l bir xil qolishini tekshiradi. Aholi ovozlari uchun testlar: 100 ta gap takrorlanmasligi, 12 viloyatning har biriga o'z salomi, fayli yo'q gap tanlanmasligi, yaqinda aytilgan gap qaytmasligi, ayol va erkak, shahar va qishloq uchun mos rol tanlanishi. Bildirishnomalar navbati uchun ham testlar bor: bir vaqtda faqat bitta xabar ko'rinishi, viloyat xabari darhol chiqishi va eskirmasligi, takrorlanmasligi, pauzada vaqt to'xtashi, 12 viloyatning har biriga (aylanib qaytganda ham) kirishda xabar hodisasi chiqishi, yugurish davomida e'lon qilingan yutuq yakunda albatta berilishi. Bundan tashqari, 12 viloyatning har bir bo'lagini quradi va hech bir bino, daraxt yoki odam yugurish yo'laklariga, sakrash va jetpak balandligiga kirmasligini tekshiradi.
 
 ## Tuzilma
 
@@ -158,7 +165,7 @@ js/config.js          o'lchamlar, tezlik, narxlar, qahramonlar ro'yxati
 js/logic/             o'yin mantig'i: yugurish, fizika, to'qnashuv, yo'l generatori
 js/render/            3D: muhitlar, poyezdlar, qahramonlar, effektlar, kamera, osmon
 js/render/bola.js     Bola modelini yuklash va animatsiyalari (AnimationMixer)
-js/logic/regions.js   viloyatlar navbati: 60 soniyani yo'ldagi masofaga aylantiradi
+js/logic/regions.js   viloyatlar navbati: 180 soniyani yo'ldagi masofaga aylantiradi
 js/logic/difficulty.js  6 qiyinlik bosqichi va masofaga qarab o'zgaradigan sozlamalar
 js/logic/obstacles.js 43 turdagi to'siq katalogi va harakat vaqtlari
 js/logic/powers.js    24 kuchaytirgich: davomiyligi, kamyobligi, qaysi bosqichdan
@@ -169,6 +176,10 @@ js/render/weather.js  yomg'ir, qor, qum, tuman, tun, momaqaldiroq, quyosh botish
 js/ui/progressUI.js   missiyalar, yutuqlar, inventar va statistika ekranlari
 js/ui/notifyQueue.js  o'yin ichidagi bildirishnomalar navbati: ustuvorlik, takrorlanmaslik, eskirish (DOM'siz, testlanadi)
 js/ui/notify.js       bildirishnomalarni ekranga chiqarish va panelga qarab joylashtirish
+js/logic/voices.js    aholi ovozlari: 100 ta gap, 12 viloyat salomi, kim qachon gapirishini tanlash
+js/core/voices.js     ovozlarni yuklash va chalish, bitta kalit, viloyat salomi va odamlar salomi
+tools/voices.mjs      ElevenLabs uchun matnlar va yuklangan fayllarni gaplarga bo'lish
+assets/NPC_VOICES/    aholi ovozlari (manifest.json — bor fayllar ro'yxati)
 js/ui/motifs.js       viloyat bannerlari uchun milliy naqshlar
 js/render/portraits.js qahramon kartalari uchun 3D portretlar
 js/render/pedestal.js menyuda qahramon ostidagi nurli halqa

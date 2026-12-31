@@ -2,13 +2,13 @@ import { CHUNK, speedAt } from '../config.js';
 import { zoneAt } from './zones.js';
 
 /**
- * O'zbekistonning 12 viloyati. Har 60 soniyalik faol o'yindan keyin keyingi viloyatga o'tiladi.
- * O'yin mantig'i masofada ishlaydi, shu sabab "60 soniya" oldindan masofaga aylantiriladi:
+ * O'zbekistonning 12 viloyati. Har 180 soniyalik (3 daqiqalik) faol o'yindan keyin keyingi viloyatga o'tiladi.
+ * O'yin mantig'i masofada ishlaydi, shu sabab "180 soniya" oldindan masofaga aylantiriladi:
  * tezlik faqat masofaga bog'liq (speedAt), demak o'yinchi qachon qayerda bo'lishini aniq hisoblash mumkin.
  * Chegara har doim 40 metrlik bo'lak boshiga tushadi va metro (tunnel) ichida bo'lmaydi.
  */
 export const REGIONS = ['samarqand', 'buxoro', 'xorazm', 'fargona', 'andijon', 'namangan', 'toshkent', 'jizzax', 'navoiy', 'qashqadaryo', 'surxondaryo', 'sirdaryo'];
-export const REGION_SEC = 60;
+export const REGION_SEC = 180;
 const MIN_LEN = 6 * CHUNK;          // juda sekin yugurilganda ham viloyat kamida shuncha davom etadi
 
 export class RegionClock {

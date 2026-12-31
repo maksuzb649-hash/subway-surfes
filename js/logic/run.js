@@ -24,7 +24,7 @@ export class Run {
   constructor({ seed = (Math.random() * 2 ** 32) >>> 0, upgrades = {}, tutorial = false, boost = false, best = 0, region = 0 } = {}) {
     this.seed = seed;
     this.upgrades = upgrades;
-    // Viloyatlar: har 60 soniyada almashadi (faqat ko'rinish — yo'l va to'siqlar bunga bog'liq emas)
+    // Viloyatlar: har 180 soniyada almashadi (faqat ko'rinish — yo'l va to'siqlar bunga bog'liq emas)
     this.regions = new RegionClock(region); this.regions.plan(GEN_AHEAD + 60);
     this.region = 0; this.nextShown = 0; this.visited = new Set([this.regions.key(0)]); this.cleanFrom = 0;
     this.track = new Track(makeRng(seed), { tutorial, jetLevel: upgrades.jetpack || 0, regions: this.regions });
