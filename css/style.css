@@ -233,7 +233,7 @@ input[type=range]:focus-visible { outline: 3px solid #fff; }
 .next-stop.go { animation: nextIn 5.6s ease both; } .next-stop.go i { animation: nextBar 5.6s linear both; }
 @keyframes nextIn { 0% { opacity: 0; transform: translate(-50%, -12px); } 8%, 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
 @keyframes nextBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.sweep { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--accent, #fff) 35%, #fff) 0%, transparent 62%); mix-blend-mode: screen; }
-.sweep.go { animation: sweep 1.3s ease-out both; } @keyframes sweep { 0% { opacity: 0; } 18% { opacity: .55; } 100% { opacity: 0; } }
+.sweep { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 70% 22% at 50% 34%, color-mix(in srgb, var(--accent, #fff) 35%, #fff) 0%, transparent 100%); mix-blend-mode: screen; }
+.sweep.go { animation: sweep 1.3s ease-out both; } @keyframes sweep { 0% { opacity: 0; } 18% { opacity: .22; } 100% { opacity: 0; } }
 @media (max-height: 640px) { .region { top: 10%; } .region .medal { width: 62px; height: 62px; } .region .medal svg { width: 40px; height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .region.go, .region.go .medal, .region.go b, .next-stop.go, .sweep.go { animation-duration: .01s; } .region.go { animation: regionFade 3s both; } @keyframes regionFade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }

@@ -1,5 +1,5 @@
 // Oflayn ishlash: internet bo'lsa yangisini oladi, bo'lmasa saqlab qo'yilganini ochadi.
-const CACHE = 'toshkent-runner-1.2.0';
+const CACHE = 'toshkent-runner-1.2.1';
 // Viloyatlar o'yin davomida navbat bilan yuklanadi. Oflayn ham o'ynash uchun ular oldindan saqlab qo'yiladi (~110 KB).
 const REGIONS = ['samarqand', 'buxoro', 'xorazm', 'fargona', 'andijon', 'namangan', 'toshkent', 'jizzax', 'navoiy', 'qashqadaryo', 'surxondaryo', 'sirdaryo']
   .map((k) => `./js/render/regions/${k}.js`);

@@ -27,6 +27,15 @@ const ui = new UI(save, audio, {
 
 const pause = () => new Promise((r) => setTimeout(r));
 
+/** Bola teksturalari o'zgarmaydi: faqat qiya burchakda xiralashmasligi uchun anizotrop filtr yoqiladi */
+function sharpen(model, aniso) {
+  model.traverse((o) => {
+    for (const m of o.isMesh ? [o.material].flat() : []) {
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) if (m[k]) m[k].anisotropy = aniso;
+    }
+  });
+}
+
 async function boot() {
   window.__booted = true;                 // modullar yuklandi: bundan keyingi xatolarni boot() o'zi ko'rsatadi
   const probe = document.createElement('canvas').getContext('webgl2');
@@ -49,13 +58,14 @@ async function boot() {
   const want = save.data.settings.quality, first = QUALITY[want === 'auto' ? game.level : want];
 
   U.atlas.value = await makeAtlas(first.atlas, (p) => { load.work = p * 0.3; paint(); });
+  U.atlas.value.anisotropy = stage.aniso(first);     // yo'l, yo'lka va devorlar qiya burchakda ham tiniq ko'rinadi
   const people = new People(stage.scene), ambient = new Ambient(stage.scene);
   const scenery = new Scenery(stage.scene, first.pbr ? worldStd : world, people, ambient, stage);
   await scenery.prepare(async (p) => { load.work = 0.3 + p * 0.45; paint(); await breathe(); }, game.startRegion);
   const track = new TrackView(stage.scene, world, shiny); await track.prepare(async (p) => { load.work = 0.75 + p * 0.1; paint(); await breathe(); });
   const hero = new Hero(material, shiny), effects = new Effects(stage.scene); stage.scene.add(hero.group);
   const bola = await bolaP;
-  if (bola) hero.addBola(bola); else ui.hasBola = false;
+  if (bola) { hero.addBola(bola); sharpen(bola.model, stage.aniso(QUALITY.high)); } else ui.hasBola = false;
   const input = new Input(canvas, (a) => game.action(a), (e) => game.key(e)); input.sens = save.data.settings.swipe;
   Object.assign(game, { scenery, track, hero, effects, input, people, ambient });
   game.applyQuality();

@@ -11,7 +11,7 @@ export class Game {
   constructor(parts) {
     Object.assign(this, parts);                   // stage, scenery, track, hero, effects, rig, save, audio, ui, input, material
     this.state = 'loading'; this.from = 'menu'; this.run = null; this.t = 0; this.timer = 0; this.yaw = Math.PI; this.heroY = 0; this.stepPhase = 0;
-    this.perf = { n: 0, sum: 0, good: 0, prev: 0, lock: false, fails: 0 }; this.fpsT = 0; this.fpsN = 0; this.greetT = 2.5; this.act = null;
+    this.perf = { list: [], good: 0, prev: 0, lock: false }; this.fpsT = 0; this.fpsN = 0; this.greetT = 2.5; this.act = null;
     this.level = 'medium';
   }
 
@@ -42,7 +42,7 @@ export class Game {
     this.audio.unlock(); this.goFull(); this.wake(true);
     this.hero.setHero(s.data.hero); this.state = 'play'; this.input.enabled = true; this.input.last = null; this.ease = 0.35;
     this.ui.hudReset(); this.ui.show('hud'); this.ui.hud(this.run); this.audio.setMode('play'); this.audio.play('go');
-    this.ui.region(this.run.regions.key(this.run.region), 'welcome', 0.6);
+    this.ui.region(this.run.regions.key(this.run.region), this.run.track.hints.length ? 'chip' : 'welcome', 0.6);
     if (s.data.tutorial && s.useItem('boost')) { this.run.startJet(BOOST_TIME); this.ui.toast('TEZ START!', true); this.audio.play('power'); }
     this.mark();
   }
@@ -97,22 +97,27 @@ export class Game {
     this.stage.setQuality(lv); const q = this.stage.quality;
     this.scenery.setMaterial(q.pbr ? this.worldStd : this.world); this.scenery.setShadows(q.envShadow); this.scenery.detail = q.detail;
     this.effects.amount = q.particles; this.people.amount = q.npc; this.ambient.amount = q.particles;
-    this.track.setShiny(this.stage.quality.shiny ? this.shiny : this.world); this.perf = { n: 0, sum: 0, good: 0, prev: 0, lock: false, fails: 0 };
+    this.track.setShiny(this.stage.quality.shiny ? this.shiny : this.world); this.perf = { list: [], good: 0, prev: 0, lock: false };
   }
   applyPending() { if (this.pending) { this.level = this.pending; this.applyQuality(); } }
 
-  /** Kadrlar sekinlashsa, avval tasvir aniqligini, keyin (menyuda) sifat darajasini tushiradi */
+  /**
+   * Kadrlar sekinlashsa: avval aniqlik ozgina pasaytiriladi; bu yordam bermasa (protsessor yoki ekran 30 Gs bilan cheklangan),
+   * aniqlik darhol to'liq tiklanadi. Juda sekin bo'lsa, keyingi o'yindan yengilroq daraja (soya, PBR, odamlar) olinadi — aniqlik emas.
+   * O'lchov o'rtacha emas, mediana: viloyat yuklanishi yoki shader tayyorlanishidagi bir martalik sakrashlar hisobga kirmaydi.
+   */
   monitor(ms) {
     if (this.save.data.settings.fps) { this.fpsN++; this.fpsT += ms; if (this.fpsT > 500) { const i = this.stage.renderer.info.render; this.ui.fps(`${Math.round(this.fpsN * 1000 / this.fpsT)} FPS`); this.fpsInfo = `${i.calls} / ${i.triangles}`; this.fpsN = this.fpsT = 0; } }
     if (this.save.data.settings.quality !== 'auto' || this.state !== 'play' || ms > 250) return;
-    const p = this.perf; p.n++; p.sum += ms; if (p.n < 70) return;
-    const avg = p.sum / p.n; p.n = p.sum = 0; if (p.lock) return;
-    const st = this.stage;
-    if (avg > 20.5) {
-      if (p.prev && avg > p.prev * 0.94) { if (++p.fails >= 2) { p.lock = true; st.setScale(1); if (avg > 30 && this.level !== 'low') this.pending = this.level === 'high' ? 'medium' : 'low'; return; } } else p.fails = 0;
-      p.prev = avg; p.good = 0;
-      if (st.scale <= 0.6) { if (this.level !== 'low') this.pending = this.level === 'high' ? 'medium' : 'low'; } else st.setScale(st.scale - (avg > 28 ? 0.2 : 0.1));
-    } else { p.prev = 0; p.fails = 0; if (avg < 17.4 && st.scale < 1 && ++p.good >= 6) { p.good = 0; st.setScale(st.scale + 0.06); } }
+    const p = this.perf;
+    if (p.lock || this.run.time < 2.5 || this.scenery.busy) { p.list.length = 0; return; }
+    p.list.push(ms); if (p.list.length < 90) return;
+    const med = p.list.sort((a, b) => a - b)[45]; p.list.length = 0;
+    const st = this.stage, lower = () => { if (this.level !== 'low') this.pending = this.level === 'high' ? 'medium' : 'low'; };
+    if (med > 21) {                                                   // ~48 FPS dan past
+      if (p.prev && med > p.prev * 0.93) { p.lock = true; st.setScale(1); if (med > 38) lower(); return; }
+      if (st.scale > 0.9) { p.prev = med; st.setScale(st.scale - 0.075); } else { p.lock = true; if (this.level !== 'low') { st.setScale(1); lower(); } }
+    } else { p.prev = 0; if (med < 18 && st.scale < 1 && ++p.good >= 3) { p.good = 0; st.setScale(st.scale + 0.05); } }
   }
 
   // ---------- Qurilma ----------
@@ -194,15 +199,15 @@ export class Game {
         case 'slide': A.play('slide'); this.hero.mirror = -this.hero.mirror; break;
         case 'dive': A.play('dive'); break;
         case 'lane': A.play('lane'); break;
-        case 'bump': A.play('bump'); this.hero.onBump(e.dir); this.rig.kick(0.5); E.burst(p.x + e.dir * 0.4, p.y + 1, 0, [[1, 0.9, 0.5], [1, 1, 1]], 9, 4); break;
-        case 'crash': A.play('crash'); A.setMode('over'); this.rig.kick(1.1); E.crash(p.x, p.y + 1, -0.5); break;
+        case 'bump': A.play('bump'); this.hero.onBump(e.dir); this.rig.kick(0.32); E.burst(p.x + e.dir * 0.4, p.y + 1, 0, [[1, 0.9, 0.5], [1, 1, 1]], 9, 4); break;
+        case 'crash': A.play('crash'); A.setMode('over'); this.rig.kick(0.7); E.crash(p.x, p.y + 1, -0.5); break;
         case 'power': A.play('power'); this.ui.toast(POWER_TEXT[e.power].take, true); E.burst(p.x, p.y + 1.1, 0, [[1, 0.8, 0.3], [0.3, 0.85, 0.8], [1, 1, 1]], 20, 5); break;
         case 'powerEnd': A.play('powerEnd'); break;
-        case 'shieldBreak': A.play('shieldBreak'); this.rig.kick(0.6); E.burst(p.x, p.y + 1, -0.3, [[0.3, 0.8, 1], [1, 1, 1], [0.5, 1, 0.95]], 30, 8); break;
+        case 'shieldBreak': A.play('shieldBreak'); this.rig.kick(0.4); E.burst(p.x, p.y + 1, -0.3, [[0.3, 0.8, 1], [1, 1, 1], [0.5, 1, 0.95]], 30, 8); break;
         case 'smash': A.play('smash'); E.smash(e.x, e.y * 0.6 + 0.4, -(e.s - run.s)); break;
-        case 'shockwave': A.play('shock'); E.shock(p.x, p.y, 0); this.rig.kick(0.4); break;
+        case 'shockwave': A.play('shock'); E.shock(p.x, p.y, 0); this.rig.kick(0.28); break;
         case 'horn': A.play('horn'); break;
-        case 'region': this.ui.region(e.key, 'welcome'); this.rig.kick(0.05); break;
+        case 'region': this.ui.region(e.key, 'welcome'); break;
         case 'regionNext': this.ui.region(e.key, 'next'); break;
         case 'milestone': this.ui.toast(`${fmt(e.m)} m!`); A.play('mile'); break;
         case 'record': this.ui.toast('YANGI REKORD!', true); A.play('record'); E.confetti(p.x, p.y + 0.6, -3, 60); break;

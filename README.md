@@ -52,7 +52,15 @@ O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://mak
 
 **Odamlar va jonli muhit:** yo'lkalarda va bozorlarda milliy kiyimdagi erkak va ayollar yuradi, turib suhbatlashadi, ba'zilari Bolaga qo'l silkitadi yoki olqishlaydi. Ular hech qachon yo'laklarga chiqmaydi. Daraxt barglari, bayroqlar, atlas va gilamlar shamolda tebranadi; osmonda qushlar uchadi (Buxoroda laylaklar, Jizzaxda burgutlar); havoda viloyatga qarab gulbarglar, chang yoki paxta tolalari uchadi.
 
-**Tasvir sifati** (sozlamalarda): *past* sifatda materiallar soddaroq, odamlar kamroq va mayda bezaklar yaqinroqdan ko'rinadi. *O'rta* va *yuqori* sifatda yorug'lik va aks ettirish haqiqiyroq (PBR), soyalar va teksturalar aniqroq.
+**Tasvir sifati** (sozlamalarda): *past* sifatda materiallar soddaroq, soya yo'q, odamlar kamroq. *O'rta* va *yuqori* sifatda yorug'lik va aks ettirish haqiqiyroq (PBR), soyalar aniqroq. Har qanday darajada tasvir tiniq chiziladi:
+
+| Daraja | Kanvas aniqligi (telefon ekrani zichligiga nisbatan) | Teksturalar |
+|---|---|---|
+| Past | 1,75 gacha | 384 px, anizotrop filtr ×4 |
+| O'rta | 2,25 gacha | 512 px, ×8 |
+| Yuqori | ekranning to'liq aniqligi (3 gacha) | 512 px, ×16 |
+
+*Avtomatik* rejimda o'yin kadr tezligini kuzatadi. Sekinlashsa, aniqlik ko'pi bilan 15 % ga (lekin hech qachon 1,5 dan pastga emas) tushiriladi. Bu yordam bermasa (masalan, ekran 30 Gs bilan cheklangan bo'lsa), aniqlik darhol to'liq tiklanadi. Telefon juda sekin bo'lsa, keyingi o'yindan yengilroq daraja olinadi: soya va PBR o'chadi, aniqlik esa saqlanadi. Xiralashtiruvchi effektlar (blur, chuqurlik effekti, bloom, harakat xiraligi) o'yinda yo'q.
 
 Ishlab chiquvchi uchun: `http://localhost:8080/?debug&region=3` o'yinni to'g'ridan-to'g'ri 3-viloyatdan (Farg'ona) boshlaydi. Raqamlar 0 (Samarqand) dan 11 (Sirdaryo) gacha.
 

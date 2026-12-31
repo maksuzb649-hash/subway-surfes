@@ -4,11 +4,15 @@ import { blank, mixInto, dampInto } from './atmosphere.js';
 import { clamp, lerp } from '../config.js';
 import { makeRng } from '../logic/rng.js';
 
+// ratio — kanvas aniqligi (qurilma piksel zichligi bilan, ko'pi bilan shuncha). Telefon ekranlari 2,6–3 zichlikda:
+// past darajada ham tasvir kamida 1,75 zichlikda chiziladi, aks holda manzara xira va katakli ko'rinadi.
 export const QUALITY = {
-  low:    { label: 'low',    ratio: 1.0,  shadow: 0,    envShadow: false, particles: 0.5, atlas: 256, shiny: false, pbr: false, npc: 0.5, detail: 60 },
-  medium: { label: 'medium', ratio: 1.5,  shadow: 1024, envShadow: false, particles: 0.8, atlas: 384, shiny: true,  pbr: true,  npc: 0.8, detail: 90 },
-  high:   { label: 'high',   ratio: 2.0,  shadow: 2048, envShadow: true,  particles: 1,   atlas: 512, shiny: true,  pbr: true,  npc: 1,   detail: 120 },
+  low:    { label: 'low',    ratio: 1.75, shadow: 0,    envShadow: false, particles: 0.5, atlas: 384, aniso: 4,  shiny: false, pbr: false, npc: 0.5, detail: 60 },
+  medium: { label: 'medium', ratio: 2.25, shadow: 1024, envShadow: false, particles: 0.8, atlas: 512, aniso: 8,  shiny: true,  pbr: true,  npc: 0.8, detail: 90 },
+  high:   { label: 'high',   ratio: 3,    shadow: 2048, envShadow: true,  particles: 1,   atlas: 512, aniso: 16, shiny: true,  pbr: true,  npc: 1,   detail: 120 },
 };
+/** Tezlik uchun aniqlik shundan pastga tushirilmaydi (qurilmaning o'z zichligidan oshmagan holda) */
+const MIN_RATIO = 1.5, MIN_SCALE = 0.85;
 
 const SHADOW_W = 15, SHADOW_L = 46;
 
@@ -51,8 +55,11 @@ export class Stage {
     this.resize();
   }
 
-  /** Tezlik tushsa, tasvir aniqligi biroz pasaytiriladi — o'yin silliq qoladi */
-  setScale(s) { s = clamp(s, 0.55, 1); if (Math.abs(s - this.scale) > 0.01) { this.scale = s; this.resize(); } }
+  /** Tezlik tushsa, tasvir aniqligi ozgina (ko'pi bilan 15 %) pasaytiriladi; asosiy tejash sifat darajasi orqali */
+  setScale(s) { s = clamp(s, MIN_SCALE, 1); if (Math.abs(s - this.scale) > 0.01) { this.scale = s; this.resize(); } }
+
+  /** Teksturalarni qiya burchakda ham tiniq ko'rsatish darajasi (anizotrop filtr) */
+  aniso(q = this.quality) { return Math.max(1, Math.min(q ? q.aniso : 8, this.renderer.capabilities.getMaxAnisotropy())); }
 
   /** O'lcham keyingi chizishdan oldin almashadi: aks holda kanvas bir kadrga bo'sh qolardi */
   resize() { this.dirty = true; if (!this.quality) this.applySize(); }
@@ -60,8 +67,8 @@ export class Stage {
   applySize() {
     this.dirty = false;
     const w = Math.max(1, this.canvas.clientWidth || innerWidth), h = Math.max(1, this.canvas.clientHeight || innerHeight);
-    const max = this.quality ? this.quality.ratio : 1.5;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, max) * this.scale);
+    const dpr = devicePixelRatio || 1, max = this.quality ? this.quality.ratio : 2;
+    this.renderer.setPixelRatio(Math.max(Math.min(dpr, MIN_RATIO), Math.min(dpr, max) * this.scale));
     this.renderer.setSize(w, h, false);
     this.aspect = w / h;
     this.camera.aspect = this.aspect;

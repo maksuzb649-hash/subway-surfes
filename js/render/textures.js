@@ -692,7 +692,7 @@ function drawSigns(c, g, from) {
   });
 }
 
-/** Qatlamli teksturani yasaydi. size — 512 yoki kuchsizroq telefonlarda 256. */
+/** Qatlamli teksturani yasaydi. size — 512 (asl o'lcham) yoki kuchsiz telefonlarda 384. */
 export async function makeAtlas(size, onStep) {
   const mk = () => { const k = document.createElement('canvas'); k.width = k.height = size; return k.getContext('2d', { willReadFrequently: true }); };
   const c = mk(), g = mk(), n = NAMES.length, data = new Uint8Array(size * size * 4 * n), k2d = { size };

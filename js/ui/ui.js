@@ -46,10 +46,11 @@ export class UI {
       const n = $('regionNext'); n.style.setProperty('--accent', t.color); n.querySelector('use').setAttribute('href', `#e-${key}`);
       n.querySelector('span').textContent = `KEYINGI MANZIL: ${t.up}!`; play(n); return;
     }
+    const c = $('regionChip'); c.style.setProperty('--accent', t.color); c.querySelector('use').setAttribute('href', `#e-${key}`); c.querySelector('span').textContent = t.name;
+    if (kind === 'chip') return;                       // mashq paytida katta yozuv mashq ko'rsatmasini to'smasin
     const el = $('region'); el.style.setProperty('--accent', t.color); el.style.setProperty('--delay', `${delay}s`);
     el.querySelector('.medal use').setAttribute('href', `#e-${key}`); el.querySelector('b').textContent = `${t.up}!`; el.querySelector('em').textContent = t.tag;
     el.setAttribute('aria-label', `Xush kelibsiz, ${t.name}!`); play(el); $('regionNext').classList.remove('go');
-    const c = $('regionChip'); c.style.setProperty('--accent', t.color); c.querySelector('use').setAttribute('href', `#e-${key}`); c.querySelector('span').textContent = t.name;
     if (!delay) { const w = $('sweep'); w.style.setProperty('--accent', t.color); play(w); }
   }
 
