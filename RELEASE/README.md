@@ -1,7 +1,7 @@
 # TOSHKENT RUNNER — Android ilova (1.9.0)
 
 **Fayl:** `ToshkentRunner-1.9.0.apk` (6.4M)
-**SHA-256:** `95086bf61a1f1bf330ad3fde4e03cabb6141d4437e0dd2fbb30fa40f3e6a7233`
+**SHA-256:** `391d2cc8f293da17d48f932aec392e5672948d0370eb336b3b7a77fe36eb718e`
 **Imzo sertifikati (SHA-256):** `4028a1117957e6923d34ba195e836a906674674c948326d1c5e3a3838c3afdbe`
 
 1.8.0 o'rnatilgan bo'lsa, ustidan yangilanadi (imzo bir xil): natijalar, tangalar va sozlamalar saqlanib qoladi.

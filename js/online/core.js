@@ -293,7 +293,7 @@ export class Online {
   }
   /** Brauzer orqada turganda: tizim bildirishnomasi (service worker orqali) */
   async webNotify(m, n) {
-    if (inApp() || !('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
+    if (inApp() || !('Notification' in window) || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
     try {
       const reg = await navigator.serviceWorker.getRegistration(); if (!reg) return;
       if (n) { await reg.showNotification(n.title, { body: n.body, tag: `n${n.id}`, icon: 'assets/icons/icon-192.png', data: { open: 'notifs' } }); return; }

@@ -20,7 +20,8 @@ export function startOnline({ game, ui, save, audio }) {
   // bildirishnoma bosilganda (Android ilova yoki brauzer) — kerakli suhbat ochiladi
   const openTarget = (target) => { if (!target || ['play', 'count'].includes(game.state)) return; game.open('online', { tab: target === 'notifs' ? 'notifs' : 'chats', target }); };
   window.__openFromNotification = openTarget;
-  navigator.serviceWorker?.addEventListener?.('message', (e) => { if (e.data?.open) openTarget(e.data.open); });
+  // yopiq (sandbox) ramkada navigator.serviceWorker ni o'qishning o'zi xato beradi
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.open) openTarget(e.data.open); }); } catch { /* ruxsat yo'q */ }
   const pending = window.AndroidApp?.takePendingOpen?.(); if (pending) setTimeout(() => openTarget(pending), 400);
 
   // kutilmagan xatolar egasining "Tizim" bo'limiga yoziladi
