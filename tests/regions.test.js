@@ -30,9 +30,12 @@ function intrudes(geos, hw, y0, y1) {
 
 test('viloyatlar: hamma bo\'laklar quriladi, o\'yin maydoniga hech narsa kirmaydi', async (t) => {
   const m = await load(); if (!m) { t.skip('three.js topilmadi'); return; }
+  const A = await import('../js/logic/aholi.js'), A_SET = (await import('../js/logic/voices.js')).SETTING, allRoles = [];
   for (const key of REGIONS) {
     const def = (await import(`../js/render/regions/${key}.js`)).default;
-    assert.ok(def.sky && def.skyline && def.people?.length >= 3 && def.gate, `${key}: sozlamalar to'liq`);
+    assert.ok(def.sky && def.skyline && def.gate, `${key}: sozlamalar to'liq`);
+    assert.equal(def.people, undefined, `${key}: eski odamlar kiyimi olib tashlangan`);
+    const roles = new Set();
     for (const name of Object.keys(def.scenes)) {
       def.scenes[name].forEach((fn, k) => {
         const { geos, npcs } = build(m.B, m.R, fn, k * 17 + 5), where = `${key}/${name}${k}`;
@@ -42,12 +45,18 @@ test('viloyatlar: hamma bo\'laklar quriladi, o\'yin maydoniga hech narsa kirmayd
         const bad = name === 'metro' ? intrudes(geos, 3.0, 0.45, 7.5) : intrudes(geos, 4.1, 0.45, 8.4);
         assert.equal(bad, null, `${where}: yo'lak ustida narsa bor ${JSON.stringify(bad)}`);
         for (const p of npcs) {
+          const c = A.cast(p, A_SET[key]); if (c) roles.add(c.act.split('-')[0]);
+          if (c) assert.ok(A.CAST[c.id], `${where}: noma'lum personaj ${c.id}`);
           assert.ok(Math.abs(p.x) >= 5.1, `${where}: odam yo'lakda (x=${p.x.toFixed(2)})`);
           if (p.walk) assert.ok(Math.abs(p.walk[0]) >= 5.1 && Math.abs(p.walk[2]) >= 5.1, `${where}: yuruvchi yo'lakka chiqadi`);
         }
       });
     }
+    for (const need of ['walk']) assert.ok(roles.has(need), `${key}: aholida ${need} yo'q (${[...roles]})`);
+    allRoles.push(...roles);
     const g = new m.B.Builder(); def.gate(g); const gate = g.build();
     assert.equal(intrudes([gate], 4.7, 0.4, 10.4), null, `${key}: darvoza yo'lak ustida pastda`);
   }
+  // Hamma ishlar o'yinda uchraydi: o'tirish, savdo, suhbat, dala, qurilish, bolalar o'yini, yurish
+  for (const need of ['sit', 'sell', 'chat', 'farm', 'build', 'play', 'walk', 'carry', 'police']) assert.ok(allRoles.includes(need), `aholida ${need} yo'q`);
 });

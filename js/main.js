@@ -74,6 +74,7 @@ async function boot() {
   if (bola) { hero.addBola(bola); sharpen(bola.model, stage.aniso(QUALITY.high)); } else ui.hasBola = false;
   const input = new Input(canvas, (a) => game.action(a), (e) => game.key(e)); input.sens = save.data.settings.swipe;
   Object.assign(game, { scenery, track, hero, effects, input, people, ambient, weather, portraits: new Portraits(stage, hero), pedestal: new Pedestal(stage.scene) });
+  game.voices.onsay = (id, len) => people.speak(id, len);   // gapirayotgan odam qo'l-boshini qimirlatadi
   game.applyQuality(); game.wear();
   rig.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   game.freshRun();

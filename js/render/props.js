@@ -88,9 +88,9 @@ export function tulips(b, x, z, w, d, r, cols = [0xe23b3b, 0xf6c02c, 0xe85d9a, 0
 
 // ---------- Odamlar, chiroqlar, mayda buyumlar ----------
 
-/** Odam: endi jonli (npc.js chizadi) — bu yerda faqat joyi va qarab turgan tomoni yoziladi */
-export function person(b, x, y, z, ry, r) {
-  b.npc(x, z, { y, ry: ry + Math.PI, mode: r.chance(0.35) ? 3 : 0, greet: r.chance(0.3) });
+/** Odam joyi (aholi — npc.js chizadi): bu yerda faqat joyi, qarab turgan tomoni va vazifasi yoziladi */
+export function person(b, x, y, z, ry, r, role = null, kind = null) {
+  b.npc(x, z, { y, ry: ry + Math.PI, mode: r.chance(0.35) ? 3 : 0, greet: r.chance(0.3), role, kind });
 }
 
 export function lampOld(b, x, z, y = 0) {
@@ -272,7 +272,7 @@ export function stall(b, r, w = 4.6) {
   } else {
     for (let k = 0; k < 5; k++) for (let j = 0; j < 2; j++) { b.push(-w * 0.36 + k * w * 0.18, 0.9 + j * 0.02, 0.05 + j * 0.55, 0, 1, 0.5); b.lathe(0, 0, 0, [[0.27, 0, 0xb5651d], [0.29, 0.06, 0xdc9a45], [0.2, 0.1, 0xe9b863], [0.12, 0.05, 0xc97f33], [0.01, 0.05, 0xc97f33]], 9, {}); b.pop(); }
   }
-  if (r.chance(0.7)) person(b, r.range(-w * 0.3, w * 0.3), 0, -0.9, 0, r);
+  if (r.chance(0.7)) person(b, r.range(-w * 0.3, w * 0.3), 0, -0.9, 0, r, 'seller', kind === 3 ? 'bread' : kind === 2 ? 'fruit' : 'melons');
 }
 
 // ---------- Zamonaviy shahar ----------

@@ -127,12 +127,5 @@ export default {
       },
     });
   },
-  people: [
-    { o: man({ hat: 'telpak', hatC: 0x1e1a18, robeLayer: L.STRIPES, beard: 0x2a1c12 }), tints: [[0xffd0c8, 0x8a2020], [0xd8e0ff, 0x1a2a6a], [0xffffff, 0x2a5a2a]], weight: 1.8 },
-    { o: man({ hat: 'telpak', hatC: 0xf0ece4, robeLayer: 0, long: true, beard: 0xe0dcd2 }), tints: [[0xb83a2a, 0x2a2a2a], [0x2a4a8a, 0x6a1a1a]], weight: 0.9 },
-    { o: woman({ dressLayer: 0, scarfLayer: L.FLORAL }), tints: [[0xc8202a, 0xffffff], [0xd83a6a, 0xfff0c0], [0x2a6ab8, 0xffffff]], weight: 1.6 },
-    { o: woman({ dressLayer: L.ADRAS, scarfLayer: 0 }), tints: [[0xffffff, 0xf0d8c8], [0xffe8e0, 0xe8f0ff]], weight: 1 },
-    { o: man({ top: 'vest', shirt: 0xf6f0e4, hat: 'doppi', pants: 0x3a3226 }), tints: [[0xf8f4ea, 0x5a3a1a], [0xeef2f6, 0x1a1a1a]], weight: 1 },
-  ],
   birds: ['pigeon', 'swallow'], motes: 'dust',
 };

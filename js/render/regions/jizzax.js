@@ -79,11 +79,5 @@ export default {
       signY: 11.7,
     });
   },
-  people: [
-    { o: man({ robeLayer: L.STRIPES, hat: 'telpak', hatC: 0x3a2a1a, beard: 0x2a1c12 }), tints: [[0x5a5a6a, 0x2a2a2a], [0x6a4a3a, 0x8a2a2a]], weight: 1.4 },
-    { o: woman({ top: 'dress', dressLayer: L.FLORAL, scarfLayer: 0 }), tints: [[0xc8d8ff, 0xffffff], [0xffd8d8, 0xfff0c8], [0xd8f0d8, 0xffffff]], weight: 1.4 },
-    { o: man({ top: 'jacket', hat: 'cap', pants: 0x3a4a3a }), tints: [[0x3a5a3a, 0x2a2a2a], [0x2a3a5a, 0xd8232a]], weight: 1.2 },
-    { o: man({ top: 'vest', shirt: 0xeeeae2, hat: 'doppi', pants: 0x2a2a30 }), tints: [[0xefebe3, 0x2a2a2a]], weight: 1 },
-  ],
   birds: ['eagle'], motes: 'pollen',
 };

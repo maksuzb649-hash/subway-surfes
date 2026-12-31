@@ -101,11 +101,5 @@ export default {
       signY: 15.9,
     });
   },
-  people: [
-    { o: woman({ dressLayer: L.ADRAS, scarfLayer: L.FLORAL }), tints: [[0xffffff, 0xffffff], [0xffffff, 0xffe8f0], [0xfff4e8, 0xe8f4ff]], weight: 2.6 },
-    { o: woman({ dressLayer: L.IKAT, hat: 'braids', hairC: 0x1a120c }), tints: [[0xffffff, 0xffffff]], weight: 1 },
-    { o: man({ robeLayer: 0, mustache: true }), tints: [[0x2a2a3a, 0x2a6a3a], [0x1e3050, 0x8a2a2a], [0x3a2a2a, 0x2a4a8a]], weight: 1.6 },
-    { o: man({ top: 'vest', shirt: 0xf4f2ec, pants: 0x2d3340 }), tints: [[0xf8f6f0, 0x2a2a2a], [0xeaf2fa, 0x4a2a1a]], weight: 1.4 },
-  ],
   birds: ['swallow', 'pigeon'], motes: 'petals',
 };

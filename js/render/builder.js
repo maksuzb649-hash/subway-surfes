@@ -353,12 +353,16 @@ export class Builder {
     return this;
   }
 
-  /** Odam qo'yish: x, z — bo'lak ichidagi joy; o: { ry, mode, walk: [z0, z1], greet, outfit, y } */
+  /**
+   * Odam joyi: x, z — bo'lak ichidagi joy; o: { ry, mode, walk: [z0, z1], greet, y, role, grp, kind }
+   * role — joyning vazifasi (sit — skameyka, seller — rasta ortida, talk — suhbat davrasi), grp — davra raqami,
+   * kind — rastadagi mol turi. Kim turishini va nima qilishini logic/aholi.js tanlaydi.
+   */
   npc(x, z, o = {}) {
     const p = new Vector3(x, o.y ?? 0, z).applyMatrix4(this.m), e = this.m.elements, yaw = Math.atan2(e[8], e[10]);
     let walk = null;
     if (o.walk) { const q = new Vector3(x, o.y ?? 0, o.walk[1]).applyMatrix4(this.m); walk = [p.x, p.z, q.x, q.z]; }
-    this.npcs.push({ x: p.x, y: p.y, z: p.z, ry: yaw + (o.ry ?? 0), mode: o.mode ?? 0, walk, greet: !!o.greet, outfit: o.outfit ?? -1, seed: (((this.npcs.length * 0.618 + p.x * 0.131 - p.z * 0.073) % 1) + 1) % 1 });
+    this.npcs.push({ x: p.x, y: p.y, z: p.z, ry: yaw + (o.ry ?? 0), mode: o.mode ?? 0, walk, greet: !!o.greet, role: o.role ?? null, grp: o.grp ?? -1, kind: o.kind ?? null, seed: (((this.npcs.length * 0.618 + p.x * 0.131 - p.z * 0.073) % 1) + 1) % 1 });
     return this;
   }
 

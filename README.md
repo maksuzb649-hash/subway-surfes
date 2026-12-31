@@ -89,7 +89,17 @@ Hamma ekran bitta dizayn tizimidan yig'ilgan (`css/style.css` boshidagi tokenlar
   - Telefon uchun: fayllar kerak bo'lganda yuklanadi, xotirada ko'pi bilan 28 tasi turadi, keyingi viloyat salomi oldindan tayyorlanadi; har gap — kichik mono MP3.
   - Ovoz fayllari `assets/NPC_VOICES/` papkasida turadi (`aholi/` — gaplar, `viloyat/` — salomlar). Qaysilari borligini `manifest.json` aytadi: fayli yo'q gap hech qachon tanlanmaydi, fayllar umuman bo'lmasa sozlamalardagi kalit ko'rinmaydi. Fayllarni qo'shish: ElevenLabs'dan yuklangan umumiy fayllarni (`bobo-a.mp3`, `viloyat-samarqand.mp3` …) bitta papkaga qo'yib, `node tools/voices.mjs split <papka>` — ular gaplarga bo'linadi, ovoz balandligi tenglashtiriladi va manifest yangilanadi. Matnlar va ovozlar ro'yxati: `node tools/voices.mjs prompts`.
 
-**Odamlar va jonli muhit:** yo'lkalarda va bozorlarda milliy kiyimdagi erkak va ayollar yuradi, turib suhbatlashadi, ba'zilari Bolaga qo'l silkitadi yoki olqishlaydi. Ular hech qachon yo'laklarga chiqmaydi. Daraxt barglari, bayroqlar, atlas va gilamlar shamolda tebranadi; osmonda qushlar uchadi (Buxoroda laylaklar, Jizzaxda burgutlar); havoda viloyatga qarab gulbarglar, chang yoki paxta tolalari uchadi.
+**Aholi (3D odamlar):** yo'l chetlari, yo'lkalar, hovlilar va dalalarda 15 xil oddiy qishloq va shahar odami yashaydi — har biri alohida 3D model (`assets/models/aholi/*.glb`), o'z skeleti va animatsiyalari bilan. Ular joyiga qarab o'z ishi bilan band:
+  - bobolar va buvilar skameyka va tapchanlarda o'tiradi; buvilar, yoshlar va bobolar davra bo'lib suhbatlashadi;
+  - sotuvchilar rastalar ortida savdo qiladi (do'kondor mollarni teradi, oshpaz qozonda palov kavlaydi);
+  - dehqonlar dalada ketmon bilan ishlaydi yoki qop ko'tarib yuradi; quruvchilar bolg'a uradi, quti tashiydi;
+  - bolalar to'p tepadi, sakraydi, aylanib o'ynaydi, qarsak chaladi; militsioner yo'lni boshqaradi;
+  - qolganlar yo'lak bo'ylab yuradi, telefonda gaplashadi, soatiga qaraydi, atrofga qaraydi, yonidan o'tayotgan Bolaga qo'l silkitadi.
+  - Ular hech qachon yugurish yo'laklariga chiqmaydi va asosiy qahramon o'rnini egallamaydi (testlar har bir viloyat bo'lagini tekshiradi). Kim qayerda nima qilishini `js/logic/aholi.js` joyning o'ziga qarab tanlaydi: bo'lak qayta ko'ringanda ham o'sha odam o'sha ishni qiladi.
+  - Gapirayotgan odam o'z roliga mos ovozda gapiradi (bobo — bobo ovozida, sotuvchi — sotuvchi ovozida) va gapirib turganda qo'l-boshini qimirlatadi.
+  - Telefon uchun: modellar o'yin boshlangach orqa fonda birma-bir yuklanadi (~6 MB, keyin oflayn saqlanadi), har personaj bitta tekstura va bitta chizish buyrug'i; bir vaqtda grafika sifatiga qarab 9–18 kishi harakatlanadi, uzoqdagilar kamroq yangilanadi.
+
+**Jonli muhit:** daraxt barglari, bayroqlar, atlas va gilamlar shamolda tebranadi; osmonda qushlar uchadi (Buxoroda laylaklar, Jizzaxda burgutlar); havoda viloyatga qarab gulbarglar, chang yoki paxta tolalari uchadi.
 
 **Tasvir sifati** (sozlamalarda): *past* sifatda materiallar soddaroq, soya yo'q, odamlar kamroq. *O'rta* va *yuqori* sifatda yorug'lik va aks ettirish haqiqiyroq (PBR), soyalar aniqroq. Har qanday darajada tasvir tiniq chiziladi:
 
@@ -186,7 +196,8 @@ js/render/pedestal.js menyuda qahramon ostidagi nurli halqa
 js/render/regions/    12 viloyat: binolar, osmon, odamlar, qushlar, darvoza
 js/render/kit/        qurilish to'plami: gumbaz, minora, peshtoq, uylar, daraxtlar, bozor rastalari
 js/render/atmosphere.js  osmon, tuman, yorug'lik va uzoqdagi manzara
-js/render/npc.js      mahalliy odamlar: kiyimlar, yurish va qo'l silkitish harakatlari
+js/render/npc.js      aholi: 3D personajlarni yuklash, joylash, animatsiya (AnimationMixer), soyalar
+js/logic/aholi.js     aholi: qaysi joyda qaysi personaj, qanday ish qiladi; ovoz roli
 js/render/ambient.js  qushlar va havoda uchadigan gulbarg, chang, paxta
 js/render/trackbed.js temir yo'l: relslar, shpallar, shag'al
 js/core/              o'yin holatlari, boshqaruv, ovoz va musiqa, saqlash
@@ -194,7 +205,7 @@ js/ui/                menyular, do'kon, sozlamalar, rekordlar
 js/ui/i18n.js         uch tildagi hamma matnlar
 tests/                avtomatik testlar va sinov boti
 vendor/three/         Three.js kutubxonasi va GLTFLoader
-assets/models/        Bola 3D modeli (bola.glb)
+assets/models/        Bola 3D modeli (bola.glb) va aholi modellari (aholi/*.glb, index.json — kliplar)
 assets/               shrift va ilova belgilari
 tools/                server, GLB ni yengillashtirish, o'lchov sahifasi
 ```

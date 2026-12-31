@@ -52,7 +52,7 @@ export class Scenery {
     kit.pre = prep(def.sky); kit.tunnel = def.K.tunnel?.mood ? TUNNELS[def.K.tunnel.mood] : null;
     kit.sky = yield* skylineSteps(def.skyline, i * 7 + 3);
     kit.env = envMap(this.stage.renderer, kit.pre); yield;
-    yield* this.people.steps(key, def.people);
+    yield* this.people.steps(key);
     for (const name of Object.keys(def.scenes)) {
       const list = def.scenes[name]; kit.v[name] = [];
       for (let k = 0; k < list.length; k++) {

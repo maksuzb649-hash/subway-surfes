@@ -78,7 +78,8 @@ export function people(b, r, s, from, to, n, o = {}) {
 }
 /** Bir guruh suhbatlashayotgan odamlar (bir-biriga qarab) */
 export function group(b, r, x, z, n = 3, y = 0.32) {
-  for (let i = 0; i < n; i++) { const a = i / n * TAU + r.range(-0.3, 0.3); b.npc(x + Math.sin(a) * 0.65, z + Math.cos(a) * 0.65, { y, mode: r.chance(0.5) ? 3 : 0, ry: a + Math.PI }); }
+  const grp = Math.abs(Math.round(x * 37 + z * 101)) + 1;      // davra raqami: bir davradagilar bir xil odamlar bo'ladi
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + r.range(-0.3, 0.3); b.npc(x + Math.sin(a) * 0.65, z + Math.cos(a) * 0.65, { y, mode: r.chance(0.5) ? 3 : 0, ry: a, role: 'talk', grp }); }
 }
 
 // ---------- Yo'l ustidagi bezaklar (balandligi ≥ 10,4 m: jetpak va poyezd tomiga xalal bermaydi) ----------

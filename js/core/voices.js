@@ -78,9 +78,12 @@ export class Voices {
   }
 
   /** Gapni aytish (yuklangan bo'lsa darhol, bo'lmasa yuklangach — agar hali o'rinli bo'lsa) */
-  say(line, opts) {
+  say(line, opts, who) {
     const file = lineFile(line.id), born = this.A.ctx?.currentTime ?? 0;
-    this.load(file).then((buf) => { if (buf && this.on && !this.cur && !this.paused && (this.A.ctx.currentTime - born) < 1.5) this.start(buf, opts); });
+    this.load(file).then((buf) => {
+      if (!buf || !this.on || this.cur || this.paused || (this.A.ctx.currentTime - born) >= 1.5) return;
+      const len = this.start(buf, opts); if (len && who) this.onsay?.(who, len);    // o'sha odam gapirayotgandek qimirlaydi
+    });
   }
 
   /**
@@ -98,8 +101,10 @@ export class Voices {
       const p = near?.find((n) => n.z > -15 && n.z < -5 && !this.used.has(n.id));
       if (p) {
         this.used.add(p.id); if (this.used.size > 64) this.used.delete(this.used.values().next().value);
-        const line = Math.random() < 0.7 ? this.picker.pick(setting, 'greet', p.f ? 'f' : 'm') : null;
-        if (line) { this.say(line, { pan: p.x / 6, vol: 0.95 }); this.next = wait(GAP.greet); this.amb = Math.max(this.amb, 7); return; }
+        // Gapiradigan odamning o'z roli (bobo, buvi, sotuvchi, quruvchi...) bo'yicha; fayli bo'lmasa — jinsiga mos salom
+        const own = p.role && this.picker.avail(p.role).length ? this.picker.line(p.role) : null;
+        const line = own || (Math.random() < 0.7 && !p.kid ? this.picker.pick(setting, 'greet', p.f ? 'f' : 'm') : null);
+        if (line) { this.say(line, { pan: p.x / 6, vol: 0.95 }, p.id); this.next = wait(GAP.greet); this.amb = Math.max(this.amb, 7); return; }
       }
       this.next = 0.8;   // hozir yaqinda hech kim yo'q — birozdan keyin yana qaraymiz
     }

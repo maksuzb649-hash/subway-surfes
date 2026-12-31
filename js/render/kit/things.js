@@ -138,6 +138,8 @@ export function stall(b, r, kind = 'fruit', w = 3.6) {
   else if (kind === 'knives') { g((x) => { b.box(x, top + 0.01, -0.6, 0.06, 0.02, 0.3, { c: 0xdfe6ea, gloss: 0.9, metal: 1 }); b.box(x, top + 0.01, -0.38, 0.07, 0.04, 0.16, { c: r.pick([0x5a2a1a, 0xe8d6b0, 0x1a1a1a]) }); }); hanging(b, 0, 1.0, -d + 0.25, w - 0.8, 1.2, L.CARVE); }
   else if (kind === 'hats') g((x) => { b.lathe(x, top, -0.6, [[0.16, 0, 0x15151c], [0.16, 0.08], [0.13, 0.13], [0.02, 0.16]], 8, { c: 0x15151c }); b.ball(x, top + 0.07, -0.44, 0.03, 0.04, 0.01, { seg: 4, rows: 3, c: 0xf7f3e6 }); });
   else if (kind === 'flowers') g((x) => { b.cyl(x, top, -0.6, 0.15, 0.12, 0.25, 6, { c: 0x7a5a3a }); bush(b, x, top + 0.2, -0.6, 0.25, r, 0xc2185b, r.pick([0xff4f7b, 0xffd23f, 0xffffff, 0xff8a1f])); });
+  // Sotuvchi: rasta ortida, yo'lga qarab savdo qiladi (tasodif ishlatilmaydi — bozor manzarasi o'zgarmaydi)
+  b.npc(w * 0.16, -1.45, { ry: Math.PI, role: 'seller', kind });
 }
 
 /** So'ri: gilam to'shalgan supacha, xontaxta va choynak */
