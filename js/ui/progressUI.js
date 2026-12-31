@@ -4,13 +4,15 @@ import { HEROES, ITEMS } from '../config.js';
 import { STAGES } from '../logic/difficulty.js';
 import { MISSIONS, ACHIEVEMENTS, COSMETICS, SLOT_IDS, DAILY, missionGoal, dailyFor, dailyGoal, xpNeed, syncDaily, buyCosmetic, equip, cosmetic } from '../logic/progress.js';
 import { heroName } from './i18n.js';
-import { itemText } from './text.js';
+import { itemText, regionText } from './text.js';
+import { REGIONS } from '../logic/regions.js';
 
 // Missiyalar, yutuqlar, inventar va statistika ekranlari. Hamma tugma haqiqiy amal bajaradi.
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const icon = (name) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'ic'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', `#i-${name}`); s.append(u); return s; };
+const tileIcon = (name) => { const d = el('div', 'tile-ic'); d.append(icon(name)); return d; };
 const bar = (k) => { const b = el('span', 'pbar'), i = el('i'); i.style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`; b.append(i); return b; };
 
 /** Missiya matni: "Bitta yugurishda 500 m yuguring" */
@@ -28,7 +30,7 @@ function levelCard(p) {
   c.append(el('b', '', t('levelN', { n: p.level })), bar(p.xp / need), el('small', '', t('xpOf', { a: fmt(p.xp), b: fmt(need) })));
   return c;
 }
-function reward(coins, xp) { const r = el('span', 'rw'); r.append(icon('coin'), fmt(coins)); if (xp) r.append(el('em', '', ` +${fmt(xp)} XP`)); return r; }
+function reward(coins, xp) { const r = el('span', 'rw'), a = el('span'); a.append(icon('coin'), fmt(coins)); r.append(a); if (xp) r.append(el('em', '', `+${fmt(xp)} XP`)); return r; }
 
 export class ProgressUI {
   constructor(ui) { this.ui = ui; this.tab = 'missions'; }
@@ -65,46 +67,86 @@ export class ProgressUI {
     box.replaceChildren(...nodes); box.scrollTop = 0;
   }
 
-  // ---------- Inventar ----------
-  inventory() {
-    const p = this.p, d = this.ui.save.data, box = $('inventoryList'), top = box.scrollTop; this.ui.coins();
-    const nodes = [levelCard(p)];
+  // ---------- Kosmetika kartalari (do'konning "Aksessuarlar" bo'limi va inventar uchun umumiy) ----------
+  cosmetics(refresh) {
+    const p = this.p, d = this.ui.save.data, nodes = [];
     for (const slot of SLOT_IDS) {
       nodes.push(el('p', 'sub', t({ trail: 'trails', step: 'steps', hat: 'hats' }[slot])));
       for (const c of COSMETICS.filter((k) => k.slot === slot)) {
         const own = p.cos.own.includes(c.id), on = p.cos.on[slot] === c.id, name = t(`c.${c.id}`);
-        const card = el('div', `card item cos${on ? ' on' : ''}`), m = el('div');
+        const card = el('div', `card item cos${on ? ' on' : ''}`), m = el('div'), h3 = el('h3', '', name); card.dataset.k = c.id;
+        if (own) h3.append(' ', el('span', 'tag own', t('ownedT')));
         const note = c.level ? t('unlockLevel', { n: c.level }) : c.ach ? t('unlockAch', { name: t(`a.${c.ach}`) }) : '';
-        m.append(el('h3', '', name), el('p', '', [slot === 'hat' ? t('hatNote') : '', !own ? note : ''].filter(Boolean).join('. ')));
+        m.append(h3, el('p', '', [t(`cd.${slot}`), slot === 'hat' ? t('hatNote') : ''].filter(Boolean).join(' ')));
         let b;
         if (own) {
-          b = el('button', `btn ${on ? 'on' : ''}`, on ? t('equipped') : t('equip')); b.setAttribute('aria-pressed', String(on));
-          b.addEventListener('click', () => { this.ui.audio.unlock(); equip(p, c.id); this.ui.save.write(); this.ui.audio.play('click'); this.ui.toast(t(p.cos.on[slot] === c.id ? 'equippedT' : 'removedT', { name })); this.ui.on.cosmetics?.(); this.inventory(); });
+          b = el('button', `btn ${on ? 'on' : 'gold'}`); b.append(...(on ? [icon('check'), t('equipped')] : [t('equip')])); b.setAttribute('aria-pressed', String(on));
+          b.addEventListener('click', () => { this.ui.audio.unlock(); equip(p, c.id); this.ui.save.write(); this.ui.audio.play('click'); this.ui.toast(t(p.cos.on[slot] === c.id ? 'equippedT' : 'removedT', { name })); this.ui.on.cosmetics?.(); refresh(); });
         } else if (c.cost) {
           b = el('button', 'btn buy'); b.append(icon('coin'), fmt(c.cost)); b.setAttribute('aria-label', t('price', { label: name, n: fmt(c.cost) }));
           b.addEventListener('click', () => {
             this.ui.audio.unlock(); const r = buyCosmetic(p, c.id, d.coins);
-            if (r.ok) { d.coins -= r.cost; this.ui.save.write(); this.ui.audio.play('buy'); this.ui.toast(t('boughtT', { name }), true); this.ui.on.cosmetics?.(); this.inventory(); }
+            if (r.ok) { d.coins -= r.cost; this.ui.save.write(); this.ui.audio.play('buy'); this.ui.toast(t('boughtT', { name }), true); this.ui.on.cosmetics?.(); refresh(); }
             else { this.ui.audio.play('deny'); this.ui.toast(t('needCoins', { n: fmt(r.need || 0) })); }
           });
-        } else { b = el('span', 'lock'); b.append(icon('cup')); b.setAttribute('aria-hidden', 'true'); }     // faqat daraja yoki yutuq bilan ochiladi — tugma emas
-        card.append(icon(SLOT_ICON[slot]), m, b); nodes.push(card);
+        } else { b = el('div', 'lock'); b.append(icon('lock'), el('span', '', note)); }      // faqat daraja yoki yutuq bilan ochiladi — bu tugma emas
+        card.append(tileIcon(SLOT_ICON[slot]), m, b); nodes.push(card);
       }
     }
+    return nodes;
+  }
+
+  // ---------- Inventar: bor narsalar va kiyilganlari ----------
+  inventory() {
+    const p = this.p, d = this.ui.save.data, box = $('inventoryList'), top = box.scrollTop; this.ui.coins();
+    const nodes = [levelCard(p), ...this.cosmetics(() => this.inventory())];
     nodes.push(el('p', 'sub', t('itemsInv')));
-    for (const k in ITEMS) { const it = itemText(k), c = el('div', 'card item'), m = el('div'); m.append(el('h3', '', it.name), el('p', '', `${it.note}. ${t('haveN', { n: d.items[k] })}`)); c.append(icon(it.icon), m); nodes.push(c); }
+    for (const k in ITEMS) { const it = itemText(k), c = el('div', 'card item'), m = el('div'); m.append(el('h3', '', it.name), el('p', '', `${it.note}.`)); c.append(tileIcon(it.icon), m, el('span', 'tag', t('haveN', { n: d.items[k] }))); nodes.push(c); }
     box.replaceChildren(...nodes); box.scrollTop = top;
   }
 
-  // ---------- Statistika va tarix (Rekordlar ekranida) ----------
+  // ---------- Statistika va tarix (Rekordlar ekrani). Hamma qiymat saqlangan ma'lumotdan ----------
   stats() {
-    const p = this.p, L = p.life, B = p.best, nodes = [levelCard(p), el('p', 'sub', t('statsT'))];
+    const p = this.p, d = this.ui.save.data, L = p.life, B = p.best, nodes = [];
+    // asosiy to'rt ko'rsatkich
+    const big = el('div', 'big4');
+    for (const [ic, key, v] of [['crown', 'bestDist', t('meters', { n: fmt(d.best) })], ['star', 'bestScore', fmt(d.bestScore)], ['coin', 'totalCoins', fmt(d.stats.coins)], ['flag', 'runs', fmt(d.stats.runs)]]) {
+      const c = el('div', 'card bigstat'); c.append(icon(ic), el('small', '', t(key)), el('b', '', v)); big.append(c);
+    }
+    nodes.push(big, levelCard(p));
+    // viloyatlar: qaysilariga borilgan
+    const rc = el('div', 'card'), head = el('div', 'cardhead'), hb = el('b'); hb.append(icon('pin'), t('regionsT'));
+    head.append(hb, el('span', '', `${p.regions.length} / ${REGIONS.length}`)); rc.append(head);
+    const grid = el('div', 'regions');
+    for (const k of REGIONS) {
+      const r = regionText(k), on = p.regions.includes(k), g = el('div', `rg${on ? ' on' : ''}`), i = el('i'), ic = icon(on ? '' : 'lock');
+      if (on) { ic.querySelector('use').setAttribute('href', `#e-${k}`); g.style.setProperty('--accent', r.color); }
+      i.append(ic); g.append(i, el('span', '', r.name)); g.title = r.name; grid.append(g);
+    }
+    rc.append(grid); nodes.push(rc);
+    // yutuqlar: halqa va ko'rish tugmasi (Missiyalar ekranining "Yutuqlar" bo'limini ochadi)
+    const got = p.ach.length, ac = el('div', 'card achsum'), ring = el('div', 'ring');
+    ring.innerHTML = '<svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="32"/><circle cx="38" cy="38" r="32" pathLength="100" stroke-dasharray="100"/></svg>';
+    ring.querySelectorAll('circle')[1].style.strokeDashoffset = String(100 - got / ACHIEVEMENTS.length * 100); ring.append(el('b', '', `${got}/${ACHIEVEMENTS.length}`));
+    const view = el('button', 'btn gold'); view.append(icon('cup'), t('achView'));
+    view.addEventListener('click', () => { this.ui.audio.unlock(); this.ui.audio.play('click'); this.next = 'ach'; this.ui.on.open('missions'); });
+    ac.append(ring, el('b', '', t('achievements')), view); nodes.push(ac);
+    // oxirgi yugurishlar grafigi
+    const hist = p.history.slice(0, 15).reverse();
+    if (hist.length >= 2) {
+      const cc = el('div', 'card'), ch = el('div', 'cardhead'), cb = el('b'), max = Math.max(...hist.map((r) => r.m)), chart = el('div', 'chart');
+      cb.append(icon('chart'), t('chartT')); ch.append(cb, el('span', '', t('meters', { n: fmt(max) }))); cc.append(ch);
+      hist.forEach((r, i) => { const b = el('i', r.m === max ? 'best' : ''); b.style.height = `${Math.max(4, r.m / max * 100)}%`; b.style.animationDelay = `${i * 0.03}s`; b.title = t('meters', { n: fmt(r.m) }); chart.append(b); });
+      const note = el('div', 'chartnote'); note.append(el('span', '', t('older')), el('span', '', t('newer')));
+      cc.append(chart, note); nodes.push(cc);
+    }
+    // batafsil statistika
+    nodes.push(el('p', 'sub', t('statsT')));
     const h = Math.floor(L.time / 3600), mi = Math.floor(L.time % 3600 / 60);
     const rows = [
-      ['sx.jumps', fmt(L.jumps)], ['sx.slides', fmt(L.slides)], ['sx.powers', fmt(L.powers)], ['sx.perfect', fmt(L.perfect)], ['sx.near', fmt(L.near)], ['sx.smashed', fmt(L.smashed)],
-      ['sx.eventsOk', fmt(L.eventsOk)], ['sx.gems', fmt(L.gems)], ['sx.doppi', fmt(L.doppi)], ['sx.combo', fmt(B.combo)], ['sx.clean', t('meters', { n: fmt(B.clean) })],
-      ['sx.stage', B.stage ? t(`st.${STAGES[Math.min(5, B.stage - 1)].id}`) : '—'], ['sx.regions', `${p.regions.length} / 12`], ['sx.missions', fmt(L.missions)],
-      ['sx.ach', `${p.ach.length} / ${ACHIEVEMENTS.length}`], ['sx.time', h ? t('hm', { h, m: mi }) : t('mOnly', { m: mi })],
+      ['sx.passed', fmt(L.passed)], ['sx.powers', fmt(L.powers)], ['sx.jumps', fmt(L.jumps)], ['sx.slides', fmt(L.slides)], ['sx.perfect', fmt(L.perfect)], ['sx.near', fmt(L.near)],
+      ['sx.smashed', fmt(L.smashed)], ['sx.eventsOk', fmt(L.eventsOk)], ['sx.gems', fmt(L.gems)], ['sx.doppi', fmt(L.doppi)], ['sx.combo', fmt(B.combo)], ['sx.clean', t('meters', { n: fmt(B.clean) })],
+      ['sx.stage', B.stage ? t(`st.${STAGES[Math.min(5, B.stage - 1)].id}`) : '—'], ['totalDist', t('meters', { n: fmt(d.stats.meters) })], ['sx.missions', fmt(L.missions)], ['sx.time', h ? t('hm', { h, m: mi }) : t('mOnly', { m: mi })],
     ];
     const g = el('div', 'stats'); for (const [k, v] of rows) { const c = el('div'); c.append(el('small', '', t(k)), el('b', '', v)); g.append(c); }
     nodes.push(g);
@@ -116,7 +158,7 @@ export class ProgressUI {
         nodes.push(c);
       }
     }
-    nodes.push(el('p', 'sub', t('recordsT')));
+    if (d.records.length) nodes.push(el('p', 'sub', t('recordsT')));
     return nodes;
   }
 

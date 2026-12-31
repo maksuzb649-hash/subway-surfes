@@ -10,7 +10,7 @@ const PIVOT = 0.85, TAU = Math.PI * 2, N = 20;
 const { sin, cos, max, abs, exp, PI } = Math;
 
 /** Koddan yasalgan qahramonlar (Jasur, Nilufar va boshqalar): harakatlari formulalar bilan hisoblanadi. */
-class ToonRig {
+export class ToonRig {
   constructor(material) {
     this.group = new THREE.Group();
     this.pivot = new THREE.Group(); this.pivot.position.y = PIVOT;

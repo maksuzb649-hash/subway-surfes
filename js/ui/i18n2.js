@@ -118,6 +118,11 @@ const PROG = {
     'sx.near': 'Xavfli chetlanishlar', 'sx.eventsOk': 'Toza o\'tilgan hodisalar', 'sx.gems': 'Javohirlar', 'sx.doppi': 'Oltin do\'ppilar', 'sx.time': 'O\'yin vaqti', 'sx.regions': 'Viloyatlar', 'sx.combo': 'Eng katta kombo',
     'sx.clean': 'Eng uzun toza masofa', 'sx.missions': 'Bajarilgan missiyalar', 'sx.ach': 'Yutuqlar', 'sx.smashed': 'Uchirilgan to\'siqlar', 'sx.stage': 'Eng yuqori bosqich', hm: '{h} soat {m} daq.', mOnly: '{m} daq.',
     weather: 'Ob-havo effektlari',
+    tabPowers: 'Bonuslar', tabHeroes: 'Qahramonlar', tabStyle: 'Aksessuarlar', tabItems: 'Maxsus', ownedT: 'Sizda bor', instant: 'Darhol',
+    'r.common': 'ODDIY', 'r.rare': 'NOYOB', 'r.epic': 'EPIK', 'r.legendary': 'AFSONAVIY',
+    secSound: 'Ovoz va musiqa', secLang: 'Til', secGraphics: 'Grafika', secControls: 'Boshqaruv va o\'yin', secData: 'Ma\'lumotlar',
+    bestDist: 'Eng uzun masofa', regionsT: 'Viloyatlar bo\'ylab', achView: 'Ko\'rish', chartT: 'Oxirgi yugurishlar', older: 'Avvalgi', newer: 'Oxirgi',
+    'sx.passed': 'Chetlab o\'tilgan to\'siqlar', 'cd.trail': 'Yugurganingizda orqangizda iz qoladi.', 'cd.step': 'Har qadamda oyoq ostidan uchqun chiqadi.', 'cd.hat': 'Boshga kiyiladi.',
   },
   en: {
     missions: 'MISSIONS', inventory: 'INVENTORY', achievements: 'ACHIEVEMENTS', tabMissions: 'Missions', tabAch: 'Achievements',
@@ -144,6 +149,11 @@ const PROG = {
     'sx.near': 'Close calls', 'sx.eventsOk': 'Events cleared', 'sx.gems': 'Gems', 'sx.doppi': 'Golden doppi', 'sx.time': 'Time played', 'sx.regions': 'Regions', 'sx.combo': 'Best combo',
     'sx.clean': 'Longest clean run', 'sx.missions': 'Missions completed', 'sx.ach': 'Achievements', 'sx.smashed': 'Obstacles smashed', 'sx.stage': 'Highest stage', hm: '{h} h {m} min', mOnly: '{m} min',
     weather: 'Weather effects',
+    tabPowers: 'Power-ups', tabHeroes: 'Characters', tabStyle: 'Accessories', tabItems: 'Special', ownedT: 'Owned', instant: 'Instant',
+    'r.common': 'COMMON', 'r.rare': 'RARE', 'r.epic': 'EPIC', 'r.legendary': 'LEGENDARY',
+    secSound: 'Sound and music', secLang: 'Language', secGraphics: 'Graphics', secControls: 'Controls and gameplay', secData: 'Data',
+    bestDist: 'Best distance', regionsT: 'Across the regions', achView: 'View', chartT: 'Recent runs', older: 'Older', newer: 'Latest',
+    'sx.passed': 'Obstacles avoided', 'cd.trail': 'Leaves a trail behind you as you run.', 'cd.step': 'Sparks fly from your feet with every step.', 'cd.hat': 'Worn on the head.',
   },
   ru: {
     missions: 'ЗАДАНИЯ', inventory: 'ИНВЕНТАРЬ', achievements: 'ДОСТИЖЕНИЯ', tabMissions: 'Задания', tabAch: 'Достижения',
@@ -170,6 +180,11 @@ const PROG = {
     'sx.near': 'На волоске', 'sx.eventsOk': 'Чистые события', 'sx.gems': 'Самоцветы', 'sx.doppi': 'Золотые доппи', 'sx.time': 'Время в игре', 'sx.regions': 'Области', 'sx.combo': 'Лучшее комбо',
     'sx.clean': 'Самый длинный чистый отрезок', 'sx.missions': 'Выполнено заданий', 'sx.ach': 'Достижения', 'sx.smashed': 'Разбито препятствий', 'sx.stage': 'Высший этап', hm: '{h} ч {m} мин', mOnly: '{m} мин',
     weather: 'Погодные эффекты',
+    tabPowers: 'Усилители', tabHeroes: 'Персонажи', tabStyle: 'Аксессуары', tabItems: 'Особое', ownedT: 'Есть', instant: 'Сразу',
+    'r.common': 'ОБЫЧНЫЙ', 'r.rare': 'РЕДКИЙ', 'r.epic': 'ЭПИЧЕСКИЙ', 'r.legendary': 'ЛЕГЕНДАРНЫЙ',
+    secSound: 'Звук и музыка', secLang: 'Язык', secGraphics: 'Графика', secControls: 'Управление и игра', secData: 'Данные',
+    bestDist: 'Лучшая дистанция', regionsT: 'По областям', achView: 'Смотреть', chartT: 'Последние забеги', older: 'Раньше', newer: 'Последний',
+    'sx.passed': 'Обойдено препятствий', 'cd.trail': 'За вами остаётся след во время бега.', 'cd.step': 'Из-под ног летят искры при каждом шаге.', 'cd.hat': 'Надевается на голову.',
   },
 };
 for (const k in PROG) Object.assign(MORE[k], PROG[k]);

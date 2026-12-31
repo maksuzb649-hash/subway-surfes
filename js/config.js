@@ -1,6 +1,6 @@
 // O'yinning barcha sozlamalari shu yerda: o'lchamlar metrda, vaqt soniyada.
 
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 
 // --- Yo'l o'lchamlari ---
 export const LANE_W = 2.6;
@@ -178,12 +178,13 @@ export const ITEMS = {
 export const BOOST_TIME = 7;
 
 // --- Qahramonlar ---
+// rarity — kamyoblik (narxiga qarab): common — oddiy, rare — noyob, epic — epik, legendary — afsonaviy
 export const HEROES = [
-  { id: 'bola',     name: 'Bola',     cost: 0,    note: "Do'ppi kiygan, sport kiyimli toshkentlik bola", model: true },
-  { id: 'jasur',    name: 'Jasur',    cost: 0,    note: "Chorsu ko'chalarining eng chaqqon yuguruvchisi" },
-  { id: 'nilufar',  name: 'Nilufar',  cost: 500,  note: "Atlas ko'ylak kiygan, shamoldan tez qiz" },
-  { id: 'sardor',   name: 'Sardor',   cost: 1200, note: 'Mahalla jamoasining futbolchisi' },
-  { id: 'polvon',   name: 'Polvon',   cost: 2500, note: "Kurash ustasi: baquvvat, lekin yengil yuguradi" },
-  { id: 'zuhra',    name: 'Zuhra',    cost: 4500, note: 'Yulduzlarga uchishni orzu qilgan fazogir' },
-  { id: 'temirjon', name: 'Temirjon', cost: 8000, note: "Koshinkor ustalar yasagan robot" },
+  { id: 'bola',     name: 'Bola',     cost: 0,    rarity: 'common', note: "Do'ppi kiygan, sport kiyimli toshkentlik bola", model: true },
+  { id: 'jasur',    name: 'Jasur',    cost: 0,    rarity: 'common', note: "Chorsu ko'chalarining eng chaqqon yuguruvchisi" },
+  { id: 'nilufar',  name: 'Nilufar',  cost: 500,  rarity: 'rare', note: "Atlas ko'ylak kiygan, shamoldan tez qiz" },
+  { id: 'sardor',   name: 'Sardor',   cost: 1200, rarity: 'rare', note: 'Mahalla jamoasining futbolchisi' },
+  { id: 'polvon',   name: 'Polvon',   cost: 2500, rarity: 'epic', note: "Kurash ustasi: baquvvat, lekin yengil yuguradi" },
+  { id: 'zuhra',    name: 'Zuhra',    cost: 4500, rarity: 'epic', note: 'Yulduzlarga uchishni orzu qilgan fazogir' },
+  { id: 'temirjon', name: 'Temirjon', cost: 8000, rarity: 'legendary', note: "Koshinkor ustalar yasagan robot" },
 ];

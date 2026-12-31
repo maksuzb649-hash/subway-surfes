@@ -32,22 +32,22 @@
 <!-- Asosiy menyu -->
 <section class="screen" id="menu">
   <header class="top">
-    <div class="plate" id="menuBest"><small data-t="record">Rekord</small><b>0 m</b></div>
+    <div class="plate best" id="menuBest"><svg class="ic"><use href="#i-crown"/></svg><small class="sr" data-t="record">Rekord</small><b>0 m</b></div>
     <button class="plate lvl" id="menuLevel"><small></small><span class="pbar"><i></i></span></button>
     <div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div>
   </header>
   <div class="logo-slot"></div>
-  <nav class="menu-nav">
-    <button class="btn play" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg><span data-t="play">O'YNASH</span></button>
-    <div class="grid2">
-      <button class="btn tile" id="btnHeroes"><svg class="ic"><use href="#i-hero"/></svg><span data-t="heroes">QAHRAMONLAR</span></button>
-      <button class="btn tile" id="btnShop"><svg class="ic"><use href="#i-shop"/></svg><span data-t="shop">DO'KON</span></button>
-      <button class="btn tile" id="btnSettings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="settings">SOZLAMALAR</span></button>
-      <button class="btn tile" id="btnRecords"><svg class="ic"><use href="#i-cup"/></svg><span data-t="records">REKORDLAR</span></button>
-      <button class="btn tile" id="btnMissions"><svg class="ic"><use href="#i-task"/></svg><span data-t="missions">MISSIYALAR</span><i class="dot" id="missionDot" hidden></i></button>
-      <button class="btn tile" id="btnInventory"><svg class="ic"><use href="#i-bag"/></svg><span data-t="inventory">INVENTAR</span></button>
-    </div>
+  <nav class="menu-side left">
+    <button class="btn side-btn" id="btnMissions"><svg class="ic"><use href="#i-task"/></svg><span data-t="missions">MISSIYALAR</span><i class="dot" id="missionDot" hidden></i></button>
+    <button class="btn side-btn" id="btnRecords"><svg class="ic"><use href="#i-cup"/></svg><span data-t="records">REKORDLAR</span></button>
+    <button class="btn side-btn" id="btnSettings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="settings">SOZLAMALAR</span></button>
   </nav>
+  <nav class="menu-side right">
+    <button class="btn side-btn" id="btnHeroes"><svg class="ic"><use href="#i-hero"/></svg><span data-t="heroes">QAHRAMONLAR</span></button>
+    <button class="btn side-btn" id="btnShop"><svg class="ic"><use href="#i-shop"/></svg><span data-t="shop">DO'KON</span></button>
+    <button class="btn side-btn" id="btnInventory"><svg class="ic"><use href="#i-bag"/></svg><span data-t="inventory">INVENTAR</span></button>
+  </nav>
+  <div class="menu-play"><button class="btn play" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg><span data-t="play">O'YNASH</span></button></div>
 </section>
 
 <!-- Qahramonlar -->
@@ -59,11 +59,13 @@
   </header>
   <button class="btn round arrow prev" id="heroPrev" aria-label="Oldingi qahramon" data-t-aria="prevHero"><svg class="ic"><use href="#i-back"/></svg></button>
   <button class="btn round arrow next" id="heroNext" aria-label="Keyingi qahramon" data-t-aria="nextHero"><svg class="ic flip"><use href="#i-back"/></svg></button>
-  <div class="card hero-card">
-    <div class="dots" id="heroDots"></div>
-    <h3 id="heroName"></h3>
-    <p id="heroNote"></p>
-    <button class="btn wide" id="heroAct"></button>
+  <div class="hero-bottom">
+    <div class="hero-strip" id="heroStrip" role="listbox" aria-label="Qahramonlar" data-t-aria="heroes"></div>
+    <div class="card hero-card" id="heroCard">
+      <div class="hhead"><h3 id="heroName"></h3><span class="rarity" id="heroRarity"></span></div>
+      <p id="heroNote"></p>
+      <button class="btn wide" id="heroAct"></button>
+    </div>
   </div>
 </section>
 
@@ -74,6 +76,12 @@
     <h2 data-t="shop">DO'KON</h2>
     <div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div>
   </header>
+  <div class="tabs col" role="tablist" id="shopTabs">
+    <button role="tab" data-tab="powers"><svg class="ic"><use href="#i-bolt"/></svg><span data-t="tabPowers">Bonuslar</span></button>
+    <button role="tab" data-tab="heroes"><svg class="ic"><use href="#i-hero"/></svg><span data-t="tabHeroes">Qahramonlar</span></button>
+    <button role="tab" data-tab="style"><svg class="ic"><use href="#i-hat"/></svg><span data-t="tabStyle">Aksessuarlar</span></button>
+    <button role="tab" data-tab="items"><svg class="ic"><use href="#i-heart"/></svg><span data-t="tabItems">Maxsus</span></button>
+  </div>
   <div class="scroll" id="shopList"></div>
 </section>
 
@@ -121,9 +129,9 @@
   <div class="hud-top">
     <button class="btn pause" id="btnPause"><svg class="ic"><use href="#i-pause"/></svg><span data-t="pause">PAUZA</span></button>
     <div class="hud-stats">
-      <div class="plate stat score" id="hudScoreBox"><small data-t="score">OCHKO</small><b><span id="hudScore">0</span><i class="x2" id="hudX2" hidden>×2</i></b></div>
-      <div class="plate stat"><small data-t="distance">MASOFA</small><b id="hudDist">0 m</b></div>
-      <div class="plate stat gold" id="hudCoinBox"><small data-t="coins">TANGALAR</small><b><svg class="ic"><use href="#i-coin"/></svg><span id="hudCoins">0</span></b></div>
+      <div class="plate stat score" id="hudScoreBox"><svg class="ic"><use href="#i-star"/></svg><small data-t="score">OCHKO</small><b><span id="hudScore">0</span><i class="x2" id="hudX2" hidden>×2</i></b></div>
+      <div class="plate stat"><svg class="ic"><use href="#i-flag"/></svg><small data-t="distance">MASOFA</small><b id="hudDist">0 m</b></div>
+      <div class="plate stat gold" id="hudCoinBox"><svg class="ic"><use href="#i-coin"/></svg><small data-t="coins">TANGALAR</small><b><span id="hudCoins">0</span></b></div>
     </div>
   </div>
   <div class="plate region-chip" id="regionChip"><svg class="ic"><use href="#e-samarqand"/></svg><span>Samarqand</span></div>
@@ -137,6 +145,7 @@
   <div class="powers" id="powers"></div>
   <div class="next-stop" id="regionNext" aria-live="polite"><svg class="ic"><use href="#e-buxoro"/></svg><span></span><i></i></div>
   <div class="region" id="region" aria-live="polite">
+    <div class="band"></div>
     <div class="medal"><svg><use href="#e-samarqand"/></svg></div>
     <div class="orn"><small data-t="welcome">XUSH KELIBSIZ,</small></div>
     <b></b>
@@ -153,21 +162,25 @@
 <!-- Pauza -->
 <section class="screen veil" id="pause">
   <div class="card panel">
-    <h2 data-t="pause">PAUZA</h2>
+    <div class="ptitle" data-t="pause">PAUZA</div>
+    <div class="pause-sum" id="pauseSum"></div>
     <button class="btn play" id="btnResume"><svg class="ic"><use href="#i-play"/></svg><span data-t="resume">DAVOM ETISH</span></button>
-    <button class="btn wide" id="btnPauseRestart"><svg class="ic"><use href="#i-again"/></svg><span data-t="restart">QAYTA BOSHLASH</span></button>
-    <button class="btn wide" id="btnPauseSettings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="settings">SOZLAMALAR</span></button>
-    <button class="btn wide" id="btnPauseMenu"><svg class="ic"><use href="#i-home"/></svg><span data-t="mainMenu">ASOSIY MENYU</span></button>
+    <div class="btnrow">
+      <button class="btn" id="btnPauseRestart"><svg class="ic"><use href="#i-again"/></svg><span data-t="restart">QAYTA BOSHLASH</span></button>
+      <button class="btn" id="btnPauseSettings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="settings">SOZLAMALAR</span></button>
+      <button class="btn" id="btnPauseMenu"><svg class="ic"><use href="#i-home"/></svg><span data-t="mainMenu">ASOSIY MENYU</span></button>
+    </div>
   </div>
 </section>
 
 <!-- Yurak bilan davom etish -->
 <section class="screen veil low" id="revive">
   <div class="card panel">
-    <h2 data-t="continueQ">DAVOM ETASIZMI?</h2>
+    <div class="ptitle" data-t="continueQ">DAVOM ETASIZMI?</div>
+    <div class="heartbox"><svg class="ring2" viewBox="0 0 110 110"><circle cx="55" cy="55" r="48"/><circle id="reviveRing" cx="55" cy="55" r="48" pathLength="100" stroke-dasharray="100"/></svg><svg class="ic"><use href="#i-heart"/></svg></div>
     <p id="reviveText"></p>
     <button class="btn play heart" id="btnRevive"><svg class="ic"><use href="#i-heart"/></svg><span data-t="useHeart">YURAK ISHLATISH</span><i class="timer" id="reviveBar"></i></button>
-    <button class="btn wide" id="btnReviveNo" data-t="finish">TUGATISH</button>
+    <button class="btn wide ghost" id="btnReviveNo" data-t="finish">TUGATISH</button>
   </div>
 </section>
 
@@ -180,21 +193,22 @@
       <div class="big"><small data-t="score">OCHKO</small><b id="overScore">0</b><em id="overBestScore"></em></div>
       <div><small data-t="distance">MASOFA</small><b id="overDist">0 m</b></div>
       <div><small data-t="coins">TANGALAR</small><b><svg class="ic"><use href="#i-coin"/></svg><span id="overCoins">0</span></b></div>
-      <div><small data-t="best">ENG YAXSHI</small><b id="overBest">0 m</b></div>
+      <div><small data-t="best">ENG YAXSHI</small><b><svg class="ic"><use href="#i-crown"/></svg><span id="overBest">0 m</span></b></div>
     </div>
     <div class="gains" id="overGains" hidden><div class="xp"><b id="overLevel"></b><span class="pbar"><i id="overXpBar"></i></span><em id="overXp"></em></div><ul id="overList"></ul></div>
     <button class="btn play" id="btnAgain"><svg class="ic"><use href="#i-again"/></svg><span data-t="again">QAYTA O'YNASH</span></button>
-    <button class="btn wide" id="btnMenu"><svg class="ic"><use href="#i-home"/></svg><span data-t="mainMenu">ASOSIY MENYU</span></button>
+    <button class="btn wide ghost" id="btnMenu"><svg class="ic"><use href="#i-home"/></svg><span data-t="mainMenu">ASOSIY MENYU</span></button>
   </div>
 </section>
 
 <!-- Tasdiqlash oynasi -->
 <section class="screen veil" id="confirm" role="alertdialog" aria-labelledby="confirmTitle">
   <div class="card panel">
+    <div class="warn"><svg class="ic"><use href="#i-alert"/></svg></div>
     <h2 id="confirmTitle"></h2>
     <p id="confirmText"></p>
     <button class="btn wide danger-btn" id="confirmYes"></button>
-    <button class="btn wide" id="confirmNo" data-t="cancel">BEKOR QILISH</button>
+    <button class="btn wide ghost" id="confirmNo" data-t="cancel">BEKOR QILISH</button>
   </div>
 </section>
 
@@ -208,6 +222,31 @@
 </section>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#f08c00"/></linearGradient>
+    <linearGradient id="gGoldD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc21f"/><stop offset="1" stop-color="#c46a00"/></linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a73"/><stop offset="1" stop-color="#c41a26"/></linearGradient>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fc0ff"/><stop offset="1" stop-color="#1550c0"/></linearGradient>
+    <linearGradient id="gTeal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ff6ee"/><stop offset="1" stop-color="#0fa3a8"/></linearGradient>
+    <linearGradient id="gSilver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b8c6dc"/></linearGradient>
+  </defs>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path fill="url(#gGold)" stroke="#9c5300" stroke-width="1.3" stroke-linejoin="round" d="M3 18 1.8 7.2l5.6 4.2L12 4l4.6 7.4 5.6-4.2L21 18z"/><path fill="url(#gGoldD)" d="M3.1 18.2h17.8l-.4 3H3.5z"/><circle cx="12" cy="13.4" r="1.9" fill="#e0303f"/><circle cx="7.2" cy="15" r="1.2" fill="#3fe0d6"/><circle cx="16.8" cy="15" r="1.2" fill="#3fe0d6"/><circle cx="12" cy="4" r="1.3" fill="#fff6c4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path fill="url(#gSilver)" d="M3.5 2h2.2v20.5H3.5z"/><path fill="#fff" d="M5.7 3h14.8l-3 5 3 5H5.7z"/><path fill="#16224a" d="M5.7 3h3.6v3.3H5.7zm7.2 0h3.6v3.3h-3.6zM9.3 6.3h3.6v3.4H9.3zm7.2 0h1.6l-1 1.7.9 1.7h-1.5zM5.7 9.7h3.6V13H5.7zm7.2 0h3.6V13h-3.6z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path fill="currentColor" d="M9.8 2.5h4.4l-.9 12.5h-2.6zM12 17a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path fill="currentColor" d="M2.5 8.5h4.2L12 4v16l-5.3-4.5H2.5zM15.6 8.3a5.2 5.2 0 0 1 0 7.4l-1.5-1.5a3 3 0 0 0 0-4.4zM18.5 5.4a9.3 9.3 0 0 1 0 13.2L17 17.1a7.1 7.1 0 0 0 0-10.2z"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path fill="currentColor" d="M9 18.5a3.6 3.6 0 1 1-2-3.2V4.2L20.5 1.5v13.6a3.6 3.6 0 1 1-2-3.2V6.6L9 8.5z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.6"/><path d="M2.6 12h18.8M12 2.4c2.9 2.8 4.2 6 4.2 9.6s-1.3 6.8-4.2 9.6c-2.9-2.8-4.2-6-4.2-9.6s1.3-6.8 4.2-9.6z"/></g></symbol>
+  <symbol id="i-display" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M1.5 3.5h21v14h-21zm2.3 2.3v9.4h16.4V5.8zM8 19.5h8V22H8z"/><path fill="currentColor" d="m5.5 13.8 3.8-4.6 2.6 3 1.8-1.9 4.8 3.5z"/></symbol>
+  <symbol id="i-pad" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M7 6h10a5 5 0 0 1 5 5l.7 5.6a2.7 2.7 0 0 1-4.7 2.1L15.6 16H8.4L6 18.7a2.7 2.7 0 0 1-4.7-2.1L2 11a5 5 0 0 1 5-5zm0 3.2V11H5.2v2H7v1.8h2V13h1.8v-2H9V9.2zm9.3.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm-2.2 2.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></symbol>
+  <symbol id="i-touch" viewBox="0 0 24 24"><path fill="currentColor" d="M9.5 6.5a2 2 0 0 1 2 2v5l5 1.1c1.5.4 2.3 1.6 2 3.1l-.7 3.3c-.3 1.4-1.4 2.3-2.8 2.3H10.6c-1 0-1.8-.5-2.4-1.3l-3.6-5.3c-.9-1.4.9-2.9 2.1-1.8l.8.8V8.5a2 2 0 0 1 2-2zM3 4.5h5.2v2H3zm12.8 0H21v2h-5.2zM1 5.5l3-3v6zm22 0-3-3v6z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path fill="currentColor" d="M9 1.8h6l1 2.2h5v2.4H3V4h5zM4.8 8h14.4l-1.3 14.2H6.1zm4 2.5.5 9h1.9l-.4-9zm4.5 0-.4 9h1.9l.5-9z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.8 10 18.2 19.8 6.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M6.5 10V7.3a5.5 5.5 0 0 1 11 0V10h1.8v12.5H4.7V10zm2.6 0h5.8V7.3a2.9 2.9 0 0 0-5.8 0zm1.6 4v4.5h2.6V14z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path fill="currentColor" d="M3 13h4v8H3zm7-6h4v14h-4zm7 3h4v11h-4zM2 22.5h20V24H2z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1.5a8 8 0 0 1 8 8c0 5.4-8 13-8 13s-8-7.6-8-13a8 8 0 0 1 8-8zm0 4.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z"/></symbol>
+  <symbol id="i-flag-uz" viewBox="0 0 24 16"><path fill="#0099b5" d="M0 0h24v5.2H0z"/><path fill="#ce1126" d="M0 5.2h24v.5H0zm0 5.1h24v.5H0z"/><path fill="#fff" d="M0 5.7h24v4.6H0z"/><path fill="#1eb53a" d="M0 10.8h24V16H0z"/><circle cx="4" cy="2.6" r="1.8" fill="#fff"/><circle cx="4.7" cy="2.6" r="1.6" fill="#0099b5"/><g fill="#fff"><circle cx="7.2" cy="1.5" r=".35"/><circle cx="8.4" cy="1.5" r=".35"/><circle cx="9.6" cy="1.5" r=".35"/><circle cx="7.2" cy="2.7" r=".35"/><circle cx="8.4" cy="2.7" r=".35"/><circle cx="9.6" cy="2.7" r=".35"/><circle cx="8.4" cy="3.9" r=".35"/><circle cx="9.6" cy="3.9" r=".35"/></g></symbol>
+  <symbol id="i-flag-en" viewBox="0 0 24 16"><path fill="#012169" d="M0 0h24v16H0z"/><path stroke="#fff" stroke-width="3.2" d="M0 0l24 16M24 0 0 16"/><path stroke="#c8102e" stroke-width="1.2" d="M0 0l24 16M24 0 0 16"/><path stroke="#fff" stroke-width="5" d="M12 0v16M0 8h24"/><path stroke="#c8102e" stroke-width="3" d="M12 0v16M0 8h24"/></symbol>
+  <symbol id="i-flag-ru" viewBox="0 0 24 16"><path fill="#fff" d="M0 0h24v5.4H0z"/><path fill="#0039a6" d="M0 5.3h24v5.4H0z"/><path fill="#d52b1e" d="M0 10.6h24V16H0z"/></symbol>
   <symbol id="e-samarqand" viewBox="0 0 48 48"><g fill="currentColor"><path d="M7 44V15h3.2v29zM37.8 44V15H41v29z"/><path d="M12.5 44V22h23v22h-6.5V33.5a5 5 0 0 0-10 0V44z"/><path d="M14.5 21c0-6.5 4.2-10.4 9.5-11.5 5.3 1.1 9.5 5 9.5 11.5z"/><rect x="23.3" y="4" width="1.4" height="6"/></g></symbol>
   <symbol id="e-buxoro" viewBox="0 0 48 48"><g fill="currentColor"><path d="M18 44l3-30h6l3 30z"/><path d="M19 14h10l-1-5h-8z"/><path d="M20 9c0-3 2-5.5 4-5.5S28 6 28 9z"/><path d="M13 44h22v-2.5H13z"/><g fill="#fff" opacity=".45"><path d="M19.6 34h8.8v1.6h-8.8zM20.4 25h7.2v1.6h-7.2z"/></g></g></symbol>
   <symbol id="e-xorazm" viewBox="0 0 48 48"><g fill="currentColor"><path d="M14 44V18c0-2 4-3.4 10-3.4S34 16 34 18v26z"/><g fill="#fff" opacity=".5"><rect x="14" y="22" width="20" height="2.2"/><rect x="14" y="29" width="20" height="2.2"/><rect x="14" y="36" width="20" height="2.2"/></g><path d="M3 44V34h2v-2.5h2.2V34h2v-2.5h2.2V34H13v10zM35 44V34h2v-2.5h2.2V34h2v-2.5h2.2V34H45v10z"/></g></symbol>
@@ -230,12 +269,12 @@
   <symbol id="i-cup" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M6 2h12v2h4v3.5c0 3-1.9 5-4.7 5.3A6 6 0 0 1 13.5 16v2.5H17V22H7v-3.5h3.5V16a6 6 0 0 1-3.8-3.2C3.9 12.5 2 10.5 2 7.5V4h4zm0 4.3H4.4c0 1.9.5 3.1 1.8 3.7zm12 0V10c1.3-.6 1.6-1.8 1.6-3.7z"/></symbol>
   <symbol id="i-hero" viewBox="0 0 24 24"><path fill="currentColor" d="M6 7.2 7.3 3c2.8-1.3 6.6-1.3 9.4 0L18 7.2c-3.6-1.2-8.4-1.2-12 0zM6.2 9.2c3.5-1.2 8.1-1.2 11.6 0A5.9 5.9 0 0 1 12 15.5a5.9 5.9 0 0 1-5.8-6.3zM2.5 22.5c.4-3.9 2.7-6 6.1-6.6L12 19l3.4-3.1c3.4.6 5.7 2.7 6.1 6.6z"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21.8C5 16.7 1.5 12.8 1.5 8.3 1.5 5 4 2.5 7.1 2.5c2 0 3.7 1 4.9 2.7 1.2-1.7 2.9-2.7 4.9-2.7 3.1 0 5.6 2.5 5.6 5.8 0 4.5-3.5 8.4-10.5 13.5z"/></symbol>
-  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.500" fill="#e08a00"/><circle cx="12" cy="11.300" r="10.700" fill="#ffc52e"/><circle cx="12" cy="11.300" r="8" fill="#f0a313"/><path fill="#ffe071" d="M12 4.5l1.7 2.7 3.1-.7-.7 3.1 2.7 1.7-2.7 1.7.7 3.1-3.1-.7-1.7 2.7-1.7-2.7-3.1.7.7-3.1L5.2 11.3l2.7-1.7-.7-3.1 3.1.7z"/></symbol>
-  <symbol id="i-magnet" viewBox="0 0 24 24"><path fill="#e5322d" d="M2.5 2.5v9.3A9.4 9.4 0 0 0 12 21.5v-5.7a3.9 3.9 0 0 1-3.9-4V2.5z"/><path fill="#1f6fd6" d="M21.5 2.5v9.3A9.4 9.4 0 0 1 12 21.5v-5.7a3.9 3.9 0 0 0 3.9-4V2.5z"/><path fill="#fff" d="M2.5 2.5h5.6v4.3H2.5zM15.9 2.5h5.6v4.3h-5.6z"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="#e5ad35" d="M12 .8l9.5 3.5v7c0 5.7-3.7 9.7-9.5 12-5.8-2.3-9.5-6.3-9.5-12v-7z"/><path fill="#1a4fa8" d="M12 3.2l7.3 2.7v5.5c0 4.4-2.7 7.5-7.3 9.5-4.6-2-7.3-5.1-7.3-9.5V5.9z"/><path fill="#4fd0c4" d="M12 6.2l1.5 2.3 2.7-.6-.6 2.7L18 12l-2.4 1.5.6 2.7-2.7-.6L12 17.9l-1.5-2.3-2.7.6.6-2.7L6 12l2.4-1.4-.6-2.7 2.7.6z"/></symbol>
-  <symbol id="i-double" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.500" fill="#e08a00"/><circle cx="12" cy="11.500" r="10.500" fill="#ffc52e"/><path fill="#8f1d23" d="M4.6 7.2h6.2v5.7H6.9v1.4h3.9v2.2H4.6v-5.7h3.9V9.4H4.6zM12.2 7.2h2.7l1.2 2.5 1.2-2.5h2.6l-2.5 4.6 2.6 4.7h-2.7l-1.3-2.7-1.3 2.7h-2.6l2.6-4.7z"/></symbol>
-  <symbol id="i-jetpack" viewBox="0 0 24 24"><path fill="#ff9d2e" d="M4.5 17.5h5L7 23.5zM14.5 17.5h5L17 23.5z"/><path fill="#ffe071" d="M5.8 17.5h2.4L7 21zM15.8 17.5h2.4L17 21z"/><path fill="#17a9a6" d="M3.6 8.5h6.8v9H3.6zM13.6 8.5h6.8v9h-6.8z"/><path fill="#e5322d" d="M7 1c2.2 1.8 3.4 4.3 3.4 7.5H3.6C3.6 5.3 4.8 2.8 7 1zM17 1c2.2 1.8 3.4 4.3 3.4 7.5h-6.8C13.6 5.3 14.8 2.8 17 1z"/><path fill="#fff" d="M10.4 10.5h3.2v4h-3.2zM3.6 8.5h6.8v1.8H3.6zM13.6 8.5h6.8v1.8h-6.8z"/></symbol>
-  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#1b6fd6" stroke-width="1.6" stroke-linejoin="round" d="M14.2 1.2 4.6 13.4h6.1l-2.2 9.4 10-13.1h-6.3z"/><path fill="#fff" d="M13 3.6 7.6 11.6h3.6l-1 4.3 4.6-6.4h-3.7z" opacity=".75"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12.6" r="11" fill="#b85f00"/><circle cx="12" cy="11.6" r="11" fill="url(#gGold)"/><circle cx="12" cy="11.6" r="8.2" fill="url(#gGoldD)"/><path fill="#fff1a0" d="M12 4.6l1.6 2.6 3-.6-.6 3 2.6 1.6-2.6 1.6.6 3-3-.6-1.6 2.6-1.6-2.6-3 .6.6-3L5.4 11.2 8 9.6l-.6-3 3 .6z"/><path fill="#fff" opacity=".55" d="M5.2 8.2a8 8 0 0 1 5-4.6 1 1 0 0 1-.4 1.3 6.6 6.6 0 0 0-3.4 3.6 1 1 0 0 1-1.2-.3z"/></symbol>
+  <symbol id="i-magnet" viewBox="0 0 24 24"><path fill="#7a0d14" d="M2.5 3.3v9.3A9.4 9.4 0 0 0 12 22.3v-5.7a3.9 3.9 0 0 1-3.9-4V3.3z"/><path fill="url(#gRed)" d="M2.5 2.5v9.3A9.4 9.4 0 0 0 12 21.5v-5.7a3.9 3.9 0 0 1-3.9-4V2.5z"/><path fill="url(#gBlue)" d="M21.5 2.5v9.3A9.4 9.4 0 0 1 12 21.5v-5.7a3.9 3.9 0 0 0 3.9-4V2.5z"/><path fill="url(#gSilver)" d="M2.5 2.5h5.6v4.3H2.5zM15.9 2.5h5.6v4.3h-5.6z"/><path fill="#fff" opacity=".4" d="M3.6 8h1.6v4a7 7 0 0 0 3.4 6l-.8 1.3A8.6 8.6 0 0 1 3.6 12z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="#0b2f7a" d="M12 1.6l9.5 3.5v7c0 5.7-3.7 9.7-9.5 12-5.8-2.3-9.5-6.3-9.5-12v-7z"/><path fill="url(#gGold)" d="M12 .8l9.5 3.5v7c0 5.7-3.7 9.7-9.5 12-5.8-2.3-9.5-6.3-9.5-12v-7z"/><path fill="url(#gBlue)" d="M12 3.2l7.3 2.7v5.5c0 4.4-2.7 7.5-7.3 9.5-4.6-2-7.3-5.1-7.3-9.5V5.9z"/><path fill="url(#gTeal)" d="M12 6.4l1.5 2.3 2.7-.6-.6 2.7L18 12.2l-2.4 1.5.6 2.7-2.7-.6L12 18.1l-1.5-2.3-2.7.6.6-2.7L6 12.2l2.4-1.4-.6-2.7 2.7.6z"/><path fill="#fff" opacity=".35" d="M12 3.2l7.3 2.7v2.4C15 7 9 7.6 4.7 10.4V5.9z"/></symbol>
+  <symbol id="i-double" viewBox="0 0 24 24"><circle cx="12" cy="12.8" r="11" fill="#a84b00"/><circle cx="12" cy="11.8" r="11" fill="url(#gGold)"/><circle cx="12" cy="11.8" r="8.8" fill="none" stroke="#fff6c4" stroke-width="1.1" opacity=".8"/><path fill="#7a1018" transform="translate(0 .6)" d="M4.6 7.2h6.2v5.7H6.9v1.4h3.9v2.2H4.6v-5.7h3.9V9.4H4.6zM12.2 7.2h2.7l1.2 2.5 1.2-2.5h2.6l-2.5 4.6 2.6 4.7h-2.7l-1.3-2.7-1.3 2.7h-2.6l2.6-4.7z"/><path fill="#fff" d="M4.6 7.2h6.2v5.7H6.9v1.4h3.9v2.2H4.6v-5.7h3.9V9.4H4.6zM12.2 7.2h2.7l1.2 2.5 1.2-2.5h2.6l-2.5 4.6 2.6 4.7h-2.7l-1.3-2.7-1.3 2.7h-2.6l2.6-4.7z"/></symbol>
+  <symbol id="i-jetpack" viewBox="0 0 24 24"><path fill="#ff9d2e" d="M4.5 17.5h5L7 23.5zM14.5 17.5h5L17 23.5z"/><path fill="#ffe071" d="M5.8 17.5h2.4L7 21zM15.8 17.5h2.4L17 21z"/><path fill="url(#gTeal)" d="M3.6 8.5h6.8v9H3.6zM13.6 8.5h6.8v9h-6.8z"/><path fill="url(#gRed)" d="M7 1c2.2 1.8 3.4 4.3 3.4 7.5H3.6C3.6 5.3 4.8 2.8 7 1zM17 1c2.2 1.8 3.4 4.3 3.4 7.5h-6.8C13.6 5.3 14.8 2.8 17 1z"/><path fill="url(#gSilver)" d="M10.4 10.5h3.2v4h-3.2zM3.6 8.5h6.8v1.8H3.6zM13.6 8.5h6.8v1.8h-6.8z"/><path fill="#fff" opacity=".4" d="M4.6 11h1.4v6H4.6zm10 0H16v6h-1.4z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="#0b3a9e" d="M14.2 2 4.6 14.2h6.1l-2.2 9.4 10-13.1h-6.3z"/><path fill="url(#gGold)" stroke="#9c5300" stroke-width="1.2" stroke-linejoin="round" d="M14.2 1.2 4.6 13.4h6.1l-2.2 9.4 10-13.1h-6.3z"/><path fill="#fff" d="M13 3.6 7.6 11.6h3.6l-1 4.3 4.6-6.4h-3.7z" opacity=".6"/></symbol>
   <symbol id="i-superJump" viewBox="0 0 24 24"><path fill="none" stroke="#35c46a" stroke-width="2.4" stroke-linecap="round" d="M6 20c4-1 8-1 12 0M6 16c4-1 8-1 12 0M6 12c4-1 8-1 12 0M6 8c4-1 8-1 12 0"/><path fill="#2f6fb5" d="M4 2h13l3 4H4z"/></symbol>
   <symbol id="i-lowGrav" viewBox="0 0 24 24"><path fill="#fff2b0" d="M14 2a10 10 0 1 0 8 15A8 8 0 0 1 14 2z"/><circle cx="19" cy="5" r="1.6" fill="#fff"/><circle cx="21" cy="10" r="1" fill="#fff"/></symbol>
   <symbol id="i-slowmo" viewBox="0 0 24 24"><path fill="#7d4a22" d="M5 1h14v3H5zM5 20h14v3H5z"/><path fill="#bfeaff" d="M6.5 4h11c0 5-4 6-4.5 8 .5 2 4.5 3 4.5 8h-11c0-5 4-6 4.5-8-.5-2-4.5-3-4.5-8z"/><path fill="#f2b632" d="M9 20c0-2 2-3 3-4 1 1 3 2 3 4z"/></symbol>

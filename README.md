@@ -43,6 +43,18 @@ O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://mak
 - Birinchi o'yinda qisqa mashq bor.
 - Muhit, to'siqlar, musiqa va ovozlar kodning o'zida yasaladi. Tashqi fayldan faqat Bola modeli yuklanadi.
 
+## Interfeys
+
+Hamma ekran bitta dizayn tizimidan yig'ilgan (`css/style.css` boshidagi tokenlar): shoh-ko'k yaltiroq panellar, qavun-oltin asosiy tugmalar, feruza — tanlangan, yashil — sotib olish, anor qizili — xavfli amal; sarlavhalar va raqamlar uchun Kufam, tavsiflar uchun Rubik shrifti; fonlarda xira girih naqshi.
+
+- **Menyu:** O'zbekiston bayrog'i lentali yangi logotip, qahramon o'rtada oltin nurli halqa ustida, ikki yonda belgili tugmalar, pastda katta O'YNASH; tepada rekord, daraja va tanga hisoblagichlari (tanga o'zgarsa raqam sanab boradi).
+- **Qahramonlar:** katta 3D ko'rinish, pastda har bir qahramonning o'z 3D modelidan chizilgan portretli kartalar, kamyoblik belgisi (oddiy, noyob, epik, afsonaviy), tanlanganida toj, yopiqlarida qulf.
+- **Do'kon:** to'rt bo'lim — bonuslar (kuchaytirgichlarni oshirish va yo'lda uchraydiganlar), qahramonlar, aksessuarlar (do'ppi, izlar, qadam izlari) va maxsus buyumlar. Har kartada belgi yoki portret, nom, tavsif, narx, holati va tugma.
+- **Sozlamalar:** bo'limlar (ovoz va musiqa, til — bayroqlar bilan, grafika, boshqaruv, ma'lumotlar); hammasi darhol ishlaydi va saqlanadi.
+- **Rekordlar:** eng uzun masofa, eng ko'p ochko, jami tangalar va yugurishlar kartalari, daraja, 12 viloyat bo'yicha progress, yutuqlar halqasi, oxirgi yugurishlar grafigi, batafsil statistika (chetlab o'tilgan to'siqlar, kuchaytirgichlar va boshqalar), tarix va eng uzun yugurishlar.
+- **O'yin paneli, pauza, tirilish, natija:** belgili hisoblagichlar, rangli taymerli kuchaytirgich belgilari, pauzada hozirgi yugurish xulosasi, yurak atrofida orqaga sanash halqasi, yangi rekordda nurli lenta va mukofotlar ro'yxati.
+- **Viloyat bannerlari:** medalyon, viloyat rangi va har viloyatning o'z milliy naqshi (girih, atlas, so'zana yoki gilam).
+
 ## 12 viloyat
 
 | Viloyat | Nimalar bor |
@@ -153,6 +165,9 @@ js/logic/progress.js  missiyalar, kunlik sinov, yutuqlar, daraja, kosmetika, sta
 js/logic/bot.js       sinov boti (Avtopilot kuchaytirgichi ham shuni ishlatadi)
 js/render/weather.js  yomg'ir, qor, qum, tuman, tun, momaqaldiroq, quyosh botishi
 js/ui/progressUI.js   missiyalar, yutuqlar, inventar va statistika ekranlari
+js/ui/motifs.js       viloyat bannerlari uchun milliy naqshlar
+js/render/portraits.js qahramon kartalari uchun 3D portretlar
+js/render/pedestal.js menyuda qahramon ostidagi nurli halqa
 js/render/regions/    12 viloyat: binolar, osmon, odamlar, qushlar, darvoza
 js/render/kit/        qurilish to'plami: gumbaz, minora, peshtoq, uylar, daraxtlar, bozor rastalari
 js/render/atmosphere.js  osmon, tuman, yorug'lik va uzoqdagi manzara
@@ -175,5 +190,5 @@ O'yin mantig'i (`js/logic/`) grafikadan alohida yozilgan, shuning uchun uni Node
 
 - Grafika: [Three.js](https://threejs.org) r187 va uning GLTFLoader'i, MIT litsenziyasi (`vendor/three/LICENSE`).
 - Bola 3D modeli va animatsiyalari: loyiha egasi tomonidan berilgan.
-- Shriftlar: [Kufam](https://github.com/originaltype/kufam) (`assets/fonts/OFL.txt`) va ruscha harflar uchun [Rubik](https://github.com/googlefonts/rubik) (`assets/fonts/OFL-Rubik.txt`), ikkalasi ham SIL Open Font License.
+- Shriftlar: [Kufam](https://github.com/originaltype/kufam) (`assets/fonts/OFL.txt`) va [Rubik](https://github.com/googlefonts/rubik) — ruscha harflar va tavsif matnlari uchun (`assets/fonts/OFL-Rubik.txt`), ikkalasi ham SIL Open Font License.
 - Boshqa qahramonlar, muhitlar, musiqa va ovozlar shu loyiha uchun yangidan yaratilgan.

@@ -100,7 +100,7 @@ export const SLOT_IDS = ['trail', 'step', 'hat'];
 export const cosmetic = (id) => COSMETICS.find((c) => c.id === id);
 
 // ---------- Saqlanadigan holat ----------
-const LIFE = ['runs', 'meters', 'coins', 'points', 'jumps', 'slides', 'lanes', 'powers', 'smashed', 'perfect', 'near', 'doubles', 'events', 'eventsOk', 'gems', 'doppi', 'roof', 'air', 'time', 'missions', 'bumps'];
+const LIFE = ['runs', 'meters', 'coins', 'points', 'jumps', 'slides', 'lanes', 'powers', 'smashed', 'perfect', 'near', 'doubles', 'events', 'eventsOk', 'gems', 'doppi', 'roof', 'air', 'time', 'missions', 'bumps', 'passed'];
 const BEST = ['m', 'pts', 'coins', 'combo', 'stage', 'clean', 'regions'];
 export function freshProgress() {
   return {
@@ -139,7 +139,7 @@ export function summary(run) {
   return {
     m: run.distance, pts: run.points, coins: run.coins, jumps: S.jumps, slides: S.slides, lanes: S.lanes, powers: S.powers, smashed: S.smashed,
     bumps: S.bumps, doubles: S.doubles, perfect: S.perfect, near: S.near, roof: Math.floor(S.roofM), air: S.airCoins, gems: S.gems || 0, doppi: S.doppi || 0,
-    events: S.events, eventsOk: S.eventsOk, combo: S.combo, stage: run.stage + 1, regions: run.visited ? run.visited.size : 1,
+    events: S.events, eventsOk: S.eventsOk, combo: S.combo, passed: S.passed || 0, stage: run.stage + 1, regions: run.visited ? run.visited.size : 1,
     clean: Math.floor(Math.max(S.cleanBest || 0, run.s - (run.cleanFrom || 0))), time: Math.floor(run.time), keys: run.visited ? [...run.visited] : [],
   };
 }
@@ -174,7 +174,7 @@ export function finishRun(p, sum, now, hero = 'bola') {
   const res = { coins: 0, xp: runXp(sum), missions: [], daily: null, ach: [], levels: [] };
   // umumiy statistika va eng yaxshi natijalar
   const L = p.life; L.runs++; L.meters += sum.m; L.coins += sum.coins; L.points += sum.pts; L.time += sum.time;
-  for (const k of ['jumps', 'slides', 'lanes', 'powers', 'smashed', 'perfect', 'near', 'doubles', 'events', 'eventsOk', 'gems', 'doppi', 'roof', 'air', 'bumps']) L[k] += sum[k] || 0;
+  for (const k of ['jumps', 'slides', 'lanes', 'powers', 'smashed', 'perfect', 'near', 'doubles', 'events', 'eventsOk', 'gems', 'doppi', 'roof', 'air', 'bumps', 'passed']) L[k] += sum[k] || 0;
   for (const k of ['m', 'pts', 'coins', 'combo', 'stage', 'clean', 'regions']) p.best[k] = Math.max(p.best[k], sum[k] || 0);
   for (const k of sum.keys || []) if (!p.regions.includes(k)) p.regions.push(k);
   if (sum.m > 0) { p.history.unshift({ m: sum.m, p: sum.pts, c: sum.coins, t: now, h: hero, st: sum.stage, tm: sum.time }); p.history.length = Math.min(15, p.history.length); }

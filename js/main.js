@@ -3,6 +3,8 @@ import { U, worldMaterial, worldStdMaterial, shinyMaterial, characterMaterial } 
 import { People } from './render/npc.js';
 import { Ambient } from './render/ambient.js';
 import { Weather } from './render/weather.js';
+import { Portraits } from './render/portraits.js';
+import { Pedestal } from './render/pedestal.js';
 import { makeAtlas } from './render/textures.js';
 import { Scenery, TrackView } from './render/world.js';
 import { Hero } from './render/hero.js';
@@ -26,6 +28,7 @@ const ui = new UI(save, audio, {
   play: () => game.play(), restart: () => game.restart(), pause: () => game.pause(), resume: () => game.resume(), menu: () => game.menu(true),
   open: (n) => game.open(n), back: () => game.back(), preview: (id) => game.preview(id), heroPicked: (id, isNew) => game.heroPicked(id, isNew),
   revive: (y) => game.revive(y), setting: (k) => game?.setting(k), wiped: () => game.wiped(), fullscreen: (v) => game.fullscreen(v), cosmetics: () => game?.wear(),
+  portraits: (ids, cb) => game?.portraits?.want(ids, cb),
 });
 
 const pause = () => new Promise((r) => setTimeout(r));
@@ -70,7 +73,7 @@ async function boot() {
   const bola = await bolaP;
   if (bola) { hero.addBola(bola); sharpen(bola.model, stage.aniso(QUALITY.high)); } else ui.hasBola = false;
   const input = new Input(canvas, (a) => game.action(a), (e) => game.key(e)); input.sens = save.data.settings.swipe;
-  Object.assign(game, { scenery, track, hero, effects, input, people, ambient, weather });
+  Object.assign(game, { scenery, track, hero, effects, input, people, ambient, weather, portraits: new Portraits(stage, hero), pedestal: new Pedestal(stage.scene) });
   game.applyQuality(); game.wear();
   rig.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   game.freshRun();

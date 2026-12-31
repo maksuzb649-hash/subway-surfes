@@ -48,7 +48,7 @@ export class Run {
     this.bonus = 0;                  // Masofa bonusi bilan qo'shilgan metrlar
     this.luck = makeRng((seed ^ 0x9e3779b9) >>> 0);   // sirli quti va avtopilot uchun (yo'l generatoriga ta'sir qilmaydi)
     this.trailAt = 0;
-    this.stats = { jumps: 0, slides: 0, powers: 0, smashed: 0, bumps: 0, doubles: 0, perfect: 0, near: 0, roofM: 0, airCoins: 0, special: 0, gems: 0, doppi: 0, events: 0, eventsOk: 0, combo: 0, lanes: 0, cleanBest: 0 };
+    this.stats = { jumps: 0, slides: 0, powers: 0, smashed: 0, bumps: 0, doubles: 0, perfect: 0, near: 0, roofM: 0, airCoins: 0, special: 0, gems: 0, doppi: 0, events: 0, eventsOk: 0, combo: 0, lanes: 0, cleanBest: 0, passed: 0 };
     this.combo = 0;                  // ketma-ket toza o'tilgan to'siqlar
     this.ev = null;                  // hozirgi maxsus hodisa
     this.onRoof = false;
@@ -367,7 +367,7 @@ export class Run {
       if (o.dead || o.counted) continue;
       const end = o.s1 + shift(o, this.s);
       if (end <= this.s && end > from - 3 && Math.abs(o.x - p.x) < o.hw + 3) {
-        o.counted = true; this.combo++; this.stats.combo = Math.max(this.stats.combo, this.combo);
+        o.counted = true; this.combo++; this.stats.passed++; this.stats.combo = Math.max(this.stats.combo, this.combo);
         this.score += Math.min(this.combo, 50) * 2 * this.mult * (this.evDef?.combo || 1);
       }
     }

@@ -55,11 +55,11 @@ export class Game {
 
   pause() {
     if (this.state !== 'play' && this.state !== 'count') return;
-    this.state = 'pause'; this.input.enabled = false; this.ui.count(''); this.ui.show('pause'); this.audio.setMode('pause'); this.wake(false);
+    this.state = 'pause'; this.input.enabled = false; this.ui.count(''); this.ui.pauseSum(this.run); this.ui.show('pause'); this.audio.setMode('pause'); this.wake(false);
   }
   resume() { this.state = 'count'; this.countT = 0; this.countN = 4; this.ui.show('hud'); this.input.enabled = true; this.wake(true); }
 
-  open(name) { this.from = this.state; this.state = name; this.ui.show(name); this.mark(); }
+  open(name) { this.from = this.state; this.state = name; this.ui.show(name); if (name === 'heroes') this.layout(); this.mark(); }
   back() {
     if (this.state === 'settings' && this.from === 'pause') { this.state = 'pause'; this.ui.show('pause'); return; }
     if (this.state === 'heroes') this.hero.setHero(this.save.data.hero);
@@ -95,7 +95,7 @@ export class Game {
   }
   wiped() { this.freshRun(); this.hero.setHero(this.save.data.hero); this.wear(); }
   /** Kiyilgan bosh kiyim (faqat Bola modelida) */
-  wear() { this.hero.wear?.(this.save.data.prog.cos.on.hat); }
+  wear() { this.hero.wear?.(this.save.data.prog.cos.on.hat); this.portraits?.forget('bola'); }
 
   // ---------- Sifat ----------
 
@@ -319,7 +319,8 @@ export class Game {
     this.boltK = (this.boltK || 0) + ((bolt ? 1 : 0) - (this.boltK || 0)) * (1 - Math.exp(-(bolt ? 5 : 2.5) * dt));
     this.effects.update(dt, { move, hero: { x: p.x, y: this.heroY, ground }, low: p.slide > 0, shield: run.power.shield > 0 && !run.over, warn: run.power.shield < 2.5, magnet: run.power.magnet > 0 && this.state === 'play', double: (run.power.double > 0 || run.power.triple > 0 || run.power.quint > 0) && this.state === 'play', bolt: this.boltK,
       fx: this.state === 'play' ? { star: PW.star > 0, ghost: PW.ghost > 0, auto: PW.autopilot > 0, vacuum: PW.vacuum > 0, jump: PW.superJump > 0 && !p.grounded, small: PW.shrink > 0 } : null, fast: this.state === 'play' ? fast : 0, blob: st.quality.shadow ? 0.26 : 0.5 });
-    this.camera(dt, false, ground, fast); st.update(dt, run.s, 5); st.render();
+    this.pedestal?.update(dt, this.state === 'menu' || this.state === 'heroes', p.x, this.heroY);
+    this.camera(dt, false, ground, fast); st.update(dt, run.s, 5); this.portraits?.step(); st.render();
   }
 
   camera(dt, snap, ground = 0, fast = 0) {
