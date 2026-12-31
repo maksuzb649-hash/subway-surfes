@@ -23,9 +23,10 @@ export class CameraRig {
     } else {
       this.gy = damp(this.gy, st.fly ? st.y : st.ground, st.fly ? 3 : st.ground > this.gy ? 7 : 5, dt);
       const g = this.gy, up = clamp((st.y - st.ground) / PHYS.jumpH, 0, 1);
-      P.set(st.x * 0.74, 3.75 + g * 0.9 + (st.fly ? 0 : up * 0.45) - st.slide * 0.35, 6.0 + st.fast * 0.5 + (st.fly ? 1.1 : 0));
-      L.set(st.x * 0.84, 1.25 + g * (st.fly ? 0.86 : 0.82) + (st.fly ? 0 : up * 0.35), -8);
-      fov = st.baseFov + st.fast * 8 + (st.fly ? 5 : 0); rate = 11; lookRate = 13;
+      const b = st.bolt || 0;                     // chaqmoq: kamera pastroq va orqaroq, ko'rish burchagi kengroq — tezlik seziladi
+      P.set(st.x * 0.74, 3.75 + g * 0.9 + (st.fly ? 0 : up * 0.45) - st.slide * 0.35 - b * 0.45, 6.0 + st.fast * 0.5 + (st.fly ? 1.1 : 0) + b * 0.9);
+      L.set(st.x * 0.84, 1.25 + g * (st.fly ? 0.86 : 0.82) + (st.fly ? 0 : up * 0.35) - b * 0.15, -8);
+      fov = st.baseFov + st.fast * 8 + (st.fly ? 5 : 0) + b * 9; rate = 11; lookRate = 13;
       if (st.mode === 'dead') { P.set(st.x * 0.7, 3.0 + g * 0.9, 5.4); L.set(st.x, 0.75 + g, -0.6); fov = st.baseFov - 8; rate = 2.4; lookRate = 3.4; }
     }
     if (st.ease !== undefined) { rate *= st.ease; lookRate *= st.ease; }

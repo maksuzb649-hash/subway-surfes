@@ -13,10 +13,12 @@ import { Audio } from './core/audio.js';
 import { Input } from './core/input.js';
 import { Game } from './core/game.js';
 import { UI } from './ui/ui.js';
+import { t, setLang } from './ui/i18n.js';
 import { warmUp } from './render/warmup.js';
 
 const canvas = document.getElementById('game');
 const save = new Save(safeStore());
+setLang(save.data.settings.lang);           // saqlangan til: interfeys birinchi kadrdan shu tilda
 const audio = new Audio(save.data.settings);
 let game = null;
 const ui = new UI(save, audio, {
@@ -39,7 +41,7 @@ function sharpen(model, aniso) {
 async function boot() {
   window.__booted = true;                 // modullar yuklandi: bundan keyingi xatolarni boot() o'zi ko'rsatadi
   const probe = document.createElement('canvas').getContext('webgl2');
-  if (!probe) { ui.error("Brauzeringiz 3D grafikani (WebGL 2) ocholmadi. Chrome brauzerini yangilab, o'yinni qayta oching."); return; }
+  if (!probe) { ui.error(t('errWebgl')); return; }
   probe.getExtension('WEBGL_lose_context')?.loseContext();
 
   // Bola modeli (≈3,4 MB) dunyo qurilayotgan paytda parallel yuklanadi
@@ -89,5 +91,5 @@ async function boot() {
   requestAnimationFrame(loop);
 }
 
-boot().catch((e) => { console.error(e); ui.error("O'yinni yuklashda xatolik yuz berdi. Internetni tekshirib, qayta oching."); });
+boot().catch((e) => { console.error(e); ui.error(t('errStart')); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

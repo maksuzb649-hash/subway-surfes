@@ -6,6 +6,8 @@ const MAX = 420;
 export const SOFT = 0, SPARK = 1, RING = 2, STAR = 3;
 const { random, PI, sin, cos, min, max, exp } = Math;
 const rnd = (a, b) => a + (b - a) * random();
+// Har bir kuchaytirgichning o'z rangi: yo'lda ham, olinganda ham bir-biridan aniq ajralib turadi
+const PICK_COL = { magnet: [1, 0.36, 0.3], shield: [0.35, 0.85, 1], double: [1, 0.55, 0.62], jetpack: [0.3, 1, 0.82], lightning: [1, 0.92, 0.35] };
 
 const VERT = `
   attribute vec3 aPos; attribute vec4 aCol; attribute vec4 aMisc; uniform vec2 uBend; varying vec2 vUv; varying vec4 vCol; varying float vAdd;
@@ -60,6 +62,14 @@ export class Effects {
     this.lines.frustumCulled = false; this.lines.visible = false; this.lines.renderOrder = 65; scene.add(this.lines);
     this.lineP = Array.from({ length: 26 }, () => ({ a: rnd(0, PI * 2), r: rnd(3.4, 6.5), z: rnd(-60, 8) }));
     this.m4 = new THREE.Matrix4(); this.acc = {};
+
+    // Chaqmoq: gavda atrofida chaqnaydigan elektr yoylari (har ~50 ms yangidan chiziladi)
+    this.arcN = 7; this.arcSeg = 7;
+    const ag = new THREE.BufferGeometry(); this.arcPos = new Float32Array(this.arcN * this.arcSeg * 2 * 3);
+    ag.setAttribute('position', new THREE.BufferAttribute(this.arcPos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.arcs = new THREE.LineSegments(ag, new THREE.LineBasicMaterial({ color: 0xc8f6ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    this.arcs.frustumCulled = false; this.arcs.renderOrder = 78; this.arcs.visible = false; scene.add(this.arcs); this.arcT = 0;
+    this.shieldOn = false; this.shieldPop = 1;
   }
 
   /** o: x,y,z, vx,vy,vz, g (tortishish), life, size, grow, r,g_,b, a, add, kind, rot, spin, scroll (yo'l bilan ketadi) */
@@ -82,6 +92,30 @@ export class Effects {
   burst(x, y, z, cols, n = 22, v = 7) { for (let i = 0; i < this.count(n); i++) { const a = rnd(0, 6.28), e = rnd(-0.2, 1.3), q = rnd(0.4, 1) * v; this.spawn({ x, y, z, vx: cos(a) * cos(e) * q, vy: sin(e) * q + 1, vz: sin(a) * cos(e) * q - 3, g: 12, drag: 0.8, life: rnd(0.5, 1), size: rnd(0.15, 0.4), c: cols[i % cols.length], add: i % 2 ? 1 : 0, kind: i % 3 ? STAR : SPARK, spin: rnd(-9, 9), scroll: 0.35 }); } }
   smash(x, y, z) { this.burst(x, y, z, [[1, 0.75, 0.3], [0.85, 0.6, 0.35], [1, 0.95, 0.8]], 18, 8); for (let i = 0; i < this.count(7); i++) this.spawn({ x: x + rnd(-0.7, 0.7), y: y + rnd(-0.6, 0.8), z, vx: rnd(-2, 2), vy: rnd(0.5, 3), vz: -3, drag: 2, life: rnd(0.4, 0.8), size: rnd(0.8, 1.5), grow: 2, c: [0.95, 0.9, 0.82], a: 0.5, add: 0, scroll: 0.3 }); }
   confetti(x, y, z, n = 60) { const c = [[0.12, 0.62, 0.84], [1, 1, 1], [0.14, 0.64, 0.33], [1, 0.76, 0.2], [0.82, 0.2, 0.23]]; for (let i = 0; i < this.count(n); i++) this.spawn({ x: x + rnd(-2.4, 2.4), y: y + rnd(1.5, 3.8), z: z + rnd(-3, 1), vx: rnd(-2, 2), vy: rnd(0, 4), vz: 0, g: 4.5, drag: 1.4, life: rnd(1.4, 2.6), size: rnd(0.1, 0.2), c: c[i % 5], add: 0, kind: STAR, spin: rnd(-10, 10), scroll: 0 }); }
+  /** Kuchaytirgich olinganda: har birining o'z rangidagi uchqunlar va yorug' halqa */
+  pickup(type, x, y, z) {
+    const c = PICK_COL[type] || [1, 1, 1];
+    this.burst(x, y, z, [c, [1, 1, 1], c], type === 'lightning' ? 34 : 22, type === 'lightning' ? 8 : 5.5);
+    this.spawn({ x, y, z, life: 0.4, size: 0.6, grow: 9, c, a: 0.85, kind: RING, scroll: 0 });
+    this.spawn({ x, y, z, life: 0.3, size: 3.2, grow: 3, c, a: 0.5, kind: SOFT, scroll: 0 });
+    if (type === 'shield') this.shieldPop = 0;
+  }
+  /** Yo'ldagi kuchaytirgich atrofidagi nur va ko'tariluvchi uchqunlar (har kadr chaqiriladi) */
+  halo(type, x, y, z, big, dt) {
+    const c = PICK_COL[type] || [1, 1, 1], pulse = 0.8 + 0.2 * sin(U.time.value * 6 + z);
+    this.spawn({ x, y, z, life: 0.05, size: (big ? 2.5 : 1.9) * pulse, c, a: 0.22, kind: SOFT, scroll: 1 });
+    if (random() < dt * (big ? 14 : 7)) this.spawn({ x: x + rnd(-0.45, 0.45), y: y + rnd(-0.5, 0.3), z: z + rnd(-0.3, 0.3), vy: rnd(1, 2.2), life: rnd(0.4, 0.7), size: rnd(0.1, 0.2), c, kind: SPARK, spin: 5 });
+  }
+  /** Qobiq sinishi: yorug' chaqnash, siniqlar va kengayuvchi halqa */
+  shieldBreak(x, y) {
+    this.burst(x, y, -0.3, [[0.3, 0.8, 1], [1, 1, 1], [0.5, 1, 0.95]], 30, 8);
+    for (let i = 0; i < this.count(16); i++) { const a = rnd(0, 6.28), e = rnd(-0.6, 1); this.spawn({ x: x + cos(a) * 0.9, y: y + sin(e) * 0.9, z: sin(a) * 0.9, vx: cos(a) * rnd(3, 7), vy: rnd(1, 5), vz: sin(a) * rnd(3, 7) - 2, g: 9, drag: 1, life: rnd(0.4, 0.8), size: rnd(0.18, 0.34), c: [0.55, 0.9, 1], kind: STAR, spin: rnd(-12, 12), scroll: 0.4 }); }
+    this.spawn({ x, y, z: 0, life: 0.45, size: 1.6, grow: 14, c: [0.5, 0.9, 1], a: 0.9, kind: RING, scroll: 0 });
+    this.spawn({ x, y, z: 0, life: 0.25, size: 4.5, grow: 4, c: [0.7, 0.95, 1], a: 0.7, kind: SOFT, scroll: 0 });
+  }
+  /** Chaqmoq tugadi */
+  boltEnd(x, y) { this.spawn({ x, y: y + 1, z: 0, life: 0.4, size: 1.2, grow: 10, c: [0.6, 0.9, 1], a: 0.8, kind: RING, scroll: 0 }); this.burst(x, y + 1, 0, [[0.6, 0.9, 1], [1, 0.95, 0.5]], 16, 5); }
+
   shock(x, y, z) { this.waveT = 0; this.wave.position.set(x, y + 0.1, z); this.dust(x, y, z, 16, 2.6); }
   crash(x, y, z) { this.burst(x, y, z, [[1, 0.9, 0.4], [1, 0.5, 0.25], [1, 1, 1]], 26, 6.5); this.spawn({ x, y, z, life: 0.32, size: 1, grow: 14, c: [1, 0.95, 0.8], a: 0.9, kind: RING, scroll: 0 }); }
   /** Boshi atrofida aylanuvchi yulduzlar */
@@ -92,7 +126,29 @@ export class Effects {
     this.every('smoke', 16, dt, () => this.spawn({ x: x + rnd(-0.15, 0.15), y: y - 0.3, z: z + 0.4, vy: rnd(-2.4, -1), vz: rnd(2, 5), drag: 1, life: rnd(0.6, 1), size: 0.35, grow: 1.4, c: [0.92, 0.94, 1], a: 0.28, add: 0, scroll: 0 }));
   }
 
-  /** st: { move (shu kadrda yo'l qancha siljidi), hero:{x,y,ground}, shield 0..1, warn, magnet, fast 0..1, mood } */
+  /** Chaqmoq paytida: gavda atrofida yorug'lik, elektr yoylari va orqaga uchuvchi uchqunlar */
+  lightning(dt, h, k, low) {
+    const cy = h.y + (low ? 0.55 : 0.95);
+    this.spawn({ x: h.x, y: cy, z: 0.1, life: 0.05, size: 2.8 + 0.4 * sin(U.time.value * 31), c: [0.35, 0.75, 1], a: 0.28 * k, kind: SOFT, scroll: 0 });
+    this.every('zap', 46 * k, dt, () => { const a = rnd(0, 6.28); this.spawn({ x: h.x + cos(a) * rnd(0.2, 0.6), y: cy + rnd(-0.8, 0.9), z: sin(a) * 0.4, vx: rnd(-1.5, 1.5), vy: rnd(-0.5, 1.5), vz: rnd(4, 9), drag: 2, life: rnd(0.15, 0.35), size: rnd(0.12, 0.26), c: random() < 0.6 ? [0.6, 0.92, 1] : [1, 0.95, 0.55], kind: SPARK, spin: 9, scroll: 0 }); });
+    this.arcT -= dt;
+    if (this.arcT <= 0) {
+      this.arcT = 0.05; const P = this.arcPos, S = this.arcSeg; let n = 0;
+      for (let i = 0; i < this.arcN; i++) {
+        const a0 = rnd(0, 6.28), a1 = a0 + rnd(-1.6, 1.6), y0 = cy + rnd(-0.9, 0.9), y1 = cy + rnd(-0.9, 0.9), r0 = rnd(0.25, 0.55), r1 = rnd(0.35, 0.75);
+        let px = h.x + cos(a0) * r0, py = y0, pz = sin(a0) * r0 * 0.7;
+        for (let j = 1; j <= S; j++) {
+          const f = j / S, a = a0 + (a1 - a0) * f, r = r0 + (r1 - r0) * f, j2 = j < S ? 0.12 : 0;
+          const x = h.x + cos(a) * r + rnd(-j2, j2), y = y0 + (y1 - y0) * f + rnd(-j2, j2), z = sin(a) * r * 0.7 + rnd(-j2, j2);
+          P[n++] = px; P[n++] = py; P[n++] = pz; P[n++] = x; P[n++] = y; P[n++] = z; px = x; py = y; pz = z;
+        }
+      }
+      this.arcs.geometry.attributes.position.needsUpdate = true;
+    }
+    this.arcs.visible = true; this.arcs.material.opacity = k * (0.55 + 0.45 * random());
+  }
+
+  /** st: { move (shu kadrda yo'l qancha siljidi), hero:{x,y,ground}, shield 0..1, warn, magnet, bolt 0..1, fast 0..1, mood } */
   update(dt, st) {
     const L = this.list, P = this.aPos.array, C = this.aCol.array, M = this.aMisc.array; let n = 0;
     for (let i = L.length - 1; i >= 0; i--) {
@@ -108,10 +164,17 @@ export class Effects {
     const h = st.hero, lift = max(0, h.y - h.ground);
     this.blob.position.set(h.x, h.ground + 0.07, 0); this.blob.scale.setScalar(1 + lift * 0.16); this.blob.material.uniforms.uA.value = st.blob / (1 + lift * 0.35);
 
+    if (st.shield && !this.shieldOn) this.shieldPop = 0; this.shieldOn = !!st.shield;
     const a = this.shieldU.uA; a.value += ((st.shield ? 1 : 0) - a.value) * (1 - exp(-9 * dt)); this.shield.visible = a.value > 0.02;
-    if (this.shield.visible) { this.shield.position.set(h.x, h.y + (st.low ? 0.6 : 0.95), 0); this.shield.scale.setScalar((0.86 + 0.14 * a.value) * (1 + 0.015 * sin(U.time.value * 5))); this.shieldU.uWarn.value = st.warn ? 1 : 0; }
+    if (this.shieldPop < 1) this.shieldPop = min(1, this.shieldPop + dt / 0.45);
+    if (this.shield.visible) {
+      // paydo bo'lishi: kichikdan kattalashib, biroz oshib ketib, joyiga tushadi
+      const k = this.shieldPop, pop = k < 1 ? 0.35 + 0.65 * (1 - (1 - k) ** 3) + 0.18 * sin(k * PI) : 1;
+      this.shield.position.set(h.x, h.y + (st.low ? 0.6 : 0.95), 0); this.shield.scale.setScalar(pop * (0.86 + 0.14 * a.value) * (1 + 0.015 * sin(U.time.value * 5))); this.shieldU.uWarn.value = st.warn ? 1 : 0;
+    }
 
     if (st.magnet) { this.every('mag', 5, dt, () => this.spawn({ x: h.x, y: h.y + 0.95, z: 0, life: 0.5, size: 3.6, grow: -5.4, c: [1, 0.35, 0.3], a: 0.5, kind: RING, scroll: 0 })); this.every('mag2', 14, dt, () => { const q = rnd(0, 6.28); this.spawn({ x: h.x + cos(q) * 0.9, y: h.y + 0.95 + sin(q) * 0.9, z: 0, vx: -cos(q) * 2, vy: -sin(q) * 2, life: 0.35, size: 0.2, c: random() < 0.5 ? [1, 0.4, 0.35] : [0.4, 0.65, 1], kind: SPARK, scroll: 0 }); }); }
+    if (st.bolt > 0.02) this.lightning(dt, h, st.bolt, st.low); else if (this.arcs.visible) this.arcs.visible = false;
     if (st.double) this.every('dbl', 12, dt, () => this.spawn({ x: h.x + rnd(-0.5, 0.5), y: h.y + rnd(0.2, 1.7), z: rnd(-0.2, 0.3), vy: 1.6, life: 0.55, size: rnd(0.12, 0.26), c: [1, 0.84, 0.3], kind: SPARK, spin: 4, scroll: 0.15 }));
 
     if (this.waveT < 1) { this.waveT += dt / 0.55; const t = min(1, this.waveT); this.wave.visible = t < 1; this.wave.scale.setScalar(1 + t * 13); this.wave.material.opacity = (1 - t) * 0.9; }

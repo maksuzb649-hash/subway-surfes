@@ -17,31 +17,31 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<canvas id="game" aria-label="Toshkent Runner o'yini"></canvas>
+<canvas id="game" aria-label="Toshkent Runner o'yini" data-t-aria="canvas"></canvas>
 
 <!-- Yuklanish -->
 <section class="screen show" id="loading">
   <div class="logo-slot"></div>
   <div class="load">
     <div class="bar"><i id="loadBar"></i></div>
-    <p id="loadText">Yuklanmoqda…</p>
+    <p id="loadText" data-t="loading">Yuklanmoqda…</p>
   </div>
 </section>
 
 <!-- Asosiy menyu -->
 <section class="screen" id="menu">
   <header class="top">
-    <div class="plate" id="menuBest"><small>Rekord</small><b>0 m</b></div>
+    <div class="plate" id="menuBest"><small data-t="record">Rekord</small><b>0 m</b></div>
     <div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div>
   </header>
   <div class="logo-slot"></div>
   <nav class="menu-nav">
-    <button class="btn play" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg>O'YNASH</button>
+    <button class="btn play" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg><span data-t="play">O'YNASH</span></button>
     <div class="grid2">
-      <button class="btn tile" id="btnHeroes"><svg class="ic"><use href="#i-hero"/></svg>QAHRAMONLAR</button>
-      <button class="btn tile" id="btnShop"><svg class="ic"><use href="#i-shop"/></svg>DO'KON</button>
-      <button class="btn tile" id="btnSettings"><svg class="ic"><use href="#i-gear"/></svg>SOZLAMALAR</button>
-      <button class="btn tile" id="btnRecords"><svg class="ic"><use href="#i-cup"/></svg>REKORDLAR</button>
+      <button class="btn tile" id="btnHeroes"><svg class="ic"><use href="#i-hero"/></svg><span data-t="heroes">QAHRAMONLAR</span></button>
+      <button class="btn tile" id="btnShop"><svg class="ic"><use href="#i-shop"/></svg><span data-t="shop">DO'KON</span></button>
+      <button class="btn tile" id="btnSettings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="settings">SOZLAMALAR</span></button>
+      <button class="btn tile" id="btnRecords"><svg class="ic"><use href="#i-cup"/></svg><span data-t="records">REKORDLAR</span></button>
     </div>
   </nav>
 </section>
@@ -49,12 +49,12 @@
 <!-- Qahramonlar -->
 <section class="screen" id="heroes">
   <header class="top">
-    <button class="btn round" data-back aria-label="Orqaga"><svg class="ic"><use href="#i-back"/></svg></button>
-    <h2>QAHRAMONLAR</h2>
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="heroes">QAHRAMONLAR</h2>
     <div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div>
   </header>
-  <button class="btn round arrow prev" id="heroPrev" aria-label="Oldingi qahramon"><svg class="ic"><use href="#i-back"/></svg></button>
-  <button class="btn round arrow next" id="heroNext" aria-label="Keyingi qahramon"><svg class="ic flip"><use href="#i-back"/></svg></button>
+  <button class="btn round arrow prev" id="heroPrev" aria-label="Oldingi qahramon" data-t-aria="prevHero"><svg class="ic"><use href="#i-back"/></svg></button>
+  <button class="btn round arrow next" id="heroNext" aria-label="Keyingi qahramon" data-t-aria="nextHero"><svg class="ic flip"><use href="#i-back"/></svg></button>
   <div class="card hero-card">
     <div class="dots" id="heroDots"></div>
     <h3 id="heroName"></h3>
@@ -66,8 +66,8 @@
 <!-- Do'kon -->
 <section class="screen solid" id="shop">
   <header class="top">
-    <button class="btn round" data-back aria-label="Orqaga"><svg class="ic"><use href="#i-back"/></svg></button>
-    <h2>DO'KON</h2>
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="shop">DO'KON</h2>
     <div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div>
   </header>
   <div class="scroll" id="shopList"></div>
@@ -76,8 +76,8 @@
 <!-- Sozlamalar -->
 <section class="screen solid" id="settings">
   <header class="top">
-    <button class="btn round" data-back aria-label="Orqaga"><svg class="ic"><use href="#i-back"/></svg></button>
-    <h2>SOZLAMALAR</h2>
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="settings">SOZLAMALAR</h2>
     <span class="gap"></span>
   </header>
   <div class="scroll" id="settingsList"></div>
@@ -86,8 +86,8 @@
 <!-- Rekordlar -->
 <section class="screen solid" id="records">
   <header class="top">
-    <button class="btn round" data-back aria-label="Orqaga"><svg class="ic"><use href="#i-back"/></svg></button>
-    <h2>REKORDLAR</h2>
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="records">REKORDLAR</h2>
     <span class="gap"></span>
   </header>
   <div class="scroll" id="recordsList"></div>
@@ -96,18 +96,22 @@
 <!-- O'yin paytida -->
 <section class="screen hud" id="hud">
   <div class="hud-top">
-    <button class="btn pause" id="btnPause"><svg class="ic"><use href="#i-pause"/></svg><span>PAUZA</span></button>
+    <button class="btn pause" id="btnPause"><svg class="ic"><use href="#i-pause"/></svg><span data-t="pause">PAUZA</span></button>
     <div class="hud-stats">
-      <div class="plate stat"><small>MASOFA</small><b id="hudDist">0 m</b></div>
-      <div class="plate stat gold" id="hudCoinBox"><small>TANGALAR</small><b><svg class="ic"><use href="#i-coin"/></svg><span id="hudCoins">0</span></b></div>
+      <div class="plate stat score" id="hudScoreBox"><small data-t="score">OCHKO</small><b><span id="hudScore">0</span><i class="x2" id="hudX2" hidden>×2</i></b></div>
+      <div class="plate stat"><small data-t="distance">MASOFA</small><b id="hudDist">0 m</b></div>
+      <div class="plate stat gold" id="hudCoinBox"><small data-t="coins">TANGALAR</small><b><svg class="ic"><use href="#i-coin"/></svg><span id="hudCoins">0</span></b></div>
     </div>
   </div>
   <div class="plate region-chip" id="regionChip"><svg class="ic"><use href="#e-samarqand"/></svg><span>Samarqand</span></div>
+  <div class="plate speedo" id="hudSpeed"><small data-t="speed">TEZLIK</small><b id="hudLevel">1</b><span class="bars" id="hudBars"></span><em id="hudKmh"></em></div>
+  <div class="bolt-meter" id="boltMeter" hidden><svg class="ic"><use href="#i-bolt"/></svg><div><small data-t="boltLeft">CHAQMOQ</small><b id="boltLeft">0 m</b></div><i id="boltBar"></i></div>
+  <div class="floats" id="floats" aria-hidden="true"></div>
   <div class="powers" id="powers"></div>
   <div class="next-stop" id="regionNext" aria-live="polite"><svg class="ic"><use href="#e-buxoro"/></svg><span></span><i></i></div>
   <div class="region" id="region" aria-live="polite">
     <div class="medal"><svg><use href="#e-samarqand"/></svg></div>
-    <div class="orn"><small>XUSH KELIBSIZ,</small></div>
+    <div class="orn"><small data-t="welcome">XUSH KELIBSIZ,</small></div>
     <b></b>
     <em></em>
   </div>
@@ -122,36 +126,37 @@
 <!-- Pauza -->
 <section class="screen veil" id="pause">
   <div class="card panel">
-    <h2>PAUZA</h2>
-    <button class="btn play" id="btnResume"><svg class="ic"><use href="#i-play"/></svg>DAVOM ETISH</button>
-    <button class="btn wide" id="btnPauseRestart"><svg class="ic"><use href="#i-again"/></svg>QAYTA BOSHLASH</button>
-    <button class="btn wide" id="btnPauseSettings"><svg class="ic"><use href="#i-gear"/></svg>SOZLAMALAR</button>
-    <button class="btn wide" id="btnPauseMenu"><svg class="ic"><use href="#i-home"/></svg>ASOSIY MENYU</button>
+    <h2 data-t="pause">PAUZA</h2>
+    <button class="btn play" id="btnResume"><svg class="ic"><use href="#i-play"/></svg><span data-t="resume">DAVOM ETISH</span></button>
+    <button class="btn wide" id="btnPauseRestart"><svg class="ic"><use href="#i-again"/></svg><span data-t="restart">QAYTA BOSHLASH</span></button>
+    <button class="btn wide" id="btnPauseSettings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="settings">SOZLAMALAR</span></button>
+    <button class="btn wide" id="btnPauseMenu"><svg class="ic"><use href="#i-home"/></svg><span data-t="mainMenu">ASOSIY MENYU</span></button>
   </div>
 </section>
 
 <!-- Yurak bilan davom etish -->
 <section class="screen veil low" id="revive">
   <div class="card panel">
-    <h2>DAVOM ETASIZMI?</h2>
+    <h2 data-t="continueQ">DAVOM ETASIZMI?</h2>
     <p id="reviveText"></p>
-    <button class="btn play heart" id="btnRevive"><svg class="ic"><use href="#i-heart"/></svg>YURAK ISHLATISH<i class="timer" id="reviveBar"></i></button>
-    <button class="btn wide" id="btnReviveNo">TUGATISH</button>
+    <button class="btn play heart" id="btnRevive"><svg class="ic"><use href="#i-heart"/></svg><span data-t="useHeart">YURAK ISHLATISH</span><i class="timer" id="reviveBar"></i></button>
+    <button class="btn wide" id="btnReviveNo" data-t="finish">TUGATISH</button>
   </div>
 </section>
 
 <!-- O'yin tugadi -->
 <section class="screen veil low" id="over">
   <div class="card panel">
-    <div class="ribbon" id="overRecord" hidden>YANGI REKORD!</div>
-    <h2>O'YIN TUGADI</h2>
+    <div class="ribbon" id="overRecord" hidden data-t="newRecord">YANGI REKORD!</div>
+    <h2 data-t="gameOver">O'YIN TUGADI</h2>
     <div class="result">
-      <div><small>MASOFA</small><b id="overDist">0 m</b></div>
-      <div><small>TANGALAR</small><b><svg class="ic"><use href="#i-coin"/></svg><span id="overCoins">0</span></b></div>
-      <div><small>ENG YAXSHI</small><b id="overBest">0 m</b></div>
+      <div class="big"><small data-t="score">OCHKO</small><b id="overScore">0</b><em id="overBestScore"></em></div>
+      <div><small data-t="distance">MASOFA</small><b id="overDist">0 m</b></div>
+      <div><small data-t="coins">TANGALAR</small><b><svg class="ic"><use href="#i-coin"/></svg><span id="overCoins">0</span></b></div>
+      <div><small data-t="best">ENG YAXSHI</small><b id="overBest">0 m</b></div>
     </div>
-    <button class="btn play" id="btnAgain"><svg class="ic"><use href="#i-again"/></svg>QAYTA O'YNASH</button>
-    <button class="btn wide" id="btnMenu"><svg class="ic"><use href="#i-home"/></svg>ASOSIY MENYU</button>
+    <button class="btn play" id="btnAgain"><svg class="ic"><use href="#i-again"/></svg><span data-t="again">QAYTA O'YNASH</span></button>
+    <button class="btn wide" id="btnMenu"><svg class="ic"><use href="#i-home"/></svg><span data-t="mainMenu">ASOSIY MENYU</span></button>
   </div>
 </section>
 
@@ -161,16 +166,16 @@
     <h2 id="confirmTitle"></h2>
     <p id="confirmText"></p>
     <button class="btn wide danger-btn" id="confirmYes"></button>
-    <button class="btn wide" id="confirmNo">BEKOR QILISH</button>
+    <button class="btn wide" id="confirmNo" data-t="cancel">BEKOR QILISH</button>
   </div>
 </section>
 
 <!-- Xatolik -->
 <section class="screen solid" id="error">
   <div class="card panel">
-    <h2>O'yin ochilmadi</h2>
+    <h2 data-t="errTitle">O'yin ochilmadi</h2>
     <p id="errorText"></p>
-    <button class="btn play" id="btnReload"><svg class="ic"><use href="#i-again"/></svg>QAYTA OCHISH</button>
+    <button class="btn play" id="btnReload"><svg class="ic"><use href="#i-again"/></svg><span data-t="reload">QAYTA OCHISH</span></button>
   </div>
 </section>
 
@@ -202,6 +207,7 @@
   <symbol id="i-shield" viewBox="0 0 24 24"><path fill="#e5ad35" d="M12 .8l9.5 3.5v7c0 5.7-3.7 9.7-9.5 12-5.8-2.3-9.5-6.3-9.5-12v-7z"/><path fill="#1a4fa8" d="M12 3.2l7.3 2.7v5.5c0 4.4-2.7 7.5-7.3 9.5-4.6-2-7.3-5.1-7.3-9.5V5.9z"/><path fill="#4fd0c4" d="M12 6.2l1.5 2.3 2.7-.6-.6 2.7L18 12l-2.4 1.5.6 2.7-2.7-.6L12 17.9l-1.5-2.3-2.7.6.6-2.7L6 12l2.4-1.4-.6-2.7 2.7.6z"/></symbol>
   <symbol id="i-double" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.500" fill="#e08a00"/><circle cx="12" cy="11.500" r="10.500" fill="#ffc52e"/><path fill="#8f1d23" d="M4.6 7.2h6.2v5.7H6.9v1.4h3.9v2.2H4.6v-5.7h3.9V9.4H4.6zM12.2 7.2h2.7l1.2 2.5 1.2-2.5h2.6l-2.5 4.6 2.6 4.7h-2.7l-1.3-2.7-1.3 2.7h-2.6l2.6-4.7z"/></symbol>
   <symbol id="i-jetpack" viewBox="0 0 24 24"><path fill="#ff9d2e" d="M4.5 17.5h5L7 23.5zM14.5 17.5h5L17 23.5z"/><path fill="#ffe071" d="M5.8 17.5h2.4L7 21zM15.8 17.5h2.4L17 21z"/><path fill="#17a9a6" d="M3.6 8.5h6.8v9H3.6zM13.6 8.5h6.8v9h-6.8z"/><path fill="#e5322d" d="M7 1c2.2 1.8 3.4 4.3 3.4 7.5H3.6C3.6 5.3 4.8 2.8 7 1zM17 1c2.2 1.8 3.4 4.3 3.4 7.5h-6.8C13.6 5.3 14.8 2.8 17 1z"/><path fill="#fff" d="M10.4 10.5h3.2v4h-3.2zM3.6 8.5h6.8v1.8H3.6zM13.6 8.5h6.8v1.8h-6.8z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#1b6fd6" stroke-width="1.6" stroke-linejoin="round" d="M14.2 1.2 4.6 13.4h6.1l-2.2 9.4 10-13.1h-6.3z"/><path fill="#fff" d="M13 3.6 7.6 11.6h3.6l-1 4.3 4.6-6.4h-3.7z" opacity=".75"/></symbol>
   <symbol id="i-hand" viewBox="0 0 120 120"><path fill="#fff" stroke="#0b2a63" stroke-width="4" stroke-linejoin="round" d="M50 30c0-9 13-9 13 0v26l22 5c7 2 10 6 9 13l-3 20c-1 8-6 13-14 13H60c-6 0-10-2-13-7L31 76c-5-8 5-15 11-9l8 8z"/></symbol>
 </svg>
 
@@ -210,7 +216,8 @@
   addEventListener('error', function (e) {
     var t = e.target;
     if (!t || t.tagName !== 'SCRIPT' || window.__booted) return;
-    document.getElementById('errorText').textContent = "O'yin fayllari yuklanmadi. Internet aloqasini tekshirib, qayta oching.";
+    var l = 'uz'; try { l = JSON.parse(localStorage.getItem('toshkent-runner-v1')).settings.lang || l; } catch (x) { l = /^ru/i.test(navigator.language) ? 'ru' : /^en/i.test(navigator.language) ? 'en' : 'uz'; }
+    document.getElementById('errorText').textContent = { uz: "O'yin fayllari yuklanmadi. Internet aloqasini tekshirib, qayta oching.", en: 'The game files did not load. Check your internet connection and open the game again.', ru: 'Файлы игры не загрузились. Проверьте подключение к интернету и откройте игру снова.' }[l] || '';
     document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('show', s.id === 'error'); });
   }, true);
   document.getElementById('btnReload').addEventListener('click', function () { location.reload(); });

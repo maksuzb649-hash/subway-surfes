@@ -4,6 +4,9 @@
 
 @font-face { font-family: Kufam; font-weight: 600; font-display: swap; src: url(../assets/fonts/kufam-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: Kufam; font-weight: 900; font-display: swap; src: url(../assets/fonts/kufam-latin-900-normal.woff2) format("woff2"); }
+/* Rus tili uchun: Kufam'da kirill harflari yo'q, ular shu shriftdan olinadi (ko'rinishi yaqin) */
+@font-face { font-family: Kufam; font-weight: 600; font-display: swap; src: url(../assets/fonts/rubik-cyrillic-600-normal.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: Kufam; font-weight: 900; font-display: swap; src: url(../assets/fonts/rubik-cyrillic-900-normal.woff2) format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 
 :root {
   --night: #0b2a63;      /* chuqur ko'k sir */
@@ -179,7 +182,7 @@ input[type=range]:focus-visible { outline: 3px solid #fff; }
 .hint[hidden] { display: none; }
 .hint svg { width: 112px; height: 112px; overflow: visible; }
 .hint p { background: rgba(11, 42, 99, .9); border: 2px solid var(--line); border-radius: 12px; corner-shape: bevel; padding: 9px 18px; font-weight: 900; font-size: 19px; line-height: 1.2; }
-.hint[data-t=side] .hand { animation: hSide 1.3s ease-in-out infinite; } .hint[data-t=jump] .hand { animation: hUp 1s ease-out infinite; } .hint[data-t=slide] .hand { animation: hDown 1s ease-out infinite; }
+.hint[data-kind=side] .hand { animation: hSide 1.3s ease-in-out infinite; } .hint[data-kind=jump] .hand { animation: hUp 1s ease-out infinite; } .hint[data-kind=slide] .hand { animation: hDown 1s ease-out infinite; }
 @keyframes hSide { 0%, 100% { transform: translateX(-46px); } 50% { transform: translateX(46px); } }
 @keyframes hUp { 0% { transform: translateY(42px); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-46px); opacity: 0; } }
 @keyframes hDown { 0% { transform: translateY(-46px); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(42px); opacity: 0; } }
@@ -237,3 +240,49 @@ input[type=range]:focus-visible { outline: 3px solid #fff; }
 .sweep.go { animation: sweep 1.3s ease-out both; } @keyframes sweep { 0% { opacity: 0; } 18% { opacity: .22; } 100% { opacity: 0; } }
 @media (max-height: 640px) { .region { top: 10%; } .region .medal { width: 62px; height: 62px; } .region .medal svg { width: 40px; height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .region.go, .region.go .medal, .region.go b, .next-stop.go, .sweep.go { animation-duration: .01s; } .region.go { animation: regionFade 3s both; } @keyframes regionFade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* ---------- Ochko, tezlik, chaqmoq, uchib chiquvchi yozuvlar ---------- */
+.stat.score b { font-size: 28px; color: #fff; }
+.stat.score .x2 { font-style: normal; font-size: 15px; line-height: 1; padding: 3px 6px 4px; background: #c22f45; border: 2px solid #ffe08a; border-radius: 6px; color: #fff; animation: x2pulse .9s ease-in-out infinite; }
+.stat.score .x2[hidden] { display: none; }
+.stat.score.x2on { border-color: #ffe08a; box-shadow: 0 0 14px rgba(255, 200, 60, .55); }
+@keyframes x2pulse { 50% { transform: scale(1.14); } }
+.speedo { position: absolute; left: calc(var(--l) + 12px); top: calc(var(--t) + 132px); display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 7px; row-gap: 2px; align-items: center; padding: 5px 10px 6px; --cut: 8px; opacity: .94; }
+.speedo small { font-size: 12px; font-weight: 900; letter-spacing: .03em; }
+.speedo b { font-size: 19px; line-height: 1; justify-self: end; }
+.speedo .bars { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(10, 6px); gap: 2px; }
+.speedo .bars i { height: 7px; background: rgba(255, 255, 255, .2); transform: skewX(-18deg); }
+.speedo .bars i.f { background: linear-gradient(#ffe27a, #ff9d2e); }
+.speedo .bars i.f:nth-child(n+7) { background: linear-gradient(#ffb36b, #e5322d); }
+.speedo em { grid-column: 1 / 3; font-style: normal; font-size: 11px; opacity: .8; font-variant-numeric: tabular-nums; }
+.speedo.up { animation: speedUp .6s; } @keyframes speedUp { 30% { transform: scale(1.14); background: rgba(201, 127, 10, .92); } }
+.speedo.hot { border-color: #7fe8ff; box-shadow: 0 0 14px rgba(90, 210, 255, .6); }
+.powers { top: calc(var(--t) + 196px); }
+.pw em { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); font-style: normal; font-weight: 900; font-size: 13px; line-height: 1; padding: 2px 6px; background: var(--night); border: 2px solid var(--line); border-radius: 6px; font-variant-numeric: tabular-nums; }
+.pw-double .ring circle + circle { stroke: #ff5a6e; } .pw-shield .ring circle + circle { stroke: #5fd6ff; }
+.bolt-meter { position: absolute; left: 50%; bottom: calc(var(--b) + 22px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-width: 176px; padding: 7px 18px 11px 10px; background: linear-gradient(#123f9c, #071d55); border: 3px solid #7fe8ff; border-radius: 10px; corner-shape: bevel; box-shadow: 0 0 18px rgba(90, 210, 255, .65); overflow: hidden; animation: boltIn .35s cubic-bezier(.2, .9, .3, 1.4) both; }
+.bolt-meter[hidden] { display: none; }
+.bolt-meter .ic { width: 36px; height: 36px; animation: boltFlick .25s steps(2) infinite; }
+.bolt-meter div { display: grid; line-height: 1.05; }
+.bolt-meter small { font-size: 11px; font-weight: 900; color: #bff4ff; letter-spacing: .04em; }
+.bolt-meter b { font-size: 30px; color: #fff; font-variant-numeric: tabular-nums; }
+.bolt-meter i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: linear-gradient(90deg, #ffe27a, #7fe8ff); transform-origin: left; }
+@keyframes boltIn { from { transform: translateX(-50%) scale(.4); opacity: 0; } }
+@keyframes boltFlick { 50% { filter: brightness(1.6); } }
+.floats { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.float { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 26px; line-height: 1; color: #fff; -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; white-space: nowrap; opacity: 0; }
+.float.go { animation: floatUp .95s ease-out both; }
+.float.side { transform: translate(-100%, -50%); font-size: 20px; color: var(--melon); } .float.side.go { animation-name: floatSide; }
+.float.x2, .float.p-double { color: #ff7a8a; } .float.p-shield { color: #7fe8ff; } .float.p-lightning { color: #ffe27a; font-size: 32px; } .float.p-magnet { color: #ff8a80; } .float.p-jetpack { color: #8ff0e0; }
+.float.bonus { color: var(--melon); font-size: 30px; }
+@keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 30% { transform: translate(-50%, -70%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -230%) scale(.95); } }
+@keyframes floatSide { 0% { opacity: 0; transform: translate(-100%, -50%) scale(.7); } 20% { opacity: 1; transform: translate(-100%, -70%) scale(1.1); } 100% { opacity: 0; transform: translate(-100%, -190%) scale(1); } }
+.row.dim input { opacity: .45; }
+.row.col.lang .seg button { font-size: 15px; }
+.result > div.big b { font-size: 34px; color: var(--melon); margin-left: auto; } .result em { font-style: normal; color: var(--melon); margin-left: 6px; font-size: 22px; } .result em:empty { display: none; }
+#fps { top: auto; left: calc(var(--l) + 10px); transform: none; bottom: calc(var(--b) + 10px); }
+@media (min-aspect-ratio: 1/1) and (max-height: 460px) { .speedo { top: calc(var(--t) + 60px); left: auto; right: calc(var(--r) + 190px); } .powers { top: calc(var(--t) + 84px); } }
+@media (prefers-reduced-motion: reduce) { .float.go, .speedo.up, .bolt-meter, .bolt-meter .ic, .stat.score .x2 { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+/* ro'yxat ekrandan uzun bo'lsa ham qatorlar siqilib qolmasin va ekran enidan chiqmasin */
+.scroll { display: flex; flex-direction: column; } .scroll > * { flex: none; min-width: 0; }
+.seg { flex: none; min-height: 50px; } .seg button { padding: 0 3px; line-height: 1.1; white-space: nowrap; font-size: clamp(12.5px, 3.6vw, 16px); }

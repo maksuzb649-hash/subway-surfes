@@ -128,6 +128,7 @@ export class BolaRig {
     for (const k in this.root) this.root[k] = this.rootT[k] = 0;
     this.lean = 0; this.bump = 0; this.bumpDir = 1; this.mirror = 1;
     this.u = 0; this.peak = 0; this.land = null; this.hop = null; this.deadT = 0; this.jumpReq = false;
+    this.dip = 0; this.dipT = 1; this.oscW = 0; this.osc = { y: 0, pitch: 0, roll: 0, yaw: 0 };
     this.apply();
   }
 
@@ -151,6 +152,8 @@ export class BolaRig {
 
   /** Yerga tushish: Sakrash oxirigacha (Yugurishning 8-kadri holati) o'ynaydi, shu payt Yugurishga o'tadi */
   touchDown(st) {
+    // qo'nishda tizzalar biroz bukiladi: qanchalik balanddan tushsa, shuncha chuqurroq
+    this.dip = clamp((this.peak - (st.ground || 0)) * 0.035, 0.025, 0.09); this.dipT = 0;
     const f = min(this.t.jump * BOLA.fps, BOLA.jump.land), left = BOLA.jump.end - f;
     const time = clamp(left / BOLA.fps / 1.3, 0.08, 0.2), rate = this.runRate(st.speed);
     this.land = { f, speed: left / time };
@@ -158,7 +161,13 @@ export class BolaRig {
     this.state = 'run'; this.go('run', time);
   }
 
-  runRate(speed) { return clamp(((speed || 0) / BOLA.runRef) ** BOLA.runPow, 0.55, 2.6); }
+  /** Yugurish sikllari soniyada: haqiqiy tezlikka bog'langan (to'xtab qolsa oyoqlar ham sekinlashadi) */
+  cycles(speed) {
+    const c = BOLA.cadence, v = max(0, speed || 0), at = (x) => min(c.max, c.base + c.per * x);
+    return v < c.slow ? at(c.slow) * (0.35 + 0.65 * v / c.slow) : at(v);
+  }
+  /** Klip tezligi (1x = asl tezlik) */
+  runRate(speed) { return this.cycles(speed) * this.dur.run; }
 
   onJump() { this.jumpReq = true; }
   onBump(dir) { this.bump = 1; this.bumpDir = dir; }
@@ -220,6 +229,20 @@ export class BolaRig {
     this.t.idle = (this.t.idle + dt) % this.dur.idle;
     this.t.run = (this.t.run + dt * this.runRate(st.speed)) % this.dur.run;
 
+    // Yugurishdagi tirik harakat (animatsiya ustidan): qadamga mos yengil sakrash, tezlikka qarab oldinga engashish,
+    // har qadamda gavdaning ozgina burilishi va qo'nishdagi cho'kish. Qadam fazasi klipning o'zidan olinadi.
+    const running = mode === 'run' && !this.land;
+    this.oscW += ((running ? 1 : 0) - this.oscW) * (1 - exp(-10 * dt));
+    if (this.oscW > 0.001) {
+      const cyc = this.t.run / this.dur.run - 2 / 16, step = (((cyc * 2) % 1) + 1) % 1, v = clamp((st.speed || 0) / 29, 0, 1), bolt = st.bolt ? 1 : 0;
+      const w = this.oscW, O = this.osc;
+      O.y = w * (0.018 + 0.016 * v) * (sin(step * PI) - 0.5);                  // tepasi — havoda, pasti — oyoq yerga tekkanda
+      O.pitch = w * (-(0.035 + 0.05 * v + 0.1 * bolt) + 0.012 * sin(step * PI * 2));
+      O.roll = w * 0.022 * sin(cyc * PI * 2);
+      O.yaw = w * 0.03 * sin(cyc * PI * 2 + 0.6);
+    } else { const O = this.osc; O.y = O.pitch = O.roll = O.yaw = 0; }
+    if (this.dipT < 1) { this.dipT = min(1, this.dipT + dt / 0.2); this.osc.y -= this.dip * sin(this.dipT * PI); }
+
     // Yo'lak almashtirishda engashish va yonga urilganda chayqalish (butun gavda, animatsiya ustidan)
     this.lean += ((st.lane || 0) - this.lean) * (1 - exp(-16 * dt));
     if (mode !== 'dead' && mode !== 'idle' && mode !== 'greet') { R.roll -= this.lean * 0.26; R.yaw -= this.lean * 0.3; }
@@ -257,9 +280,9 @@ export class BolaRig {
   apply() {
     for (const k in this.act) { const a = this.act[k]; a.time = clamp(this.t[k], 0, this.dur[k]); a.setEffectiveWeight(this.w[k]); }
     this.mixer.update(0);
-    const r = this.root;
-    this.pivot.rotation.set(r.pitch, r.yaw, r.roll, 'YXZ');
-    this.pivot.position.set(0, PIVOT + r.y, r.z);
+    const r = this.root, o = this.osc;
+    this.pivot.rotation.set(r.pitch + o.pitch, r.yaw + o.yaw, r.roll + o.roll, 'YXZ');
+    this.pivot.position.set(0, PIVOT + r.y + o.y, r.z);
   }
 
   /** Yugurish qadami (oyoq yerga tegishi) — qadam tovushlari shunga qarab chiqadi */

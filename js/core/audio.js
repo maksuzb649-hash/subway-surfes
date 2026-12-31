@@ -6,7 +6,7 @@ const midi = (n) => 440 * 2 ** ((n - 69) / 12);
 
 export class Audio {
   constructor(settings) {
-    this.s = settings;           // { sound: 0..1, music: 0..1, vibrate: bool }
+    this.s = settings;           // { sound: 0..1, music: 0..1, soundOn, musicOn, vibrate: bool }
     this.ctx = null; this.combo = 0; this.comboT = 0; this.mode = 'menu'; this.music = null;
   }
 
@@ -25,10 +25,14 @@ export class Audio {
     renderSong(c.sampleRate).then((b) => { if (!b || !this.ctx) return; this.song = b; this.startMusic(); }).catch(() => {});
   }
 
+  /** Effektlar va musiqaning haqiqiy balandligi: o'chirilgan bo'lsa 0 */
+  get sfxVol() { return this.s.soundOn === false ? 0 : this.s.sound; }
+  get musVol() { return this.s.musicOn === false ? 0 : this.s.music; }
+
   volumes() {
     if (!this.ctx) return; const t = this.ctx.currentTime;
-    this.sfx.gain.setTargetAtTime(this.s.sound * 0.9, t, 0.02);
-    this.mus.gain.setTargetAtTime(this.s.music * ({ menu: 0.42, play: 0.6, pause: 0.22, over: 0.3 }[this.mode] ?? 0.5), t, 0.12);
+    this.sfx.gain.setTargetAtTime(this.sfxVol * 0.9, t, 0.02);
+    this.mus.gain.setTargetAtTime(this.musVol * ({ menu: 0.42, play: 0.6, pause: 0.22, over: 0.3 }[this.mode] ?? 0.5), t, 0.12);
     this.lp.frequency.setTargetAtTime({ menu: 2600, play: 17000, pause: 650, over: 900 }[this.mode] ?? 17000, t, 0.15);
   }
 
@@ -45,13 +49,13 @@ export class Audio {
 
   // ---------- Asboblar ----------
   tone(f0, f1, dur, { type = 'sine', vol = 0.3, at = 0, attack = 0.004, curve } = {}) {
-    if (!this.ctx || this.s.sound <= 0) return; const c = this.ctx, t = c.currentTime + at;
+    if (!this.ctx || this.sfxVol <= 0) return; const c = this.ctx, t = c.currentTime + at;
     const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(max(1, f1), t + (curve || dur));
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + dur + 0.02);
   }
   noise(dur, { f0 = 1200, f1 = f0, q = 0.8, vol = 0.3, at = 0, type = 'bandpass', attack = 0.004 } = {}) {
-    if (!this.ctx || this.s.sound <= 0) return; const c = this.ctx, t = c.currentTime + at;
+    if (!this.ctx || this.sfxVol <= 0) return; const c = this.ctx, t = c.currentTime + at;
     const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = this.noiseBuf; n.loop = true; f.type = type; f.Q.value = q;
     f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(max(20, f1), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -76,6 +80,14 @@ export class Audio {
       case 'bump': this.tone(210, 70, 0.22, { type: 'square', vol: 0.17 }); this.noise(0.2, { f0: 1900, f1: 500, vol: 0.32, q: 2.5 }); this.buzz(60); break;
       case 'crash': this.tone(150, 34, 0.75, { vol: 0.6 }); this.noise(0.6, { f0: 2600, f1: 140, vol: 0.55, type: 'lowpass' }); this.noise(0.18, { f0: 3200, f1: 1400, vol: 0.3, q: 3 }); [67, 63, 58, 51].forEach((n, i) => this.tone(midi(n), midi(n), 0.26, { type: 'triangle', vol: 0.2, at: 0.3 + i * 0.13 })); this.buzz([90, 40, 160]); break;
       case 'power': [69, 72, 76, 81, 84].forEach((n, i) => this.tone(midi(n), midi(n), 0.22, { type: 'triangle', vol: 0.18, at: i * 0.05 })); this.noise(0.4, { f0: 900, f1: 7000, vol: 0.09, attack: 0.1 }); this.buzz(30); break;
+      case 'double': [72, 76, 79, 84, 88].forEach((n, i) => this.tone(midi(n), midi(n) * 1.01, 0.2, { type: 'square', vol: 0.07, at: i * 0.045 })); [84, 88].forEach((n, i) => this.tone(midi(n), midi(n), 0.35, { type: 'triangle', vol: 0.16, at: 0.24 + i * 0.08 })); this.buzz(30); break;
+      case 'shieldOn': this.tone(300, 1200, 0.35, { type: 'sine', vol: 0.22, attack: 0.03 }); this.tone(450, 1800, 0.35, { type: 'triangle', vol: 0.08, at: 0.04, attack: 0.03 }); this.noise(0.5, { f0: 2000, f1: 9000, vol: 0.08, attack: 0.15, type: 'highpass' }); [76, 83, 88].forEach((n, i) => this.tone(midi(n), midi(n), 0.4, { type: 'sine', vol: 0.1, at: 0.18 + i * 0.07 })); this.buzz(30); break;
+      case 'zap':                                                    // chaqmoq: chirsillash, ko'tariluvchi g'uvillash
+        for (let i = 0; i < 6; i++) this.noise(0.05, { f0: 3000 + random() * 4000, f1: 1500, vol: 0.28, q: 4, at: i * 0.035 });
+        this.tone(90, 900, 0.5, { type: 'sawtooth', vol: 0.14, attack: 0.02 }); this.tone(180, 1800, 0.45, { type: 'square', vol: 0.05, at: 0.05 });
+        this.noise(0.7, { f0: 600, f1: 8000, vol: 0.12, attack: 0.25 }); this.buzz([40, 30, 60]); break;
+      case 'zapEnd': this.tone(900, 120, 0.4, { type: 'sawtooth', vol: 0.1 }); this.noise(0.3, { f0: 5000, f1: 400, vol: 0.12 }); break;
+      case 'level': [69, 76, 81].forEach((n, i) => this.tone(midi(n), midi(n), 0.18, { type: 'triangle', vol: 0.12, at: i * 0.06 })); this.noise(0.25, { f0: 1500, f1: 6000, vol: 0.06, attack: 0.08 }); break;
       case 'powerEnd': [76, 69].forEach((n, i) => this.tone(midi(n), midi(n), 0.16, { type: 'triangle', vol: 0.14, at: i * 0.09 })); break;
       case 'shieldBreak': [2093, 2637, 3322, 4186].forEach((f, i) => this.tone(f, f * 0.7, 0.4, { vol: 0.09, at: i * 0.025 })); this.noise(0.4, { f0: 6500, f1: 2500, vol: 0.32, type: 'highpass' }); this.buzz(80); break;
       case 'smash': this.noise(0.24, { f0: 1500, f1: 260, vol: 0.4, q: 0.7 }); this.tone(180, 60, 0.2, { type: 'square', vol: 0.12 }); break;
@@ -94,7 +106,7 @@ export class Audio {
   /** Jetpak guvillashi */
   jet(on) {
     if (!this.ctx || !!this.jetN === on) return; const c = this.ctx, t = c.currentTime;
-    if (on) { if (this.s.sound <= 0) return; const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = this.noiseBuf; n.loop = true; f.type = 'lowpass'; f.frequency.value = 620; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.25); n.connect(f); f.connect(g); g.connect(this.sfx); n.start(); this.jetN = { n, g }; }
+    if (on) { if (this.sfxVol <= 0) return; const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = this.noiseBuf; n.loop = true; f.type = 'lowpass'; f.frequency.value = 620; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.25); n.connect(f); f.connect(g); g.connect(this.sfx); n.start(); this.jetN = { n, g }; }
     else { const { n, g } = this.jetN; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.12); n.stop(t + 0.7); this.jetN = null; }
   }
 }

@@ -1,5 +1,5 @@
 import {
-  PHYS as P, KINDS, SKINS, LANE_X, CAR_LEN, ROOF_Y, RAMP_LEN, POWERS, POWER_TYPES,
+  PHYS as P, KINDS, SKINS, LANE_X, CAR_LEN, ROOF_Y, RAMP_LEN, POWERS, PICK_TYPES, LIGHTNING,
   GEN_AHEAD, KEEP_BEHIND, speedAt, diffAt, lerp, clamp, powerTime, REGION_SKINS,
 } from '../config.js';
 import { zoneAt, nextMetroStart } from './zones.js';
@@ -356,13 +356,15 @@ export class Track {
     if (s < this.nextPower) return;
     const r = this.rng;
     const at = s - this.gap(s) * 0.45;
-    const list = POWER_TYPES.map((t) => [t, POWERS[t].weight]);
+    const list = PICK_TYPES.map((t) => [t, t === 'lightning' ? LIGHTNING.weight : POWERS[t].weight]);
     let type = r.weighted(list);
     // Jetpak metroga uchib kirib ketmasin
     if (type === 'jetpack' && nextMetroStart(at) - at < this.jetReach(at)) type = r.pick(['magnet', 'shield', 'double']);
+    // Chaqmoq masofasi shu yerda bir marta tanlanadi: qaysi chaqmoq olinsa, aynan o'shancha masofa beradi
+    const dist = type === 'lightning' ? LIGHTNING.dist[r.chance(LIGHTNING.bigChance) ? 1 : 0] : 0;
     const lanes = [0, 1, 2].filter((i) => this.free[i] < at - 1);
     if (!lanes.length) return;
-    this.picks.push({ s: at, x: LANE_X[r.pick(lanes)], y: 1.15, type, taken: false });
+    this.picks.push({ s: at, x: LANE_X[r.pick(lanes)], y: 1.15, type, dist, taken: false });
     this.nextPower = s + r.range(210, 330);
   }
 

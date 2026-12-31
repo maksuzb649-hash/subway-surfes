@@ -259,7 +259,8 @@ export class TrackView {
     }
     for (const k of run.track.picks) {
       const z = -(k.s - s); if (k.taken || z < -VIEW_AHEAD + 30) continue;
-      P[`pick:${k.type}`].add(k.x, k.y + 0.12 + Math.sin(t * 3) * 0.12, z, 0.1, t * 2.2, 0, 1.15);
+      const key = k.type === 'lightning' ? (k.dist >= 1000 ? 'pick:lightningBig' : 'pick:lightning') : `pick:${k.type}`;
+      P[key].add(k.x, k.y + 0.12 + Math.sin(t * 3) * 0.12, z, 0.1, t * 2.2, 0, 1.15);
     }
     for (const k in P) P[k].end();
   }

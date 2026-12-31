@@ -15,13 +15,22 @@ O'yinni GitHub Pages yoqilgandan keyin shu manzilda ochish mumkin: **https://mak
 
 ## O'yinda nimalar bor
 
-- **3 yo'lak, cheksiz yo'l.** Yo'l har safar yangidan yasaladi, lekin doim o'tib bo'ladigan yo'l qoladi. Tezlik asta-sekin oshib boradi.
+- **3 yo'lak, cheksiz yo'l.** Yo'l har safar yangidan yasaladi, lekin doim o'tib bo'ladigan yo'l qoladi.
+- **Tezlik oshib boradi.** Qulay tezlikda (47 km/soat) boshlanadi va masofa oshgan sari silliq tezlashadi. Eng ko'pi 104 km/soat: undan oshmaydi. Tezlik oshgan sari to'siqlar zichlashadi. Panelda tezlik darajasi (1–10) va km/soat ko'rinib turadi, daraja ko'tarilganda xabar chiqadi.
+- **Ochko:** har metr uchun 1, har tanga uchun 10, sindirilgan to'siq uchun 25, har 500/1000 metr uchun 100 ochko. Eng yaxshi masofa ham, eng ko'p ochko ham saqlanadi.
 - **12 viloyat**, har biri o'z me'morchiligi, daraxtlari, ranglari, osmoni, odamlari va qushlari bilan (pastda batafsil). Viloyat har 60 soniyada almashadi.
 - **Yo'l qismlari:** eski shahar, tunnel, yangi shahar, ko'prik va bog'. Ular har bir viloyatda o'sha viloyat uslubida ko'rinadi (masalan, Farg'onada tunnel o'rniga tokzor ayvon, Sirdaryoda temir ko'prik).
 - **To'siqlar:** kelayotgan va turgan poyezdlar, tomga chiqadigan rampalar, to'siqlar, tandir va yashiklar, osma lavhalar, uch yo'lakli darvoza.
-- **Kuchaytirgichlar:** magnit, jetpak, qalqon, 2X tanga. Do'konda ularning davomiyligini oshirish mumkin.
+- **Kuchaytirgichlar** (har birining o'z ko'rinishi, rangi, nuri va ovozi bor):
+  - **2X** — 20 soniya davomida hamma ochko va tangalar ikki barobar. Ochko yonida ×2 belgisi va soniya hisoblagichi chiqadi. Yana olinsa, vaqt qaytadan to'ladi.
+  - **Qobiq** — atrofingizda yorug' himoya pufagi. Bitta to'qnashuvni yutadi va sinadi.
+  - **Chaqmoq** — 100 yoki 1000 metr chaqmoqdek tez yugurasiz. Masofa yo'ldagi chaqmoqning o'zida belgilangan: oltin rangli katta chaqmoq 1000 metrlik. Bu paytda hech bir to'siq o'yinni tugatmaydi, yo'ldagi narsalar uchib ketadi. Qolgan masofa pastda ko'rinadi, tugagach tezlik silliq odatiy holiga qaytadi.
+  - **Magnit** va **jetpak** — avvalgidek.
+  - Do'konda 2X, Qobiq, magnit va jetpak davomiyligini oshirish mumkin.
 - **7 ta qahramon:** asosiy qahramon **Bola** (asl 3D model, `assets/models/bola.glb`), shuningdek Jasur, Nilufar, Sardor, Polvon, Zuhra va Temirjon.
-- **Do'kon, rekordlar, sozlamalar:** ovoz, musiqa, tebranish, tasvir sifati, surish sezgirligi. Yutuqlar telefon xotirasida saqlanadi.
+- **Uch til:** o'zbekcha, inglizcha, ruscha. Til sozlamalarda tanlanadi: menyu, do'kon, qahramonlar, panel, pauza, o'yin tugashi, kuchaytirgichlar va ko'rsatmalar o'sha tilga o'tadi. O'yin dunyosidagi yozuvlar (darvozalar, peshlavhalar) Toshkentdagidek o'zbekcha qoladi.
+- **Sozlamalar:** ovoz effektlari va musiqani alohida yoqish/o'chirish va balandligi, til, tebranish, tasvir sifati, surish sezgirligi.
+- **Saqlanadi:** eng yaxshi masofa, eng ko'p ochko, tangalar, qahramonlar, darajalar, buyumlar, til va ovoz sozlamalari.
 - Birinchi o'yinda qisqa mashq bor.
 - Muhit, to'siqlar, musiqa va ovozlar kodning o'zida yasaladi. Tashqi fayldan faqat Bola modeli yuklanadi.
 
@@ -71,7 +80,7 @@ Ishlab chiquvchi uchun: `http://localhost:8080/?debug&region=3` o'yinni to'g'rid
 | Animatsiya | Qachon | Qanday ulangan |
 |---|---|---|
 | Turish | Menyu, qahramon tanlash | Takrorlanadi |
-| Yugurish | Yugurish | Takrorlanadi; tezligi o'yin tezligiga bog'liq (2,9 m/s da 1x) |
+| Yugurish | Yugurish | Takrorlanadi. Qadam chastotasi haqiqiy siljishdan olinadi: mashqdagi sekinlashuvda sekinlashadi, chaqmoqda tezlashadi. Ustidan qadamga mos yengil sakrash, tezlikka qarab oldinga engashish, gavdaning yengil burilishi va qo'nishda cho'kish qo'shiladi |
 | Sakrash | Sakrash, tomdan tushib ketish, jetpakdan keyin tushish | Kadri fizikadagi balandlikdan olinadi: yerga tegish kadri (21) aynan qo'nish paytiga to'g'ri keladi |
 | Sirgalish | Sirg'alish | Kadri va to'qnashuv qutisining balandligi bitta jadvaldan (`js/config.js` → `SLIDE`) |
 
@@ -113,7 +122,7 @@ Keyin brauzerda `http://localhost:8080` ni oching. Telefon bilan kompyuter bitta
 npm test
 ```
 
-Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan urilish, kuchaytirgichlar) va Bola animatsiyasi bilan to'qnashuv qutisining mosligini tekshiradi. Bundan tashqari, sinov boti yo'l generatori yasagan bir necha ming metr yo'lni o'tadi: shu bilan yo'lda har doim chiqish borligi tekshiriladi.
+Testlar fizika va to'qnashuvlarni (sakrash, sirpanish, poyezd tomi, yon tomondan urilish, kuchaytirgichlar), ochko va 2X hisobini, Qobiq bitta zarbani yutishini, Chaqmoq paytida o'yin tugamasligini va masofa aniq hisoblanishini va Bola animatsiyasi bilan to'qnashuv qutisining mosligini tekshiradi. Bundan tashqari, sinov boti yo'l generatori yasagan bir necha ming metr yo'lni o'tadi: shu bilan yo'lda har doim chiqish borligi tekshiriladi.
 
 Viloyatlar uchun alohida testlar bor. Ular almashinuv har ~60 soniyada bo'lishini va tunnel ichiga tushmasligini, viloyatlar qo'shilgani bilan yo'l bir xil qolishini tekshiradi. Bundan tashqari, 12 viloyatning har bir bo'lagini quradi va hech bir bino, daraxt yoki odam yugurish yo'laklariga, sakrash va jetpak balandligiga kirmasligini tekshiradi.
 
@@ -135,6 +144,7 @@ js/render/ambient.js  qushlar va havoda uchadigan gulbarg, chang, paxta
 js/render/trackbed.js temir yo'l: relslar, shpallar, shag'al
 js/core/              o'yin holatlari, boshqaruv, ovoz va musiqa, saqlash
 js/ui/                menyular, do'kon, sozlamalar, rekordlar
+js/ui/i18n.js         uch tildagi hamma matnlar
 tests/                avtomatik testlar va sinov boti
 vendor/three/         Three.js kutubxonasi va GLTFLoader
 assets/models/        Bola 3D modeli (bola.glb)
@@ -148,5 +158,5 @@ O'yin mantig'i (`js/logic/`) grafikadan alohida yozilgan, shuning uchun uni Node
 
 - Grafika: [Three.js](https://threejs.org) r187 va uning GLTFLoader'i, MIT litsenziyasi (`vendor/three/LICENSE`).
 - Bola 3D modeli va animatsiyalari: loyiha egasi tomonidan berilgan.
-- Shrift: [Kufam](https://github.com/originaltype/kufam), SIL Open Font License (`assets/fonts/OFL.txt`).
+- Shriftlar: [Kufam](https://github.com/originaltype/kufam) (`assets/fonts/OFL.txt`) va ruscha harflar uchun [Rubik](https://github.com/googlefonts/rubik) (`assets/fonts/OFL-Rubik.txt`), ikkalasi ham SIL Open Font License.
 - Boshqa qahramonlar, muhitlar, musiqa va ovozlar shu loyiha uchun yangidan yaratilgan.

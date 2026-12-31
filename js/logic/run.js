@@ -1,5 +1,5 @@
 import {
-  PHYS as P, BOOST_TIME, GEN_AHEAD, speedAt, diffAt, powerTime,
+  PHYS as P, BOOST_TIME, GEN_AHEAD, LIGHTNING, SCORE, speedAt, diffAt, powerTime, speedLevel,
 } from '../config.js';
 import { makeRng } from './rng.js';
 import { Track } from './track.js';
@@ -25,6 +25,9 @@ export class Run {
     this.speed = P.speedStart;
     this.mul = 0.35;                 // joyidan qo'zg'alish
     this.coins = 0;
+    this.score = 0;                  // ochko: metr, tanga, sindirilgan to'siq va masofa bonuslari (2X paytida ikki barobar)
+    this.level = 1;                  // tezlik darajasi 1..10
+    this.bolt = 0; this.boltMax = 1; // Chaqmoq: qolgan masofa, m
     this.best = best;
     this.over = false;
     this.crash = null;
@@ -46,6 +49,9 @@ export class Run {
 
   get distance() { return Math.floor(this.s); }
   get diff() { return diffAt(this.s); }
+  get points() { return Math.floor(this.score); }
+  /** Ochko ko'paytmasi: 2X paytida 2 */
+  get mult() { return this.power.double > 0 ? 2 : 1; }
 
   input(a) {
     if (this.over) return;
@@ -64,9 +70,10 @@ export class Run {
     if (this.over) { this.fall(dt); return; }
     this.time += dt;
 
-    const target = p.flying ? P.flyBoost : this.stumble > 3.2 ? 0.78 : 1;
+    let target = p.flying ? P.flyBoost : this.stumble > 3.2 ? 0.78 : 1;
+    if (this.bolt > 0) target = Math.max(target, LIGHTNING.mul);
     this.mul += (target - this.mul) * (1 - Math.exp(-dt * (this.mul < 0.9 ? 2.6 : 4)));
-    this.speed = speedAt(this.s) * this.mul;
+    this.speed = Math.min(Math.max(LIGHTNING.maxSpeed, speedAt(this.s) * P.flyBoost), speedAt(this.s) * this.mul);
 
     const from = this.s;
     const n = Math.max(1, Math.ceil(dt / P.maxStep)), h = dt / n;
@@ -82,7 +89,9 @@ export class Run {
       if (out.slid) { this.emit('slide'); this.stats.slides++; }
       if (out.jumped) { this.emit('jump'); this.stats.jumps++; }
       if (hit) this.collide(hit);
+      if (this.bolt > 0) { this.bolt -= s1 - s0; if (this.bolt <= 0) this.boltEnd(); }
     }
+    this.score += (this.s - from) * SCORE.meter * this.mult;
 
     this.timers(dt);
     this.collect(from, dt);
@@ -110,7 +119,8 @@ export class Run {
 
   collide({ type, o }) {
     const p = this.player;
-    if (this.invuln > 0 || p.gliding) { this.smash(o); return; }
+    // Chaqmoq paytida hech qanday to'siq o'yinni tugatmaydi: yo'lidagi hamma narsani uchirib yuboradi
+    if (this.invuln > 0 || p.gliding || this.bolt > 0) { this.smash(o); return; }
     if (type === 'side') {
       if (this.stumble > 0 && this.power.shield <= 0) { this.die('side', o); return; }
       p.bounce(this.diff);
@@ -141,7 +151,8 @@ export class Run {
     if (o.dead) return;
     o.dead = 0.01;
     this.stats.smashed++;
-    this.emit('smash', { x: o.x, s: Math.max(o.s0 + shiftOf(o, this.s), this.s + 0.5), y: Math.min(o.y1, 2) });
+    const pts = SCORE.smash * this.mult; this.score += pts;
+    this.emit('smash', { x: o.x, s: Math.max(o.s0 + shiftOf(o, this.s), this.s + 0.5), y: Math.min(o.y1, 2), points: pts });
   }
 
   /** [a, b] oraliqdagi hamma to'siqni uchirib yuboradi (oyoq ostidagisidan tashqari) */
@@ -185,12 +196,27 @@ export class Run {
     this.track.skyCoins(this.s + 16, speedAt(this.s) * P.flyBoost * time - 14);
   }
 
-  take(type) {
+  /** Kuchaytirgichni oladi. Qaytadan olinsa, vaqti (chaqmoqda masofasi) yana to'ladi */
+  take(type, pick) {
     this.stats.powers++;
+    if (type === 'lightning') {
+      const d = pick?.dist || LIGHTNING.dist[0];
+      this.bolt = Math.max(this.bolt, d); this.boltMax = Math.max(this.bolt, d); this.stumble = 0;
+      this.emit('power', { power: type, dist: d });
+      return;
+    }
     const t = powerTime(type, this.upgrades[type] || 0);
     if (type === 'jetpack') this.startJet(t);
     else this.power[type] = this.powerMax[type] = t;
     this.emit('power', { power: type });
+  }
+
+  /** Chaqmoq tugadi: tezlik silliq qaytadi, qisqa vaqt to'siqlar urmaydi, oldidagi eng yaqin to'siqlar uchirib yuboriladi */
+  boltEnd() {
+    this.bolt = 0;
+    this.invuln = Math.max(this.invuln, LIGHTNING.grace);
+    this.blast(this.s + 0.5, this.s + speedAt(this.s) * 0.9);
+    this.emit('powerEnd', { power: 'lightning' });
   }
 
   timers(dt) {
@@ -224,15 +250,15 @@ export class Run {
     }
     for (const k of this.track.picks) {
       if (k.taken || k.s < from - 0.9 || k.s > s + 0.9) continue;
-      if (Math.abs(k.x - p.x) < 1.1 && Math.abs(k.y - cy) < 1.5) { k.taken = true; this.take(k.type); }
+      if (Math.abs(k.x - p.x) < 1.1 && Math.abs(k.y - cy) < 1.5) { k.taken = true; this.take(k.type, k); }
     }
   }
 
   gain(c) {
     c.st = 2;
-    const v = this.power.double > 0 ? 2 : 1;
-    this.coins += v;
-    this.emit('coin', { x: c.x, y: c.y, s: c.s, value: v, pulled: c.t > 0 });
+    const v = this.mult, pts = SCORE.coin * v;
+    this.coins += v; this.score += pts;
+    this.emit('coin', { x: c.x, y: c.y, s: c.s, value: v, points: pts, pulled: c.t > 0 });
   }
 
   progress() {
@@ -241,6 +267,8 @@ export class Run {
     const R = this.regions, k = R.at(this.s), nb = R.start(k + 1);
     if (k !== this.region) { this.region = k; this.emit('region', { k, key: R.key(k) }); }
     if (nb !== undefined && this.nextShown <= k && nb - this.s < Math.max(60, this.speed * 5.5)) { this.nextShown = k + 1; this.emit('regionNext', { k: k + 1, key: R.key(k + 1), at: nb }); }
+    const lv = speedLevel(this.s); if (lv > this.level) { this.level = lv; this.emit('level', { level: lv }); }
+    if (this.s >= this.nextMile) { const pts = SCORE.mile * this.mult; this.score += pts; this.emit('bonus', { points: pts }); }
     if (!this.recordShown && this.s > this.best) { this.recordShown = true; this.emit('record'); }
     else if (this.s >= this.nextMile) { this.emit('milestone', { m: this.nextMile }); }
     if (this.s >= this.nextMile) this.nextMile += this.nextMile >= 2000 ? 1000 : 500;

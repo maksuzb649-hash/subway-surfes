@@ -287,6 +287,24 @@ const PICKS = {
   },
 };
 
+/** Chaqmoq: zigzag yashin va atrofidagi halqa. Katta (1000 m) — oltin rangli, ikki halqali */
+function bolt(b, big) {
+  const s = big ? 1.22 : 1, core = big ? 0xffd23f : 0xbff4ff, rim = big ? 0xff9d2e : 0x1b8fe6;
+  b.push(0, 0, 0, 0, s);
+  const path = [[0.13, 0.56, 0], [-0.1, 0.1, 0], [0.09, 0.1, 0], [-0.13, -0.5, 0]];
+  b.tube(path, 0.085, 6, { c: rim, glow: 0.6 });
+  b.tube(path.map(([x, y]) => [x, y, 0.045]), 0.05, 5, { c: core, glow: 1 });
+  b.tube(path.map(([x, y]) => [x, y, -0.045]), 0.05, 5, { c: core, glow: 1 });
+  for (let i = 0; i < (big ? 2 : 1); i++) {
+    b.push(0, 0, 0, i * Math.PI / 2.6, 1, Math.PI / 2);
+    b.lathe(0, 0, 0, [[0.62 + i * 0.08, -0.035], [0.66 + i * 0.08, 0], [0.62 + i * 0.08, 0.035], [0.58 + i * 0.08, 0], [0.62 + i * 0.08, -0.035]], 28, { c: big ? 0xffe27a : 0x7fe8ff, glow: 1 });
+    b.pop();
+  }
+  b.pop();
+}
+PICKS.lightning = (b) => bolt(b, false);
+PICKS.lightningBig = (b) => bolt(b, true);
+
 export function jetpackShape(b, s = 1) {
   b.push(0, 0, 0, 0, s);
   for (const k of [-1, 1]) {

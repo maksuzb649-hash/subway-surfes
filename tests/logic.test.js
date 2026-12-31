@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PHYS as P, KINDS, LANE_X, ROOF_Y, RAMP_LEN, CAR_LEN, speedAt, powerTime } from '../js/config.js';
+import { PHYS as P, KINDS, LANE_X, ROOF_Y, RAMP_LEN, CAR_LEN, LIGHTNING, SCORE, speedAt, powerTime, speedLevel } from '../js/config.js';
 import { Run } from '../js/logic/run.js';
 import { Track } from '../js/logic/track.js';
 import { makeRng } from '../js/logic/rng.js';
@@ -248,7 +248,7 @@ test('generator: hamma turdagi to\'siq va kuchaytirgich uchraydi', () => {
     for (const p of picks) powers.add(p.type);
   }
   assert.deepEqual([...kinds].sort(), Object.keys(KINDS).sort());
-  assert.equal(powers.size, 4);
+  assert.deepEqual([...powers].sort(), ['double', 'jetpack', 'lightning', 'magnet', 'shield']);
   assert.ok(moving > 30 && ramps > 30, `${moving} / ${ramps}`);
 });
 
@@ -354,4 +354,73 @@ test('viloyatlar: haqiqiy o\'yinda 60 soniyada almashadi va "keyingi manzil" old
   assert.ok(!run.over, 'bot yiqilmadi');
   assert.equal(cross.length, 2); assert.deepEqual(cross.map((e) => e.key), ['buxoro', 'xorazm']);
   cross.forEach((e, i) => { assert.ok(Math.abs(e.t - (i + 1) * 60) < 16, `${e.key}: ${e.t.toFixed(1)} s`); assert.ok(next[i] && next[i].key === e.key && e.t - next[i].t > 2, 'oldindan aytildi'); });
+});
+
+// ---------- Ochko, tezlik darajasi va kuchaytirgichlar ----------
+
+test('ochko: har metr 1, har tanga 10; 2X paytida ikki barobar va 20 soniya davom etadi', () => {
+  let run = empty((t) => t.coinLine(1, 20, 60)); const n = run.track.coins.length;
+  play(run, 5);
+  assert.equal(run.coins, n);
+  assert.ok(Math.abs(run.score - (run.s * SCORE.meter + n * SCORE.coin)) < 1e-6, `ochko ${run.score}`);
+  run = empty((t) => t.coinLine(1, 20, 60)); run.take('double');
+  assert.equal(run.power.double, 20); assert.equal(powerTime('double', 0), 20);
+  play(run, 5);
+  assert.equal(run.coins, n * 2);
+  assert.ok(Math.abs(run.score - 2 * (run.s * SCORE.meter + n * SCORE.coin)) < 1e-6, `2X ochko ${run.score}`);
+  // qayta olinsa, vaqti yana 20 soniyaga to'ladi
+  assert.ok(run.power.double < 16); run.take('double'); assert.equal(run.power.double, 20);
+  play(run, 20.2); assert.equal(run.power.double, 0); assert.equal(run.mult, 1);
+});
+
+test('qobiq: bitta zarbani yutadi, keyin yo\'qoladi', () => {
+  const run = empty((t) => { t.add('block', 1, 40); t.add('block', 1, 90); });
+  run.take('shield');
+  const ev = play(run, 4);
+  assert.equal(ev.filter((e) => e.type === 'shieldBreak').length, 1);
+  assert.equal(run.power.shield, 0); assert.ok(!run.over);
+  play(run, 5); assert.ok(run.over, 'ikkinchi zarbada himoya yo\'q');
+});
+
+test('chaqmoq: juda tez yuguradi, hech bir to\'siq o\'yinni tugatmaydi, aynan 100 m da tugaydi', () => {
+  const run = empty((t) => { for (let s = 30; s < 118; s += 9) for (let l = 0; l < 3; l++) t.add(['block', 'low', 'high'][(s + l) % 3], l, s); t.train(0, 60, 3); });
+  play(run, 1.2); assert.ok(!run.over);
+  const s0 = run.s; run.take('lightning', { dist: 100 });
+  assert.equal(run.bolt, 100);
+  let peak = 0, ended = -1;
+  const ev = [];
+  for (let i = 0; i < 60 * 6; i++) {
+    run.step(DT); ev.push(...run.events.splice(0)); peak = Math.max(peak, run.speed);
+    assert.ok(!run.over, `${Math.round(run.s)} m da o'yin tugadi`);
+    if (ended < 0 && run.bolt === 0) ended = run.s;
+  }
+  assert.ok(Math.abs(ended - s0 - 100) < 1.2, `tugash nuqtasi ${ended - s0}`);
+  assert.ok(peak > speedAt(s0) * 1.8, `eng katta tezlik ${peak}`);
+  assert.ok(ev.some((e) => e.type === 'smash'), 'to\'siqlar uchirib yuborildi');
+  assert.ok(ev.some((e) => e.type === 'powerEnd' && e.power === 'lightning'));
+  assert.ok(Math.abs(run.mul - 1) < 0.05, `tezlik odatiyga qaytdi: ${run.mul}`);
+});
+
+test('chaqmoq 1000 m: masofa qolgani kamayib boradi, tezlik chegaradan oshmaydi', () => {
+  const run = empty(); run.take('lightning', { dist: 1000 });
+  let prev = run.bolt, maxV = 0;
+  for (let i = 0; i < 60 * 40 && run.bolt > 0; i++) { run.step(DT); assert.ok(run.bolt <= prev); prev = run.bolt; maxV = Math.max(maxV, run.speed); }
+  assert.equal(run.bolt, 0); assert.ok(Math.abs(run.s - 1000) < 2, `${run.s}`);
+  assert.ok(maxV <= LIGHTNING.maxSpeed + 1e-6);
+});
+
+test('tezlik darajasi masofa bilan 1 dan 10 gacha ko\'tariladi', () => {
+  assert.equal(speedLevel(0), 1);
+  let last = 1; for (let s = 0; s < 20000; s += 50) { const l = speedLevel(s); assert.ok(l >= last && l <= 10); last = l; }
+  assert.equal(last, 10);
+  const run = empty(); const ev = play(run, 40);
+  assert.ok(ev.some((e) => e.type === 'level' && e.level === 2), 'daraja oshgani aytiladi');
+});
+
+test('generator: chaqmoqlar 100 va 1000 m li bo\'ladi, kuchaytirgichlar bir-biriga yopishmaydi', () => {
+  const dist = new Set(); let prev = -1e9, minGap = 1e9;
+  const { picks } = longTrack(3, 30000);
+  for (const p of picks) { if (p.type === 'lightning') dist.add(p.dist); minGap = Math.min(minGap, p.s - prev); prev = p.s; }
+  assert.deepEqual([...dist].sort((a, b) => a - b), [100, 1000]);
+  assert.ok(minGap > 150, `eng yaqin ikki kuchaytirgich ${minGap} m`);
 });

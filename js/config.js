@@ -1,6 +1,6 @@
 // O'yinning barcha sozlamalari shu yerda: o'lchamlar metrda, vaqt soniyada.
 
-export const VERSION = '1.2.1';
+export const VERSION = '1.3.0';
 
 // --- Yo'l o'lchamlari ---
 export const LANE_W = 2.6;
@@ -42,9 +42,10 @@ export const BOLA = {
   bytes: 3432524,            // server hajmini aytmasa, yuklanish chizig'i shunga qarab yuradi
   scale: 1.09,               // asl bo'yi 1,56 m → o'yinda 1,70 m (PHYS.standH bilan bir xil)
   fps: 30,
-  // Yugurish: QOLLANMA bo'yicha 1x tezlik ≈ 2,9 m/s. O'yin tezlashgan sari animatsiya ham tezlashadi,
-  // lekin sekinroq (darajasi 0,3) — aks holda 13–29 m/s da oyoqlar ko'rinmay qoladi.
-  runRef: 2.9, runPow: 0.3,
+  // Yugurish: QOLLANMA bo'yicha 1x tezlik ≈ 2,9 m/s. Qadam chastotasi haqiqiy siljishdan olinadi:
+  // sekin paytda (mashq, joyidan qo'zg'alish) tezlikka mutanosib, keyin asta oshib, ~4,3 sikl/s da to'xtaydi —
+  // aks holda 47–100 km/soatda oyoqlar ko'rinmay qoladi.
+  runRef: 2.9, cadence: { base: 2.2, per: 0.065, max: 4.3, slow: 3 },
   // Sakrash kadrlari: 0–4 — o'tirib olish (o'yinda sakrash darhol boshlanadi, shu sabab tashlab ketiladi),
   // 5 — yerdan uzilish, 21 — yerga tegish, 26 — oxiri (Yugurishning 8-kadri bilan bir xil holat)
   jump: { from: 5, land: 21, end: 26 },
@@ -138,11 +139,24 @@ export const ZONE_LOOP_FROM = 1;
 // --- Kuchaytirgichlar: base — boshlang'ich davomiyligi, per — har daraja qo'shadigan soniya ---
 export const POWERS = {
   magnet:  { base: 9,   per: 2,   weight: 30 },
-  shield:  { base: 14,  per: 3,   weight: 25 },
-  double:  { base: 11,  per: 2.5, weight: 25 },
+  shield:  { base: 14,  per: 3,   weight: 25 },   // Qobiq: shu vaqt ichida bitta zarbani yutadi
+  double:  { base: 20,  per: 2.5, weight: 25 },   // 2X: ochko va tangalar ikki barobar
   jetpack: { base: 5.5, per: 0.9, weight: 20 },
 };
-export const POWER_TYPES = Object.keys(POWERS);
+export const POWER_TYPES = Object.keys(POWERS);   // do'konda darajasi oshiriladiganlar
+
+// Chaqmoq: vaqt bilan emas, masofa bilan o'lchanadi. Har bir chaqmoqning masofasi yo'lda paydo bo'lganda belgilanadi.
+export const LIGHTNING = {
+  weight: 13, dist: [100, 1000], bigChance: 0.25,
+  mul: 2.2, maxSpeed: 62,          // tezlik ko'paytmasi va eng katta tezlik, m/s
+  grace: 1.4,                      // tugagach shuncha soniya to'siqlar ham urmaydi
+};
+export const PICK_TYPES = [...POWER_TYPES, 'lightning'];
+
+// Ochko: har metr, tanga, sindirilgan to'siq va har 500/1000 m uchun. 2X paytida hammasi ikki barobar.
+export const SCORE = { meter: 1, coin: 10, smash: 25, mile: 100 };
+/** Tezlik darajasi 1..10: masofa oshgan sari ko'tariladi */
+export const speedLevel = (s) => Math.min(10, 1 + Math.floor(diffAt(s) * 10));
 export const MAX_UPGRADE = 5;
 export const UPGRADE_COST = [250, 600, 1200, 2200, 4000];
 export const powerTime = (type, level = 0) => POWERS[type].base + POWERS[type].per * level;
