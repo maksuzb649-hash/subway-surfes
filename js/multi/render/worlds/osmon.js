@@ -168,10 +168,10 @@ M['deco:oDrone'] = (b) => {
   b.ball(0, -0.45, -0.75, 0.12, 0.12, 0.12, { seg: 6, rows: 4, c: C.sky, glow: 1 });
   for (const s of [-1, 1]) b.tube([[s * 0.5, -0.3, -0.75], [s * 0.7, -0.75, -0.75]], 0.02, 3, { c: 0x3a3f4a });
 };
-M['block:oFlyCar'] = (b) => {
-  b.push(0, 0.9, -0.75); b.ball(0, 0, 0, 1.0, 0.5, 0.75, { seg: 14, rows: 7, c: C.coral, top: 0xffb09a, gloss: 0.8 }); b.ball(0, 0.35, 0, 0.6, 0.35, 0.5, { seg: 12, rows: 6, c: C.glass, glow: 0.2, gloss: 1 }); b.pop();
-  for (const s of [-1, 1]) b.box(s * 0.75, 0.35, -0.75, 0.5, 0.12, 1.3, { c: C.white, skip: '' });
-  b.box(0, 0.3, -0.75, 1.4, 0.06, 0.9, { c: C.sky, glow: 1, skip: '' });
+M['block:oFlyCar'] = (b) => {              // uchar mashina: balandligi to'siq qutisiga teng (ustidan sakrab bo'lmaydi)
+  b.push(0, 1.15, -0.75); b.ball(0, 0, 0, 1.0, 0.75, 0.78, { seg: 14, rows: 8, c: C.coral, top: 0xffb09a, gloss: 0.8 }); b.ball(0, 0.75, 0, 0.7, 0.62, 0.6, { seg: 12, rows: 7, c: C.glass, glow: 0.2, gloss: 1 }); b.pop();
+  for (const s of [-1, 1]) b.box(s * 0.75, 0.4, -0.75, 0.5, 0.12, 1.3, { c: C.white, skip: '' });
+  b.box(0, 0.35, -0.75, 1.4, 0.06, 0.9, { c: C.sky, glow: 1, skip: '' });
 };
 M['low:oRoll'] = (b) => { b.ball(0, 0, 0, 0.5, 0.5, 0.5, { seg: 16, rows: 10, c: C.white, stripe: [8, C.gold], gloss: 0.7 }); ring(b, 0, 0, 0, 0.51, 0.04, { c: C.sky, glow: 1 }, 'x', 24); };
 // Maxsus bonus: Bulut prujinasi — qanotli bulut

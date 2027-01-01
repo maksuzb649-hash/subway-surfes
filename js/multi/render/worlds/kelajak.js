@@ -112,10 +112,11 @@ M['train:kMaglev:head'] = (b) => maglev(b, true); M['train:kMaglev:car'] = (b) =
 M['train:kBullet:head'] = (b) => bullet(b, true); M['train:kBullet:car'] = (b) => bullet(b, false);
 // Harakatlanuvchilar: yondan kirib keladigan uchar mashina, tushadigan lazer shlagbaum, dumalovchi shar-robot
 M['block:kFlyCar'] = (b) => {
-  b.push(0, 1.0, -0.75); b.ball(0, 0, 0, 1.0, 0.45, 0.78, { seg: 14, rows: 7, c: C.pink, top: 0xff9ae8, gloss: 0.9 }); b.ball(0, 0.32, 0, 0.62, 0.32, 0.5, { seg: 12, rows: 6, c: 0x1a1a30, gloss: 1 }); b.pop();
+  b.push(0, 1.2, -0.75); b.ball(0, 0, 0, 1.0, 0.72, 0.78, { seg: 14, rows: 8, c: C.pink, top: 0xff9ae8, gloss: 0.9 }); b.ball(0, 0.72, 0, 0.66, 0.6, 0.55, { seg: 12, rows: 7, c: 0x1a1a30, gloss: 1 }); b.pop();
   b.box(0, 0.5, -0.75, 1.6, 0.08, 1.1, { c: C.cyan, glow: 1, skip: '' }); for (const s of [-1, 1]) b.ball(s * 0.95, 0.95, -0.75, 0.14, 0.1, 0.35, { seg: 6, rows: 4, c: 0xffffff, glow: 1 });
 };
-M['high:kLaserArm'] = (b) => { b.box(0, -0.06, -0.15, 2.24, 0.14, 0.14, { c: C.dark2, gloss: 0.8 }); b.box(0, -0.02, -0.15, 2.1, 0.05, 0.18, { c: 0xff2040, glow: 1, skip: '' }); for (let i = 0; i < 5; i++) b.box(-0.8 + i * 0.4, -0.5, -0.15, 0.03, 0.45, 0.03, { c: 0xff2040, glow: 1, skip: '' }); };
+// shlagbaum: aylanish nuqtasi (ustun) koordinata boshida, qo'l +x tomonga butun yo'lak bo'ylab cho'ziladi
+M['high:kLaserArm'] = (b) => { b.box(1.12, -0.07, -0.15, 2.24, 0.14, 0.14, { c: C.dark2, gloss: 0.8 }); b.box(1.15, -0.02, -0.15, 2.1, 0.05, 0.18, { c: 0xff2040, glow: 1, skip: '' }); for (let i = 0; i < 5; i++) b.box(0.35 + i * 0.4, -0.5, -0.15, 0.03, 0.45, 0.03, { c: 0xff2040, glow: 1, skip: '' }); };
 M['deco:kLaserPost'] = (b) => { b.box(0, 0, -0.15, 0.3, 1.7, 0.3, { c: C.dark2, gloss: 0.8 }); b.box(0, 1.5, -0.15, 0.34, 0.12, 0.34, { c: 0xff2040, glow: 1, skip: '' }); };
 M['low:kRoll'] = (b) => { b.ball(0, 0, 0, 0.5, 0.5, 0.5, { seg: 16, rows: 10, c: C.white, gloss: 0.9 }); ring(b, 0, 0, 0, 0.51, 0.05, { c: C.cyan, glow: 1 }, 'x', 24); b.ball(0, 0, 0.42, 0.14, 0.14, 0.1, { seg: 8, rows: 5, c: C.pink, glow: 1 }); };
 // Maxsus bonus: Robot haydovchi — nurli mikrosxema
