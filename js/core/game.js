@@ -11,6 +11,8 @@ import { runBonus, ECONOMY, applyGame } from '../logic/economy.js';
 import { welcomeFile } from '../logic/voices.js';
 import { CLASSIC_SRC } from '../render/world.js';
 import { MULTI_SRC } from '../multi/render/fx.js';
+import { recordMulti } from '../multi/stats.js';
+import { worldName } from '../multi/ui.js';
 
 
 const TOUCH = () => matchMedia('(pointer: coarse)').matches;
@@ -118,8 +120,12 @@ export class Game {
     // iqtisod: tadbir va obuna ko'paytmasi (tangalar), yo'ldagi javohirlardan va kunlik sinovdan olmos
     const bonus = runBonus(Math.floor(r.coins), r.stats.gems || 0, d.sub, now);
     gains.bonus = bonus; gains.diamonds = bonus.diamonds + (gains.daily ? ECONOMY.dailyDiamonds : 0);
+    const mr = recordMulti(d.multi, r);                  // MULTIDUNYO: dunyo rekordi, ko'rilgan dunyolar
     this.save.reward(bonus.coins, gains.diamonds); this.save.write();
-    this.state = 'over'; this.ui.over(r.distance, r.coins, r.points, d.best, res, gains, xp0); this.audio.setMode('over'); this.wake(false);
+    this.state = 'over'; this.ui.over(r.distance, r.coins, r.points, d.best, res, gains, xp0);
+    const ow = document.getElementById('overWorld');
+    if (ow) { ow.hidden = r.mode !== 'multi'; if (r.mode === 'multi') ow.querySelector('span').textContent = r.multi.auto ? t('overWorlds', { n: mr.worlds }) : t('overWorld', { w: worldName(r.regions.key(0)) }); }
+    if (r.mode === 'multi' && mr.newBest) { const rb = document.getElementById('overRecord'); rb.hidden = false; rb.textContent = t('newRecord'); } this.audio.setMode('over'); this.wake(false);
     if (gains.ach.length || gains.levels.length) setTimeout(() => this.audio.play('achieve'), 700);
     this.onRun?.({ distance: Math.floor(r.distance), score: Math.floor(r.points), coins: Math.floor(r.coins), diamonds: bonus.diamonds, seconds: Math.round(r.time || 0), region: r.region | 0 });
     if ((res.best && r.distance > 0) || (res.bestScore && r.points > 0)) { this.audio.play('record'); this.effects.confetti(r.player.x, 0.8, -1.4, 90); }
@@ -369,6 +375,7 @@ export class Game {
     W.on = this.save.data.settings.weather !== false;
     W.set(W.on && wx && run.ev && run.mode !== 'multi' ? weatherFor(run.ev.id, run.regions.key(run.region)) : null);
     this.multiFx?.update(dt, run, bl, st.camera);
+    if (run.mode === 'multi' && play) this.ui.multiHud?.(run, this.multiFx?.portal.near || 0);
     W.update(dt, { move, x: p.x, tunnel: bl.tw || 0, time: play ? run.time : 0, onThunder: () => this.audio.play('thunder') });
     if (bl.A) { st.setAtmo(bl.A.pre, bl.B?.pre, bl.w, bl.T, bl.tw, this.snap, W, run.speed); st.setSkyline(bl.A.sky, bl.B?.sky, bl.w); st.setEnv(M.env); this.snap = false; }
     this.ambient.update(dt, run.s, move, 1 - bl.tw); this.ambient.mesh.visible &&= bl.tw < 0.5; for (const f of this.ambient.active) f.mesh.visible &&= bl.tw < 0.5;

@@ -1,5 +1,6 @@
 import { MAX_UPGRADE, POWER_TYPES, ITEMS, HEROES } from '../config.js';
 import { freshProgress, cleanProgress } from '../logic/progress.js';
+import { freshMulti, cleanMulti } from '../multi/stats.js';
 import { heroPrice, upgradeCost, itemPrice, subPlans, coinPacks, subTier, PERKS } from '../logic/economy.js';
 
 const KEY = 'toshkent-runner-v1';
@@ -13,6 +14,7 @@ const fresh = () => ({
   records: [], stats: { runs: 0, meters: 0, coins: 0, diamonds: 0 },
   settings: { sound: 0.8, music: 0.6, soundOn: true, musicOn: true, lang: guessLang(), vibrate: true, quality: 'auto', swipe: 1, fps: false, weather: true, voices: true },
   tutorial: false, prog: freshProgress(),
+  multi: freshMulti(),                                                   // MULTIDUNYO natijalari
 });
 const num = (v, d, lo = 0, hi = 1e9) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 export const LANG_IDS = ['uz', 'en', 'ru'];
@@ -48,6 +50,7 @@ export class Save {
     f.settings.soundOn = s.soundOn !== false; f.settings.musicOn = s.musicOn !== false; if (LANG_IDS.includes(s.lang)) f.settings.lang = s.lang;
     f.settings.weather = s.weather !== false; f.settings.voices = s.voices !== false;
     f.prog = cleanProgress(o.prog);
+    f.multi = cleanMulti(o.multi);
     return f;
   }
   write() { try { this.store.setItem(KEY, JSON.stringify(this.data)); this.ok = true; } catch { this.ok = false; } }

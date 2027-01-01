@@ -23,6 +23,7 @@ import { Live, bootConfig } from './live/live.js';
 import { LiveView } from './live/liveUI.js';
 import { attachGate } from './admin/gate.js';
 import { MultiFX } from './multi/render/fx.js';
+import { MultiUI } from './multi/ui.js';
 
 const canvas = document.getElementById('game');
 const store = safeStore(), save = new Save(store);
@@ -104,6 +105,7 @@ async function boot() {
   // server bilan aloqa: o'yinchi ID si, sozlamalar, sovg'a va xabarlar, reklama, statistika (internet bo'lmasa o'yin odatdagidek)
   const live = new Live({ save, store, game });
   new LiveView({ ui, game, live, save, audio });
+  new MultiUI({ ui, game, save, audio });          // MULTIDUNYO: menyu tugmasi, dunyolar, HUD
   game.onRun = (r) => live.run(r);
   ui.setPlayerCode(live.code);
   addEventListener('error', (e) => { if (!e.filename || e.filename.startsWith(location.origin)) live.logError(e.message, e.error?.stack); });

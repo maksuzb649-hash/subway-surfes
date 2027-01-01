@@ -50,7 +50,7 @@
     <button class="btn side-btn" id="btnShop"><svg class="ic"><use href="#i-shop"/></svg><span data-t="shop">DO'KON</span></button>
     <button class="btn side-btn" id="btnInventory"><svg class="ic"><use href="#i-bag"/></svg><span data-t="inventory">INVENTAR</span></button>
   </nav>
-  <div class="menu-play"><div class="menu-feed" id="menuFeed" hidden></div><button class="btn play" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg><span data-t="play">O'YNASH</span></button></div>
+  <div class="menu-play"><div class="menu-feed" id="menuFeed" hidden></div><button class="btn multi-btn" id="btnMulti"><i class="mb-sky" aria-hidden="true"></i><svg class="ic"><use href="#i-multi"/></svg><span data-t="multi">MULTIDUNYO</span></button><button class="btn play" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg><span data-t="play">O'YNASH</span></button></div>
 </section>
 
 <!-- Qahramonlar -->
@@ -101,6 +101,15 @@
 </section>
 
 <!-- Rekordlar -->
+<section class="screen solid multi-screen" id="multi">
+  <header class="top">
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="multi">MULTIDUNYO</h2>
+    <span class="gap"></span>
+  </header>
+  <div class="scroll" id="multiList"></div>
+</section>
+<div class="multi-load" id="multiLoad" hidden role="status"><div class="ml-card"><svg class="ic"><use href="#e-galaktika"/></svg><b id="mlName"></b><div class="bar"><i id="mlBar"></i></div><span id="mlText"></span></div></div>
 <section class="screen solid" id="records">
   <header class="top">
     <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
@@ -140,6 +149,8 @@
     </div>
   </div>
   <div class="plate region-chip" id="regionChip"><svg class="ic"><use href="#e-samarqand"/></svg><span>Samarqand</span></div>
+  <div class="plate world-timer" id="worldTimer" hidden><small data-t="worldIn">Portalgacha</small><b>2:00</b></div>
+  <div class="portal-glow" id="portalGlow" aria-hidden="true"></div>
   <div class="plate speedo" id="hudSpeed"><small data-t="speed">TEZLIK</small><b id="hudLevel">1</b><span class="bars" id="hudBars"></span><em id="hudKmh"></em><span class="stg" id="hudStage"></span></div>
   <div class="ev-chip" id="evChip" hidden><svg class="ic"><use href="#i-star"/></svg><div><small></small><b></b></div><i></i></div>
   <div class="combo" id="combo" hidden><small data-t="combo">KOMBO</small><b>×0</b></div>
@@ -185,6 +196,7 @@
   <div class="card panel">
     <div class="ribbon" id="overRecord" hidden data-t="newRecord">YANGI REKORD!</div>
     <h2 data-t="gameOver">O'YIN TUGADI</h2>
+    <p class="over-world" id="overWorld" hidden><svg class="ic"><use href="#i-multi"/></svg><span></span></p>
     <div class="result">
       <div class="big"><small data-t="score">OCHKO</small><b id="overScore">0</b><em id="overBestScore"></em></div>
       <div><small data-t="distance">MASOFA</small><b id="overDist">0 m</b></div>
@@ -252,6 +264,18 @@
   <symbol id="e-andijon" viewBox="0 0 48 48"><g fill="currentColor"><circle cx="24" cy="27.5" r="14.5"/><path d="M18.5 13.5l2-7 3.5 4.5 3.5-4.5 2 7z"/><circle cx="18.5" cy="23" r="3.2" fill="#fff" opacity=".45"/></g></symbol>
   <symbol id="e-namangan" viewBox="0 0 48 48"><g fill="currentColor"><circle cx="24" cy="13.5" r="7.2"/><circle cx="34" cy="21" r="7.2"/><circle cx="30.2" cy="32.8" r="7.2"/><circle cx="17.8" cy="32.8" r="7.2"/><circle cx="14" cy="21" r="7.2"/><circle cx="24" cy="24" r="5.2" fill="#fff"/></g></symbol>
   <symbol id="e-toshkent" viewBox="0 0 48 48"><g fill="currentColor"><path d="M23 1.5h2v6.5h-2z"/><path d="M21.8 8h4.4l1.2 20h-6.8z"/><path d="M16.5 26h15v3.2h-15zM18.5 19.5h11v3h-11z"/><path d="M13.5 46.5l9.3-18.5h2.4l9.3 18.5h-4.3L24 34.4l-6.2 12.1z"/></g></symbol>
+  <!-- MULTIDUNYO: dunyolar belgilari -->
+  <symbol id="e-galaktika" viewBox="0 0 48 48"><g fill="currentColor"><circle cx="24" cy="24" r="10"/><path d="M4.2 31.6c-1.6-3.4 6.6-9.6 18.3-13.9s22-4.8 23.6-1.4c1 2.2-2 5.6-7.4 9.2l-.3-3c3.2-2.4 4.8-4.4 4.3-5.5-1-2.2-10.2-1.2-20.6 2.6S4.4 27.3 5.4 29.5c.5 1.1 3 1.2 6.9.4l-2.9 1.9c-2.7.3-4.6.2-5.2-.2z"/><path d="M8 7l1.2 2.8L12 11l-2.8 1.2L8 15l-1.2-2.8L4 11l2.8-1.2zM39 35l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></g></symbol>
+  <symbol id="e-osmon" viewBox="0 0 48 48"><g fill="currentColor"><path d="M22 3h4v18h-4z"/><path d="M19 10c0-3 2.2-5 5-5s5 2 5 5z"/><path d="M9 43a7.5 7.5 0 0 1 1.4-14.9 10 10 0 0 1 19-3.5A8.2 8.2 0 1 1 38.5 43z"/></g></symbol>
+  <symbol id="e-lava" viewBox="0 0 48 48"><g fill="currentColor"><path d="M2 45l14-23h16l14 23z"/><path d="M18.5 19.5C19 13 22 10 23 4c1.4 4.6 1.6 7.4 3.6 9.6 1.5-1.8 1.6-3.5 1.6-5.6 2.8 3.6 2.4 8.4 1.3 11.5z" opacity=".85"/><path d="M21 22l-3.5 9 4-2 .5 7 3-10-3.8 1.6 1.6-5.6z" fill="#fff" opacity=".7"/></g></symbol>
+  <symbol id="e-muz" viewBox="0 0 48 48"><g fill="currentColor"><path id="mArm" d="M22.7 3h2.6v42h-2.6zM24 11l-5-5 1.6-1.6L24 7.8l3.4-3.4L29 6zM24 37l5 5-1.6 1.6-3.4-3.4-3.4 3.4L19 42z"/><use href="#mArm" transform="rotate(60 24 24)"/><use href="#mArm" transform="rotate(-60 24 24)"/></g></symbol>
+  <symbol id="e-kelajak" viewBox="0 0 48 48"><g fill="currentColor"><path d="M6 46V20h8v26zM19 46V9h10v37zM34 46V16h8v30z"/><path d="M23.2 1h1.6v8h-1.6z"/><path d="M2 14.5c0-1.6 3.4-3 7.5-3s7.5 1.4 7.5 3-3.4 2.5-7.5 2.5S2 16 2 14.5z" opacity=".85"/><path d="M21 14h6v2h-6zM21 20h6v2h-6zM21 26h6v2h-6z" fill="#fff" opacity=".6"/></g></symbol>
+  <symbol id="e-suvosti" viewBox="0 0 48 48"><g fill="currentColor"><path d="M4 26c6.5-8.5 17.5-10.5 27.5-4.2L41 14v22l-9.5-7.8C21.5 34.5 10.5 34.5 4 26z"/><circle cx="12.5" cy="24.5" r="2" fill="#fff"/><circle cx="36" cy="8" r="2.6"/><circle cx="41" cy="3.5" r="1.6"/><circle cx="30" cy="42" r="2"/></g></symbol>
+  <symbol id="e-begona" viewBox="0 0 48 48"><g fill="currentColor"><path d="M4 25a20 15 0 0 1 40 0z"/><path d="M19 25h10l2.5 20h-15z"/><circle cx="14" cy="18" r="2.8" fill="#fff" opacity=".8"/><circle cx="26" cy="14" r="3.4" fill="#fff" opacity=".8"/><circle cx="35" cy="20" r="2.2" fill="#fff" opacity=".8"/></g></symbol>
+  <symbol id="e-saturn" viewBox="0 0 48 48"><g fill="currentColor"><circle cx="24" cy="24" r="9"/><path d="M1.6 30c-.9-3.5 8.8-9.1 21.6-12.6S46.5 14.5 47.4 18c.6 2.2-3.2 5.2-9.6 8.2l-.6-2.6c4.2-2.2 6.5-4.1 6.2-5.3-.6-2.3-10.4-1.2-21.5 1.8S3.2 27.3 3.8 29.6c.3 1.3 3.2 1.6 7.9 1.1l-3 1.9C4.5 32.8 1.9 31.6 1.6 30z"/><path d="M1.5 35.5c-.6-2.5 4-5.9 11.2-9l.6 1.6C8 30.4 5 32.7 5.3 34c.4 1.6 8.4 1 18.4-1.6s17.9-6.3 17.4-7.9l2.5-.5c.6 2.6-7.8 6.8-19.2 9.9S2.2 38.1 1.5 35.5z" opacity=".7"/></g></symbol>
+  <symbol id="e-portal" viewBox="0 0 48 48"><g fill="currentColor"><path d="M24 3a21 21 0 1 0 0 42 21 21 0 1 0 0-42zm0 4a17 17 0 1 1 0 34 17 17 0 1 1 0-34z"/><path d="M24 12c6.6 0 12 5.4 12 12h-4c0-4.4-3.6-8-8-8s-8 3.6-8 8 3.6 8 8 8v4c-6.6 0-12-5.4-12-12s5.4-12 12-12z" opacity=".85"/><circle cx="24" cy="24" r="3"/></g></symbol>
+  <symbol id="e-sehrli" viewBox="0 0 48 48"><g fill="currentColor"><path d="M5 46V23l4.5-9 4.5 9v23zM34 46V23l4.5-9 4.5 9v23zM14 46V28h20v18h-7v-8a3 3 0 0 0-6 0v8z"/><path d="M19.5 28L24 12l4.5 16z"/><path d="M24 2l1 2.6 2.6 1L25 6.6 24 9.2l-1-2.6-2.6-1L23 4.6z" opacity=".9"/></g></symbol>
+  <symbol id="i-multi" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="12" r="5.2"/><path d="M1.7 16.6c-.7-1.6 3.4-4.7 9.2-6.9s11-2.6 11.7-1c.4 1.1-1 2.8-3.7 4.6l-.2-1.5c1.6-1.2 2.4-2.2 2.1-2.8-.5-1.1-5.1-.6-10.3 1.4S2.3 14.9 2.8 16c.2.6 1.5.6 3.4.2l-1.4 1c-1.4.1-2.8 0-3.1-.6z"/><path d="M19.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6zM4 3l.5 1.1 1.1.5-1.1.5L4 6.2l-.5-1.1-1.1-.5 1.1-.5z"/></g></symbol>
   <symbol id="e-jizzax" viewBox="0 0 48 48"><g fill="currentColor"><path d="M1.5 42.5l14.5-25 8 12 6.5-8.5 16 21.5z"/><path d="M11.6 24.6l4.4-7.6 4.2 6.4-2.6-1.4-2 2.2-1.6-1.6z" fill="#fff" opacity=".85"/><path d="M37 43l-6-10h3l-4-7h3l-3-6.5 6.5 9.5h-3l4 7h-3l5 7z" opacity=".9"/></g></symbol>
   <symbol id="e-navoiy" viewBox="0 0 48 48"><g fill="currentColor"><circle cx="31" cy="17" r="8.5"/><path d="M1.5 40c8-8.5 16-8.5 22.5-2.2s14 6.3 22.5-2.3V46H1.5z"/><path d="M1.5 33.5c6-5.2 12-5.2 17.5-1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g></symbol>
   <symbol id="e-qashqadaryo" viewBox="0 0 48 48"><g fill="currentColor"><path d="M5 44V7h13v37zM30 44V7h13v37z"/><path d="M18 21c2-4.6 4-6.8 6-6.8s4 2.2 6 6.8v4.4c-2-3.4-4-5.4-6-5.4s-4 2-6 5.4z"/><g fill="#fff" opacity=".45"><path d="M8 12h7v2H8zM33 12h7v2h-7zM8 18h7v2H8zM33 18h7v2h-7z"/></g></g></symbol>
