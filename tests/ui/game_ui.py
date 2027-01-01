@@ -265,6 +265,14 @@ pg.locator('#shopList [data-k=sub-vip7] .btn.gem').click(); pg.wait_for_timeout(
 ok('VIP 7 kun olmosga sotib olindi', pg.evaluate("window.__game.save.data.sub.tier==='vip'&&window.__game.save.data.diamonds===440"), pg.evaluate("[window.__game.save.data.sub, window.__game.save.data.diamonds]"))
 pg.evaluate("window.__game.back()"); pg.wait_for_selector('#menu.show')
 
+# ------------------------------------------------------------------ boshqa ekranlar buzilmagan (missiyalar, rekordlar, inventar, qahramonlar)
+for scr in ['missions', 'records', 'inventory', 'heroes']:
+    pg.evaluate(f"window.__game.open('{scr}')"); pg.wait_for_timeout(600)
+    ok(f'{scr} ekrani ochiladi, elementlar ekrandan chiqmaydi', vis(f'#{scr}.show') and not clipped(f'#{scr}'), clipped(f'#{scr}'))
+    if scr == 'missions': ok('kunlik sinov mukofotida olmos ko‘rinadi', vis('#missionsList .rw .g'))
+    shot(f'15-{scr}')
+    pg.evaluate("window.__game.back()"); pg.wait_for_selector('#menu.show')
+
 # ------------------------------------------------------------------ 12) O'YNASH, qalqon belgisi, o'yin tugashi
 pg.evaluate("window.__manual=0")
 click('#btnPlay'); pg.wait_for_function("['count','play'].includes(window.__game.state)", timeout=15000)
