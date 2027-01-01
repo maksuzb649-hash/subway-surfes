@@ -1,4 +1,4 @@
-import { CHUNK, LANE_X, CAR_LEN, ROOF_Y, PI, hcyl, zcyl, rock, crystal, cluster, ring, scatter, along, wideOf, spanOf, SPAN, ramp, carSpan, roundProfile } from '../kit.js';
+import { CHUNK, LANE_X, ROOF_Y, PI, hcyl, zcyl, rock, crystal, cluster, ring, scatter, along, wideOf, spanOf, SPAN, ramp, carSpan, roundProfile } from '../kit.js';
 
 // GALAKTIKA — yulduzlar va sayyoralar orasidagi kosmik relslar. Yer yo'q: yo'l bo'shliqda suzib turadi.
 // Ulkan halqali sayyora, yulduz changi, kosmik tunnellar (halqalar), yorqin asteroidlar, kosmik stansiya.
