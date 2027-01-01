@@ -10,6 +10,7 @@ import { WorldClock, MULTI_ZONES, MULTI } from '../multi/worlds.js';
 import { START } from './obstacles.js';
 import { POWER_DEFS, TIMED, pickList, SLOWMO } from './powers.js';
 import { Bot } from './bot.js';
+import { legacyMods, luckList } from './boosts.js';
 import { EVENTS, SPECIAL_COINS } from './events.js';
 import { shiftOf as shift } from './player.js';
 
@@ -22,9 +23,11 @@ import { stageAt } from './difficulty.js';
  * Tashqariga faqat holat va `events` ro'yxatini beradi — grafika va ovoz shundan foydalanadi.
  */
 export class Run {
-  constructor({ seed = (Math.random() * 2 ** 32) >>> 0, upgrades = {}, tutorial = false, boost = false, best = 0, region = 0, multi = null } = {}) {
+  constructor({ seed = (Math.random() * 2 ** 32) >>> 0, upgrades = {}, mods = null, tutorial = false, boost = false, best = 0, region = 0, multi = null } = {}) {
     this.seed = seed;
-    this.upgrades = upgrades;
+    // Kuchaytirishlar (qobiliyatlar + ranklar, boosts.js): bonus vaqtlari, omad, qo'shimcha jon, boshlang'ich qalqon, ochko foizi
+    this.mods = mods || legacyMods(upgrades);
+    this.hits = Math.max(0, this.mods.hits | 0); this.scoreK = 1 + Math.max(0, this.mods.scorePct || 0) / 100;
     // Rejim: asosiy o'yin (viloyatlar) yoki MULTIDUNYO (multi: { world: tartib raqami, auto: AVTOSAYOHAT })
     this.mode = multi ? 'multi' : 'classic'; this.multi = multi;
     this.zones = multi ? MULTI_ZONES : CLASSIC_ZONES;
@@ -33,7 +36,7 @@ export class Run {
     this.horizon = multi ? this.regions.horizon : GEN_AHEAD + 60;
     this.regions.plan(this.horizon);
     this.region = 0; this.nextShown = 0; this.visited = new Set([this.regions.key(0)]); this.cleanFrom = 0;
-    this.track = new Track(makeRng(seed), { tutorial: tutorial && !multi, jetLevel: upgrades.jetpack || 0, regions: this.regions, zones: this.zones, multi: multi ? MULTI : null });
+    this.track = new Track(makeRng(seed), { tutorial: tutorial && !multi, jetTime: this.powerDur('jetpack'), luck: this.mods.luck || 0, regions: this.regions, zones: this.zones, multi: multi ? MULTI : null });
     if (multi) { this.track.portals = this.regions; this.track.nextEvent = Infinity; }   // dunyolarda viloyat hodisalari yo'q
     this.player = new Player();
     this.s = 0;
@@ -66,13 +69,15 @@ export class Run {
     this.out = {};
     this.track.ensure(0);
     if (boost) this.startJet(BOOST_TIME);
+    if (this.mods.shield > 0) this.power.shield = this.powerMax.shield = this.mods.shield;   // rank bonusi: boshida qalqon
   }
 
   emit(type, data) { this.events.push(data ? { type, ...data } : { type }); }
 
   get distance() { return Math.floor(this.s + this.bonus); }
   get diff() { return diffAt(this.s); }
-  get points() { return Math.floor(this.score); }
+  /** Ochko (rank bonusi bilan: scoreK) */
+  get points() { return Math.floor(this.score * this.scoreK); }
   /** Ochko ko'paytmasi: 2X, 3X, 5X — eng kattasi ishlaydi */
   get mult() { const P = this.power; return (P.quint > 0 ? 5 : P.triple > 0 ? 3 : P.double > 0 ? 2 : 1) * (this.evDef?.score || 1); }
   /** Bitta tanga qiymati: 2X — 2, Tanga yomg'iri — 3; bayram hodisasida yana ×2 */
@@ -187,6 +192,13 @@ export class Run {
   }
 
   die(type, o) {
+    // Rank bonusi: qo'shimcha jon — halokat o'rniga to'siq uchirib yuboriladi (bir yugurishda mods.hits marta)
+    if (this.hits > 0) {
+      this.hits--; this.hit(); this.stumble = 0; this.invuln = Math.max(this.invuln, 1.6);
+      this.smash(o); this.blast(this.s, this.s + this.speed * 0.8);
+      this.emit('rankSave', { left: this.hits });
+      return;
+    }
     this.over = true; this.hit();
     this.crash = { type, kind: o.kind, skin: o.skin, moving: !!o.k };
     if (this.player.y > 0.05) this.player.grounded = false;
@@ -248,7 +260,7 @@ export class Run {
     this.stats.powers++;
     const D = POWER_DEFS[type];
     if (type === 'mystery') {                          // Sirli quti: boshqa tasodifiy kuchaytirgich
-      const list = pickList(this.stage).filter(([k]) => k !== 'mystery' && k !== 'extraLife');
+      const list = luckList(pickList(this.stage).filter(([k]) => k !== 'mystery' && k !== 'extraLife'), this.mods.luck || 0);
       const got = this.luck.weighted(list);
       this.emit('power', { power: 'mystery', got });
       this.take(got, { dist: 100 }); this.stats.powers--;
@@ -261,11 +273,18 @@ export class Run {
       this.emit('power', { power: type, dist: d });
       return;
     }
-    const t = D && !D.up ? D.dur : powerTime(type, this.upgrades[type] || 0);
+    const t = this.powerDur(type);
     if (type === 'jetpack') this.startJet(t);
     else this.power[type] = this.powerMax[type] = t;
     if (type === 'autopilot') this.pilot = new Bot(this, this.luck, { tries: 45, horizon: 2.0 });
     this.emit('power', { power: type });
+  }
+
+  /** Bonus vaqti (s): do'kon qobiliyati bosqichi, boshqa bonuslar va Sakrash/Oy uchun foiz, rank bonusi (hammasiga) */
+  powerDur(type) {
+    const M = this.mods, D = POWER_DEFS[type], k = 1 + (M.durPct || 0) / 100;
+    if (D && !D.up) return D.dur * (1 + ((type === 'superJump' || type === 'lowGrav') ? M.jumpPct || 0 : M.bonusPct || 0) / 100) * k;
+    return (M.dur[type] ?? powerTime(type, 0)) * k;
   }
 
   /** Darhol ta'sir qiladigan buyumlar */

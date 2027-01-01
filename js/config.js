@@ -187,4 +187,7 @@ export const HEROES = [
   { id: 'polvon',   name: 'Polvon',   cost: 2500, rarity: 'epic', note: "Kurash ustasi: baquvvat, lekin yengil yuguradi" },
   { id: 'zuhra',    name: 'Zuhra',    cost: 4500, rarity: 'epic', note: 'Yulduzlarga uchishni orzu qilgan fazogir' },
   { id: 'temirjon', name: 'Temirjon', cost: 8000, rarity: 'legendary', note: "Koshinkor ustalar yasagan robot" },
+  // Premium qahramonlar: faqat PREMIUM SHOP orqali (yoki admin beradi); oddiy qahramonlar ro'yxatida egasi bo'lsagina ko'rinadi
+  { id: 'nurbek', name: 'Nurbek', cost: 0, premium: true, rarity: 'mythic', note: 'Yulduzlar zirhini kiygan kosmik ritsar' },
+  { id: 'oyqiz', name: 'Oyqiz', cost: 0, premium: true, rarity: 'mythic', note: "Oy nuridan to'qilgan libosdagi yulduz malikasi" },
 ];

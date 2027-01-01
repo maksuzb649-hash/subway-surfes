@@ -1,6 +1,7 @@
 import { t } from './i18n.js';
 import { fmt, fmtDate } from './text.js';
 import { HEROES, ITEMS } from '../config.js';
+import { rankById } from '../logic/ranks.js';
 import { STAGES } from '../logic/difficulty.js';
 import { MISSIONS, ACHIEVEMENTS, COSMETICS, SLOT_IDS, DAILY, missionGoal, missionReward, dailyFor, dailyGoal, xpNeed, syncDaily, buyCosmetic, equip, cosmetic } from '../logic/progress.js';
 import { cosmeticPrice, ECONOMY } from '../logic/economy.js';
@@ -76,6 +77,7 @@ export class ProgressUI {
       for (const c of COSMETICS.filter((k) => k.slot === slot)) {
         const own = p.cos.own.includes(c.id), on = p.cos.on[slot] === c.id, name = t(`c.${c.id}`), pr = cosmeticPrice(c.id);
         if (pr && !pr.enabled && !own) continue;                        // admin sotuvdan olgan (sizda bo'lmasa ko'rinmaydi)
+        if (c.prem && !own) continue;                                    // premium iz: PREMIUM SHOP da (sizda bo'lsa — shu yerda kiyiladi)
         const card = el('div', `card item cos${on ? ' on' : ''}`), m = el('div'), h3 = el('h3', '', name); card.dataset.k = c.id;
         if (own) h3.append(' ', el('span', 'tag own', t('ownedT'))); else if (pr?.discount > 0) h3.append(' ', el('span', 'tag sale', t('saleTag', { n: pr.discount })));
         const note = c.level ? t('unlockLevel', { n: c.level }) : c.ach ? t('unlockAch', { name: t(`a.${c.ach}`) }) : '';
@@ -179,8 +181,10 @@ export class ProgressUI {
     $('overLevel').textContent = t('levelN', { n: p.level }); $('overXp').textContent = t('xpGain', { n: fmt(res.xp) });
     const B = $('overXpBar'); B.style.transition = 'none'; B.style.transform = `scaleX(${res.levels.length ? 0 : before / xpNeed(p.level)})`; void B.offsetWidth;
     B.style.transition = ''; B.style.transform = `scaleX(${p.xp / xpNeed(p.level)})`;
-    const bonus = res.bonus, lab = { event: 'bEvent', premium: 'bPremium', vip: 'bVip', economy: 'bEconomy' }, mul = (m) => String(Math.round(m * 100) / 100).replace('.', ',');
+    const bonus = res.bonus, lab = { event: 'bEvent', premium: 'bPremium', vip: 'bVip', economy: 'bEconomy', boost: 'bBoost' }, mul = (m) => String(Math.round(m * 100) / 100).replace('.', ',');
     const lines = [
+      ...(res.ranks || []).map((g) => [t('gRank', { name: rankById(g.id)?.name || '' }), g.coins]),
+      ...(res.world ? [[t('gWorld'), res.world]] : []),
       ...(bonus && bonus.coins ? [[t('gBonus', { list: bonus.parts.map((x) => t(lab[x.key], { m: mul(x.mul) })).join(', ') }), bonus.coins]] : []),
       ...(res.diamonds ? [[t('gGems'), res.diamonds, 'gem']] : []),
       ...res.levels.map((l) => [t('gLevel', { n: l.level }), l.coins]),

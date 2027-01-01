@@ -8,6 +8,38 @@ import { BOLA, clamp, lerp, smooth, slideFrame } from '../config.js';
 const { PI, sin, exp, max, min, abs } = Math;
 const PIVOT = 0.85;                        // og'ish va yiqilish shu balandlik atrofida aylanadi
 const F = (frame) => frame / BOLA.fps;     // kadr → soniya
+// Yugurish uslublari (rank kiyimi yoki premium animatsiya): suyaklar belgilangan yo'nalishga buriladi (qahramon fazosida:
+// +X o'ng, +Y yuqori, −Z oldinga). Oyoqlar ko'rsatilmasa — oddiy yugurish qadami qoladi. lift — yerdan ko'tarilish (m).
+const V = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
+const STYLES = {
+  hover: { modes: ['run', 'jump'], lift: 0.22, pose: [['Spine1', 'Neck', V(0, 0.9, -0.43)], ['LeftArm', 'LeftForeArm', V(-0.34, -0.55, 0.76)], ['LeftForeArm', 'LeftHand', V(-0.26, -0.45, 0.85)],
+    ['RightArm', 'RightForeArm', V(0.34, -0.55, 0.76)], ['RightForeArm', 'RightHand', V(0.26, -0.45, 0.85)], ['LeftUpLeg', 'LeftLeg', V(-0.05, -0.95, 0.3)], ['LeftLeg', 'LeftFoot', V(-0.03, -0.8, 0.6)],
+    ['RightUpLeg', 'RightLeg', V(0.07, -0.9, 0.42)], ['RightLeg', 'RightFoot', V(0.04, -0.68, 0.73)]] },
+  ninja: { modes: ['run'], lift: 0, pose: [['Spine1', 'Neck', V(0, 0.78, -0.62)], ['LeftArm', 'LeftForeArm', V(-0.2, -0.28, 0.94)], ['LeftForeArm', 'LeftHand', V(-0.16, -0.24, 0.96)],
+    ['RightArm', 'RightForeArm', V(0.2, -0.28, 0.94)], ['RightForeArm', 'RightHand', V(0.16, -0.24, 0.96)]] },
+  glide: { modes: ['run'], lift: 0, wave: true, pose: [['Spine1', 'Neck', V(0, 0.93, -0.36)], ['LeftArm', 'LeftForeArm', V(-0.96, -0.14, 0.24)], ['LeftForeArm', 'LeftHand', V(-0.97, -0.08, 0.2)],
+    ['RightArm', 'RightForeArm', V(0.96, -0.14, 0.24)], ['RightForeArm', 'RightHand', V(0.97, -0.08, 0.2)]] },
+};
+/** Kosmik skinlar: 1 — galaktika (tumanlik va miltillovchi yulduzlar), 2 — oltin haykal, 3 — neon (qora tana, nurli chekka) */
+const SKIN_GLSL = `
+float skH(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float skN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(skH(i), skH(i + vec3(1,0,0)), f.x), mix(skH(i + vec3(0,1,0)), skH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(skH(i + vec3(0,0,1)), skH(i + vec3(1,0,1)), f.x), mix(skH(i + vec3(0,1,1)), skH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+vec3 skinColor(vec3 base){
+  vec3 P = vSkinP * uSkinS; float L = dot(base, vec3(0.299, 0.587, 0.114));
+  float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.0);
+  if (uSkin < 1.5) {
+    float n = skN(P * 3.0 + vec3(0.0, uSkinT * 0.15, 0.0)) * 0.6 + skN(P * 7.0) * 0.4;
+    vec3 c = mix(vec3(0.05, 0.02, 0.2), vec3(0.5, 0.14, 0.78), n); c = mix(c, vec3(0.12, 0.55, 0.95), smoothstep(0.55, 0.85, skN(P * 4.0 + 3.0)));
+    vec3 cell = floor(P * 38.0); float st = step(0.982, skH(cell)) * (0.6 + 0.4 * sin(uSkinT * 3.0 + skH(cell) * 20.0));
+    return c * (0.5 + L * 1.1) + st + fr * vec3(0.6, 0.45, 1.0) * 0.9;
+  }
+  if (uSkin < 2.5) return vec3(1.0, 0.76, 0.3) * (0.3 + L * 1.35) + fr * vec3(1.0, 0.92, 0.65) * 0.9;
+  float band = smoothstep(0.9, 1.0, sin(P.y * 55.0 - uSkinT * 4.0) * 0.5 + 0.5);
+  return vec3(0.02, 0.02, 0.05) + L * 0.18 + fr * mix(vec3(0.0, 1.0, 0.95), vec3(1.0, 0.2, 0.9), 0.5 + 0.5 * sin(P.y * 8.0 + uSkinT)) * 1.7 + band * vec3(0.2, 0.9, 1.0) * 0.5;
+}`;
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _gq = new THREE.Quaternion();
 
 /** GLB ni yuklaydi (onProgress: 0..1) va o'yin uchun tayyorlaydi */
 export async function loadBola(onProgress) {
@@ -92,6 +124,9 @@ export class BolaRig {
     this.body.add(asset.model); shift.add(this.body); this.pivot.add(shift); this.group.add(this.pivot);
 
     this.flashU = { value: 0 };
+    // skin naqshi model koordinatalarida: o'lcham modelning bo'yiga qarab (1 birlik ≈ 1 m)
+    const bb = new THREE.Box3().setFromBufferAttribute(asset.meshes[0].geometry.attributes.position);
+    this.skinU = { id: { value: 0 }, t: { value: 0 }, s: { value: 1.6 / Math.max(1e-3, bb.max.y - bb.min.y) } };
     asset.meshes.forEach((m, i) => {
       m.frustumCulled = false;                 // poza o'zgarganda chegarasi noto'g'ri hisoblanib, yo'qolib qolmasin
       m.castShadow = i === 0; m.receiveShadow = false;
@@ -111,15 +146,18 @@ export class BolaRig {
 
   /** Materialning o'zi (rang, normal, roughness teksturalari) o'zgarmaydi: faqat daxlsizlik paytida oqarib-yonib turadi */
   patch(mat) {
-    const flash = this.flashU, prev = mat.onBeforeCompile;
+    const flash = this.flashU, skin = this.skinU, prev = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => {
       prev?.call(mat, sh, r);
-      sh.uniforms.uFlash = flash;
-      sh.fragmentShader = 'uniform float uFlash;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
-        '#include <dithering_fragment>\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 1.0 ), uFlash );');
+      sh.uniforms.uFlash = flash; sh.uniforms.uSkin = skin.id; sh.uniforms.uSkinT = skin.t; sh.uniforms.uSkinS = skin.s;
+      sh.vertexShader = 'varying vec3 vSkinP;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvSkinP = transformed;');
+      sh.fragmentShader = 'uniform float uFlash, uSkin, uSkinT, uSkinS; varying vec3 vSkinP;\n' + sh.fragmentShader.replace('void main() {', `${SKIN_GLSL}\nvoid main() {`).replace('#include <dithering_fragment>',
+        '#include <dithering_fragment>\n\tif ( uSkin > 0.5 ) gl_FragColor.rgb = skinColor( gl_FragColor.rgb );\n\tgl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 1.0 ), uFlash );');
     };
-    mat.customProgramCacheKey = () => 'bola-flash';
+    mat.customProgramCacheKey = () => 'bola-flash-skin';
   }
+  /** Premium kosmik skin (0 — asl ko'rinish). Teksturaning yorug'ligi saqlanadi — yuz va kiyim chiziqlari ko'rinib turadi */
+  setSkin(id) { this.skinU.id.value = id | 0; }
 
   reset() {
     for (const k in this.w) this.w[k] = 0;
@@ -184,6 +222,8 @@ export class BolaRig {
   update(dt, st) {
     this.time += dt; this.modeT += dt;
     let mode = st.mode;
+    this.skinU.t.value = this.time;
+    const S = STYLES[this.style]; this.styleW = (this.styleW || 0) + ((S && S.modes.includes(mode) ? 1 : 0) - (this.styleW || 0)) * (1 - exp(-8 * dt));
     // Sakrash animatsiyasi tugmani bosgan zahoti boshlanadi (o'yin "jump" holatini ~50 ms kechroq beradi)
     if (mode === 'run' && st.grounded === false && (this.jumpReq || st.vy > 1 || st.airT > 0.05)) mode = 'jump';
     if (mode !== this.mode) { this.enter(mode, this.mode, st); this.mode = mode; this.modeT = 0; }
@@ -287,9 +327,25 @@ export class BolaRig {
   apply() {
     for (const k in this.act) { const a = this.act[k]; a.time = clamp(this.t[k], 0, this.dur[k]); a.setEffectiveWeight(this.w[k]); }
     this.mixer.update(0);
-    const r = this.root, o = this.osc;
+    const r = this.root, o = this.osc, S = STYLES[this.style], w = S ? this.styleW || 0 : 0;
     this.pivot.rotation.set(r.pitch + o.pitch, r.yaw + o.yaw, r.roll + o.roll, 'YXZ');
-    this.pivot.position.set(0, PIVOT + r.y + o.y, r.z);
+    this.pivot.position.set(0, PIVOT + r.y + o.y + (S ? (S.lift + sin(this.time * 3) * 0.025 * (S.lift ? 1 : 0)) * w : 0), r.z);
+    if (w > 0.01) this.pose(S, w);
+  }
+
+  /** Yugurish uslubi: har bir suyak (ota-onadan boshlab) berilgan yo'nalishga w ulush bilan buriladi */
+  pose(S, w) {
+    this.group.updateWorldMatrix(true, true); this.group.getWorldQuaternion(_gq);
+    for (const [name, child, dir] of S.pose) {
+      const bone = this.bones[name], tip = this.bones[child]; if (!bone || !tip) continue;
+      bone.getWorldPosition(_a); tip.getWorldPosition(_b); _b.sub(_a).normalize();
+      _d.copy(dir); if (S.wave) _d.y += sin(this.time * 3.2) * 0.22 * (name.startsWith('Left') ? 1 : -1);
+      _d.applyQuaternion(_gq).normalize();
+      _q.setFromUnitVectors(_b, _d); _q2.identity().slerp(_q, w);
+      bone.getWorldQuaternion(_q); _q.premultiply(_q2);
+      bone.parent.getWorldQuaternion(_pq); bone.quaternion.copy(_pq.invert().multiply(_q));
+      bone.updateMatrixWorld(true);
+    }
   }
 
   /** Yugurish qadami (oyoq yerga tegishi) — qadam tovushlari shunga qarab chiqadi */

@@ -24,6 +24,7 @@ import { LiveView } from './live/liveUI.js';
 import { attachGate } from './admin/gate.js';
 import { MultiFX } from './multi/render/fx.js';
 import { MultiUI } from './multi/ui.js';
+import { RankUI } from './ui/rankUI.js';
 
 const canvas = document.getElementById('game');
 const store = safeStore(), save = new Save(store);
@@ -106,6 +107,7 @@ async function boot() {
   const live = new Live({ save, store, game });
   new LiveView({ ui, game, live, save, audio });
   new MultiUI({ ui, game, save, audio });          // MULTIDUNYO: menyu tugmasi, dunyolar, HUD
+  game.rankUI = new RankUI({ ui, game, save, audio });   // ranklar, UPGRADE CENTER, PREMIUM SHOP
   game.onRun = (r) => live.run(r);
   ui.setPlayerCode(live.code);
   addEventListener('error', (e) => { if (!e.filename || e.filename.startsWith(location.origin)) live.logError(e.message, e.error?.stack); });

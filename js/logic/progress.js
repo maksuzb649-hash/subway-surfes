@@ -101,6 +101,10 @@ export const COSMETICS = [
   { id: 'stFlame', slot: 'step', cost: 1200 },
   { id: 'hatDoppi', slot: 'hat', cost: 500 },
   { id: 'hatGold', slot: 'hat', ach: 'doppi3' },
+  // premium izlar: faqat PREMIUM SHOP orqali yoki admin beradi (tangaga sotilmaydi)
+  { id: 'trCosmic', slot: 'trail', prem: true },
+  { id: 'trPlasma', slot: 'trail', prem: true },
+  { id: 'trAurora', slot: 'trail', prem: true },
 ];
 export const SLOT_IDS = ['trail', 'step', 'hat'];
 export const cosmetic = (id) => COSMETICS.find((c) => c.id === id);
@@ -201,8 +205,8 @@ export function syncDaily(p, now) {
  * Yugurish yakunini yozadi. Qaytaradi: { coins: jami mukofot, xp, missions: [...], daily, ach: [...], levels: [...] }
  * hero — qahramon, now — vaqt (ms)
  */
-export function finishRun(p, sum, now, hero = 'bola') {
-  const res = { coins: 0, xp: runXp(sum), missions: [], daily: null, ach: [], levels: [] };
+export function finishRun(p, sum, now, hero = 'bola', xpPct = 0) {
+  const res = { coins: 0, xp: Math.round(runXp(sum) * (1 + Math.max(0, xpPct) / 100)), missions: [], daily: null, ach: [], levels: [] };   // xpPct: EXPERIENCE + rank
   // umumiy statistika va eng yaxshi natijalar
   const L = p.life; L.runs++; addStats(p, sum);
   if (sum.m > 0) { p.history.unshift({ m: sum.m, p: sum.pts, c: sum.coins, t: now, h: hero, st: sum.stage, tm: sum.time }); p.history.length = Math.min(15, p.history.length); }

@@ -207,6 +207,63 @@ const BUILD = {
   },
 };
 
+// ---------- Premium qahramonlar (PREMIUM SHOP) ----------
+Object.assign(BUILD, {
+  /** Nurbek — kosmik ritsar: yulduzli to'q ko'k zirh, nur sochadigan yadro, yelka sovutlari, tojli ochiq dubulg'a, kalta plash */
+  nurbek(b) {
+    const skin = 0xd9a27a, a = 0x1d2552, a2 = 0x121735, g = 0xf0c65a, glow = 0x6ff4ff;
+    torso(b, { top: a, layer: L.STAR, rep: 1.2, bottom: a2, belt: g, collar: g, skin, w: 1.12, d: 1.12 });
+    for (const s of [-1, 1]) {
+      leg(b, s, { pants: a2, skin, shoe: 0x2a3570, sole: g, sock: g, fat: 1.05 }); arm(b, s, { sleeve: a, cuff: g, glove: 0x2a3570, skin, fat: 1.04 });
+      // yelka sovuti: uch qavatli plastinka va nurli chiziq
+      b.bone = only(s < 0 ? B.armL : B.armR);
+      for (let i = 0; i < 3; i++) b.ball(s * (0.2 + i * 0.012), 1.27 - i * 0.045, 0, 0.1 - i * 0.012, 0.05, 0.1 - i * 0.01, { seg: 12, rows: 6, c: i === 0 ? 0x2b3a86 : a, top: i === 0 ? g : 0x34449a });
+      b.lathe(s * 0.205, 1.235, 0, [[0.092, 0], [0.094, 0.012]], 14, { c: glow, glow: 1 });
+      b.bone = only(s < 0 ? B.shinL : B.shinR); b.ball(s * 0.1, 0.45, -0.035, 0.06, 0.07, 0.05, { seg: 8, rows: 6, c: g, top: 0xfff0b0 });
+      b.bone = only(s < 0 ? B.foreL : B.foreR); b.lathe(s * 0.218, 0.9, 0, [[0.052, 0], [0.056, 0.05], [0.05, 0.1]], 10, { c: 0x2b3a86, top: g });
+    }
+    b.bone = only(B.chest); b.push(0, 1.14, -0.14);
+    for (let i = 0; i < 4; i++) { b.push(0, 0, 0, 0, 0, 1, i * Math.PI / 4); b.box(0, 0, 0, 0.13, 0.022, 0.018, { c: g, skip: '' }); b.pop(); }
+    b.ball(0, 0, -0.012, 0.045, 0.045, 0.02, { seg: 12, rows: 6, c: glow, glow: 1 }); b.pop();
+    // kalta plash (yelkadan belgacha)
+    b.loft([{ x: 0, y: 1.3, z: 0.075, rx: 0.17, rz: 0.06, bone: only(B.chest), c: 0x5b1a8f }, { x: 0, y: 1.1, z: 0.13, rx: 0.2, rz: 0.06, bone: only(B.chest), c: 0x4a1475 }, { x: 0, y: 0.88, z: 0.16, rx: 0.2, rz: 0.05, bone: only(B.spine), c: 0x3a0f5c }], 14, { open: 0.5, sq: 0.9 });
+    head(b, { skin, hairC: 0x120c09, brow: -0.1, eye: 0x2b2250 }); hair(b, 0x120c09, { sides: false });
+    // ochiq dubulg'a: qirrali qobiq, peshona toji va nurli tepa tarog'i
+    b.bone = only(B.head); const y = 1.575, shell = [];
+    for (let i = 0; i <= 9; i++) { const t = -0.5 + i / 9 * 2.05; shell.push([Math.cos(t) * 0.235, Math.sin(t) * 0.235]); }
+    b.lathe(0, y, 0.01, shell, 10, { c: 0x2b3a86, arc: [-2.3, 2.3], top: 0x3d50b0 });
+    b.loft([{ x: 0, y: y + 0.06, z: 0.01, rx: 0.236, rz: 0.238, c: g }, { x: 0, y: y + 0.085, z: 0.01, rx: 0.232, rz: 0.234, c: g }], 18, { open: 0.33 });
+    for (let i = -2; i <= 2; i++) { b.push(i * 0.07, y + 0.13, -0.19 + Math.abs(i) * 0.03, 0, 1, 0.25 * Math.abs(i) * 0, 0); b.lathe(0, 0, 0, [[0.022, 0], [0.012, 0.05 + (2 - Math.abs(i)) * 0.03], [0.002, 0.09 + (2 - Math.abs(i)) * 0.035]], 5, { c: i === 0 ? glow : g, glow: i === 0 ? 1 : 0 }); b.pop(); }
+    const crest = []; for (let i = 0; i <= 8; i++) { const t = i / 8; crest.push([0, y + 0.22 + Math.sin(t * Math.PI) * 0.05, -0.12 + t * 0.36]); }
+    b.tube(crest, [0.012, 0.03, 0.036, 0.034, 0.03, 0.026, 0.02, 0.014, 0.006], 6, { c: glow, glow: 0.8 });
+  },
+
+  /** Oyqiz — yulduz malikasi: oy nuridek libos (kengayuvchi etak), yarim oy tojli, uzun sochli, yulduzli belbog' */
+  oyqiz(b) {
+    const skin = 0xf1c4a0, w = 0xeef0ff, v = 0x6b4fd8, v2 = 0x3c2a8f, gold = 0xffd86a, glow = 0xbfe8ff;
+    torso(b, { top: w, layer: L.STAR, rep: 1.4, bottom: v2, belt: gold, collar: gold, skin, w: 0.92 });
+    b.loft([{ x: 0, y: 0.97, rx: 0.152, rz: 0.118, bone: only(B.spine), c: w }, { x: 0, y: 0.84, rx: 0.19, rz: 0.15, bone: only(B.hips), c: 0xd8dcff }, { x: 0, y: 0.66, rx: 0.25, rz: 0.21, bone: only(B.hips), c: 0xa99af0 }, { x: 0, y: 0.5, rx: 0.3, rz: 0.26, bone: only(B.hips), c: v }], 18, { layer: L.STAR, repU: 3, repV: 1.2 });
+    b.loft([{ x: 0, y: 0.505, rx: 0.298, rz: 0.258, bone: only(B.hips), c: gold }, { x: 0, y: 0.48, rx: 0.306, rz: 0.266, bone: only(B.hips), c: gold }], 18);
+    for (const s of [-1, 1]) { leg(b, s, { pants: v2, skin, shoe: 0xd6d9ff, sole: gold, accent: gold, fat: 0.88 }); arm(b, s, { sleeve: w, layer: L.STAR, cuff: gold, skin, fat: 0.86 }); }
+    // yulduzli belbog' va ko'krakdagi nurli yulduz
+    b.bone = only(B.spine); for (let i = 0; i < 5; i++) { const t = -0.9 + i * 0.45; b.ball(Math.sin(t) * 0.16, 0.98, -Math.cos(t) * 0.125, 0.013, 0.013, 0.009, { seg: 6, rows: 4, c: gold, glow: 0.6 }); }
+    b.bone = only(B.chest); b.push(0, 1.17, -0.128);
+    for (let i = 0; i < 5; i++) { b.push(0, 0, 0, 0, 0, 1, i * Math.PI * 2 / 5); b.lathe(0, 0, 0, [[0.016, 0], [0.002, 0.05]], 4, { c: glow, glow: 1 }); b.pop(); } b.pop();
+    head(b, { skin, lash: true, hairC: 0x1c1430, lip: 0xc24f73, brow: -0.05, eye: 0x4b3a9a }); hair(b, 0x2a1d4a);
+    // uzun to'lqinli soch (orqaga tushadi)
+    for (const s of [-1, 0, 1]) {
+      const p = [], bones = [], r = [];
+      for (let i = 0; i <= 8; i++) { const t = i / 8; p.push([s * 0.07 + s * 0.02 * Math.sin(t * 4), 1.55 - t * 0.5, 0.13 + 0.06 * Math.sin(t * Math.PI)]); r.push(0.05 - t * 0.03); bones.push(i < 2 ? only(B.head) : i < 5 ? mid(B.tail1, B.tail2, 1 - (i - 2) / 4) : only(B.tail2)); }
+      b.tube(p, r, 8, { c: s === 0 ? 0x2a1d4a : 0x35265c, bones });
+    }
+    // yarim oy toji
+    b.bone = only(B.head); b.loft([{ x: 0, y: 1.69, z: 0.0, rx: 0.15, rz: 0.15, c: gold }, { x: 0, y: 1.705, z: 0.0, rx: 0.148, rz: 0.148, c: gold }], 18);
+    const moon = []; for (let i = 0; i <= 10; i++) { const a = -1.9 + i / 10 * 3.8; moon.push([Math.sin(a) * 0.075, 1.78 + Math.cos(a) * 0.075, -0.12]); }
+    b.tube(moon, moon.map((_, i) => 0.006 + 0.016 * Math.sin(i / 10 * Math.PI)), 6, { c: glow, glow: 1 });
+    b.ball(0, 1.78, -0.125, 0.018, 0.018, 0.012, { seg: 8, rows: 5, c: gold, glow: 0.8 });
+  },
+});
+
 const geoCache = new Map();
 export function heroGeometry(id) {
   if (!geoCache.has(id)) { const b = new Builder(true); BUILD[id](b); geoCache.set(id, b.build()); }

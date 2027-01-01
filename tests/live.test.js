@@ -160,10 +160,11 @@ test('admin paroli mijoz kodida yo‘q, faqat foydalanuvchi kiritgani serverga y
   }
 });
 
-test('sahifa: PROFIL va CHAT yo‘q, missiya belgisi yo‘q, 6 ta yon tugma, CSP xeshlari to‘g‘ri', () => {
+test('sahifa: PROFIL va CHAT yo‘q, missiya belgisi yo‘q, 8 ta yon tugma (RANKLAR va KUCHAYTIRISH qo‘shilgan), CSP xeshlari to‘g‘ri', () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
   for (const id of ['btnChat', 'btnProfile', 'missionDot', 'id="online"', 'online.css', 'supabase.mjs']) assert.ok(!html.includes(id), id);
-  assert.equal((html.match(/class="btn side-btn"/g) || []).length, 6);
+  assert.equal((html.match(/class="btn side-btn[^"]*"/g) || []).length, 8);
+  for (const id of ['btnRanks', 'btnUpgrades']) assert.ok(html.includes(`id="${id}"`), id);
   const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
   assert.ok(csp.includes(`connect-src 'self' blob: data: ${SUPABASE_URL}`), 'Supabase manzili connect-src da');
   assert.ok(csp.includes("object-src 'none'") && csp.includes("form-action 'none'"));

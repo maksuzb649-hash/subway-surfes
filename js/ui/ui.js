@@ -1,5 +1,5 @@
-import { HEROES, ITEMS, MAX_UPGRADE, POWER_TYPES, powerTime, VERSION } from '../config.js';
-import { heroPrice, upgradeCost, itemPrice, subPlans, coinPacks, diamondPacks, tabEnabled, subTier, PERKS, ECONOMY, SHOP_TABS } from '../logic/economy.js';
+import { HEROES, ITEMS, POWER_TYPES, VERSION } from '../config.js';
+import { heroPrice, itemPrice, subPlans, coinPacks, diamondPacks, tabEnabled, subTier, PERKS, ECONOMY, SHOP_TABS } from '../logic/economy.js';
 import { logoSVG } from './logo.js';
 import { powerText, itemText, hintText, regionText, QUALITY_KEYS, POWER_ICON, fmt, fmtDate } from './text.js';
 import { t, LANGS, lang, heroName, heroNote, onLang } from './i18n.js';
@@ -156,7 +156,10 @@ export class UI {
   frame(name) {
     const W = innerWidth, H = innerHeight, box = (q) => document.querySelector(q).getBoundingClientRect(), wide = W > H;
     let l = 0, r = W, tp, b;
-    if (name === 'heroes') {
+    if (name === 'look') {
+      const sh = box('#lookSheet'); tp = box('#look .top').bottom;
+      b = wide ? H * 0.98 : sh.top; if (wide) r = sh.left;
+    } else if (name === 'heroes') {
       const c = box('#heroCard'), st = box('#heroStrip'); tp = box('#heroes .top').bottom;
       b = wide ? (st.height ? st.top : H * 0.98) : Math.min(st.height ? st.top : c.top, c.top); if (wide) r = c.left;
     } else {
@@ -172,7 +175,7 @@ export class UI {
 
   // ---------- Qahramonlar ----------
   /** Bola modeli yuklanmasa, u ro'yxatda ko'rinmaydi */
-  get list() { const own = this.save.data.heroes; return HEROES.filter((h) => (!h.model || this.hasBola !== false) && (own.includes(h.id) || heroPrice(h).enabled)); }
+  get list() { const own = this.save.data.heroes; return HEROES.filter((h) => (!h.model || this.hasBola !== false) && (own.includes(h.id) || (!h.premium && heroPrice(h).enabled))); }
   heroes() { this.coins(); const L = this.list; this.hero = Math.max(0, L.findIndex((h) => h.id === this.save.data.hero)); this.heroStrip(); this.heroCard(); }
   heroMove(d) { const L = this.list; this.hero = (this.hero + d + L.length) % L.length; this.heroCard(true); this.on.preview(L[this.hero].id); }
   /** Pastdagi kartalar qatori: 3D portret, ism, kamyoblik rangi, holati (tanlangan — toj, yopiq — qulf) */
@@ -217,12 +220,14 @@ export class UI {
   // ---------- Do'kon: bonuslar, qahramonlar, aksessuarlar, maxsus buyumlar ----------
   shop(tab = this.shopTab || 'powers') {
     // admin o'chirgan bo'limlar ko'rinmaydi; tanlangan bo'lim o'chirilgan bo'lsa — birinchi ochiq bo'lim
-    for (const b of $('shopTabs').children) b.hidden = !tabEnabled(b.dataset.tab);
-    if (!tabEnabled(tab)) tab = SHOP_TABS.find((k) => tabEnabled(k)) || 'powers';
+    // premium bo'limi faqat sotuvdagi premium mahsulot bo'lsa ko'rinadi (so'mdagilari — to'lov tizimi ulangach)
+    const on = (k) => (k === 'premium' ? !!this.premiumVisible?.() : tabEnabled(k));
+    for (const b of $('shopTabs').children) b.hidden = !on(b.dataset.tab);
+    if (!on(tab)) tab = SHOP_TABS.find((k) => tabEnabled(k)) || 'powers';
     const list = $('shopList'), keep = tab === this.shopTab ? list.scrollTop : 0; this.shopTab = tab; this.coins();
     for (const b of $('shopTabs').children) b.setAttribute('aria-selected', String(b.dataset.tab === tab));
     const nodes = tab === 'heroes' ? this.shopHeroes() : tab === 'style' ? this.prog.cosmetics(() => this.shop('style')) : tab === 'items' ? this.shopItems()
-      : tab === 'coins' ? this.shopCoins() : tab === 'vip' ? this.shopVip() : this.shopPowers();
+      : tab === 'coins' ? this.shopCoins() : tab === 'vip' ? this.shopVip() : tab === 'premium' ? this.premiumNodes() : this.shopPowers();
     this.onShop?.(nodes);                                    // reklama (agar admin do'konga joylagan bo'lsa)
     list.replaceChildren(...nodes); list.scrollTop = keep;
   }
@@ -251,14 +256,9 @@ export class UI {
     m.append(h3, el('p', '', note)); if (extra) m.append(extra); c.append(ti, m); if (right) c.append(right); return c;
   }
   shopPowers() {
-    const d = this.save.data, sec = (v) => t('sec', { v: String(v).replace('.', lang() === 'en' ? '.' : ',') });
-    const nodes = [el('p', 'sub', t('powersSub'))];
-    for (const k of POWER_TYPES) {
-      const l = d.upgrades[k], p = powerText(k), pips = el('div', 'pips'); for (let i = 0; i < MAX_UPGRADE; i++) pips.append(el('i', i < l ? 'f' : ''));
-      const note = l < MAX_UPGRADE ? `${p.note}. ${sec(powerTime(k, l))} → ${sec(powerTime(k, l + 1))}` : `${p.note}. ${sec(powerTime(k, l))}`;
-      const up = upgradeCost(k, l), right = l >= MAX_UPGRADE ? this.buyBtn(null) : up ? this.buyBtn(up, p.name, () => this.save.buyUpgrade(k)) : el('span', 'tag', t('notForSale'));
-      nodes.push(this.shopCard(`up-${k}`, POWER_ICON[k], p.name, note, right, pips, this.saleTag(up)));
-    }
+    const sec = (v) => t('sec', { v: String(v).replace('.', lang() === 'en' ? '.' : ',') });
+    // UPGRADE CENTER: 10 qobiliyat × 10 bosqich (rankUI.js); eski 4 ta kuchaytirgich shu ro'yxatga ko'chgan
+    const nodes = this.abilityNodes ? this.abilityNodes() : [];
     nodes.push(el('p', 'sub', t('onTrack')));
     const bolt = powerText('lightning'); nodes.push(this.shopCard('pw-bolt', 'bolt', bolt.name, `${bolt.note}. ${t('shopBolt')}.`, el('span', 'tag', '100–1000 m')));
     for (const k of ALL_POWERS) {

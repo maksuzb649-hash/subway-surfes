@@ -22,6 +22,28 @@ const TRAILS = {
   trSilk: { c: [[0.86, 0.16, 0.5], [1, 0.82, 0.2], [0.15, 0.7, 0.85], [0.2, 0.75, 0.35]], rate: 40, kind: SOFT, size: [0.16, 0.26], vy: 0, add: 0.4, a: 0.85 },
   trRainbow: { c: [[1, 1, 1]], rate: 44, kind: SOFT, size: [0.2, 0.3], vy: 0, add: 0.6, a: 0.85 },
   trFire: { c: [[1, 0.55, 0.12], [1, 0.3, 0.08], [1, 0.85, 0.3]], rate: 46, kind: SOFT, size: [0.18, 0.3], vy: 1.4, grow: -0.6, add: 1 },
+  // premium izlar
+  trCosmic: { c: [[0.62, 0.36, 1], [0.35, 0.75, 1], [1, 0.86, 0.42], [1, 1, 1]], rate: 46, kind: STAR, size: [0.1, 0.22], vy: 0.35, spin: true, add: 1, life: 1.2 },
+  trPlasma: { c: [[0.3, 1, 1], [1, 0.3, 0.92], [0.7, 0.6, 1]], rate: 60, kind: SPARK, size: [0.12, 0.24], vy: 0.1, add: 1, life: 0.7 },
+  trAurora: { c: [[0.3, 1, 0.62], [0.2, 0.82, 1], [0.72, 0.42, 1]], rate: 50, kind: SOFT, size: [0.22, 0.36], vy: 0.6, add: 0.85, a: 0.8, grow: 0.5, life: 1.3 },
+};
+/** Rank kiyimi effekti (aura): qahramon atrofidan ko'tariladigan zarralar */
+const AURAS = {
+  embers: { c: [[1, 0.55, 0.15], [1, 0.82, 0.3], [1, 0.3, 0.1]], rate: 26, kind: SOFT, size: [0.06, 0.12], vy: 1.5, add: 1 },
+  petals: { c: [[1, 0.62, 0.82], [0.82, 0.5, 1]], rate: 14, kind: SOFT, size: [0.07, 0.11], vy: -0.2, g: 0.6, add: 0.3, spin: true, life: 1.6 },
+  cosmic: { c: [[1, 0.82, 0.4], [0.72, 0.55, 1], [0.5, 0.85, 1], [1, 1, 1]], rate: 34, kind: STAR, size: [0.06, 0.13], vy: 0.5, add: 1, spin: true, life: 1.3 },
+  sparks: { c: [[0.55, 0.9, 1], [1, 1, 1]], rate: 24, kind: SPARK, size: [0.06, 0.12], vy: 0.4, add: 1, life: 0.5 },
+  light: { c: [[1, 1, 1], [0.75, 0.9, 1]], rate: 22, kind: STAR, size: [0.05, 0.1], vy: 0.9, add: 1 },
+  forge: { c: [[1, 0.92, 0.7], [0.62, 0.45, 1]], rate: 24, kind: STAR, size: [0.05, 0.1], vy: 0.7, add: 1 },
+  wind: { c: [[0.85, 0.95, 1], [1, 1, 1]], rate: 20, kind: SOFT, size: [0.08, 0.16], vy: 0.2, add: 0.4, a: 0.6, drift: 1 },
+  sprout: { c: [[0.55, 1, 0.48], [1, 0.92, 0.6]], rate: 20, kind: SOFT, size: [0.05, 0.1], vy: 0.8, add: 1 },
+  eclipse: { c: [[1, 0.18, 0.3], [0.35, 0.02, 0.08]], rate: 26, kind: SOFT, size: [0.08, 0.14], vy: 0.6, add: 0.7, grow: 0.4 },
+};
+/** Premium sakrash/qo'nish effektlari */
+const FX = {
+  nova: { c: [[0.62, 0.42, 1], [1, 0.86, 0.45], [0.4, 0.85, 1]], ring: [0.7, 0.55, 1] },
+  stars: { c: [[1, 0.92, 0.45], [1, 1, 1], [0.6, 0.85, 1]], ring: null },
+  thunder: { c: [[0.55, 0.9, 1], [1, 1, 1], [0.75, 0.6, 1]], ring: [0.55, 0.9, 1] },
 };
 const STEPS = {
   stGold: { c: [[1, 0.85, 0.3], [1, 1, 0.7]], n: 4, v: 0.8, kind: STAR, size: [0.08, 0.14] },
@@ -64,14 +86,24 @@ export class Effects {
     this.blob.renderOrder = 10; scene.add(this.blob);
 
     // Qalqon: girih naqshli shaffof shar
-    this.shieldU = { uTime: U.time, uA: { value: 0 }, uWarn: { value: 0 } };
+    this.shieldU = { uTime: U.time, uA: { value: 0 }, uWarn: { value: 0 }, uStyle: { value: 0 } };
     this.shield = new THREE.Mesh(new THREE.SphereGeometry(1.12, 28, 18), new THREE.ShaderMaterial({
       uniforms: this.shieldU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: 'varying vec3 vN, vV; varying vec2 vU; void main(){ vec4 m = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -m.xyz; vU = uv; gl_Position = projectionMatrix * m; }',
-      fragmentShader: `varying vec3 vN, vV; varying vec2 vU; uniform float uTime, uA, uWarn;
+      // uStyle: 0 — girih (asl), 1 — olti burchakli energiya to'ri, 2 — kristall qirralar, 3 — olov (premium qalqon dizaynlari)
+      fragmentShader: `varying vec3 vN, vV; varying vec2 vU; uniform float uTime, uA, uWarn, uStyle;
         float line(vec2 p){ vec2 q = abs(fract(p) - 0.5); float a = abs(q.x - q.y), b = abs(q.x + q.y - 0.5), c = min(q.x, q.y); return smoothstep(0.045, 0.0, min(min(a, b), c + 0.012)); }
-        void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2); float g = line(vU * vec2(14.0, 8.0) + vec2(uTime * 0.12, 0.0)); float w = 0.5 + 0.5 * sin(uTime * 14.0) * uWarn;
-        vec3 c = mix(vec3(0.15, 0.75, 1.0), vec3(1.0, 0.8, 0.35), g * 0.6); gl_FragColor = vec4(c * (f * 1.15 + g * (0.13 + f * 0.5)) * uA * mix(1.0, w, uWarn), 1.0); }`,
+        float hexd(vec2 p){ p = abs(p); return max(p.x * 0.866 + p.y * 0.5, p.y); }
+        float hexl(vec2 p){ vec2 r = vec2(1.0, 1.732), h = r * 0.5, a = mod(p, r) - h, b = mod(p - h, r) - h, g = dot(a, a) < dot(b, b) ? a : b; return smoothstep(0.06, 0.0, abs(hexd(g) - 0.45)); }
+        float hh(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+        void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2); float w = 0.5 + 0.5 * sin(uTime * 14.0) * uWarn; vec3 col; float g;
+        if (uStyle < 0.5) { g = line(vU * vec2(14.0, 8.0) + vec2(uTime * 0.12, 0.0)); col = mix(vec3(0.15, 0.75, 1.0), vec3(1.0, 0.8, 0.35), g * 0.6) * (f * 1.15 + g * (0.13 + f * 0.5)); }
+        else if (uStyle < 1.5) { g = hexl(vU * vec2(22.0, 11.0) + vec2(0.0, uTime * 0.3)); float pu = 0.5 + 0.5 * sin(uTime * 3.0 - vU.y * 12.0); col = mix(vec3(0.2, 1.0, 0.55), vec3(0.75, 1.0, 0.3), pu) * (f * 1.0 + g * (0.25 + f * 0.6) * (0.6 + 0.4 * pu)); }
+        else if (uStyle < 2.5) { vec2 c = floor(vU * vec2(10.0, 6.0)); float r = hh(c); vec2 q = fract(vU * vec2(10.0, 6.0)); g = smoothstep(0.08, 0.0, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y))); float sp = pow(max(0.0, sin(uTime * 2.0 + r * 30.0)), 24.0);
+          col = mix(vec3(0.55, 0.85, 1.0), vec3(0.95, 0.75, 1.0), r) * (f * 1.1 + 0.08 + g * 0.5 + sp * 0.8); }
+        else { float n = hh(floor(vU * vec2(18.0, 1.0)) + floor(uTime * 8.0)); float fl = smoothstep(0.0, 1.0, sin(vU.y * 20.0 - uTime * 9.0 + vU.x * 30.0) * 0.5 + 0.5) * (0.6 + 0.4 * n);
+          col = mix(vec3(1.0, 0.25, 0.05), vec3(1.0, 0.85, 0.3), fl) * (f * 1.25 + fl * 0.22); }
+        gl_FragColor = vec4(col * uA * mix(1.0, w, uWarn), 1.0); }`,
     }));
     this.shield.renderOrder = 70; this.shield.visible = false; scene.add(this.shield);
 
@@ -149,6 +181,25 @@ export class Effects {
       this.spawn({ x: x + rnd(-0.18, 0.18), y: y + rnd(0.55, 1.1), z: rnd(0.15, 0.45), vx: rnd(-0.3, 0.3), vy: T.vy + rnd(-0.3, 0.3), vz: 0, g: T.g || 0, drag: 1.2, life: rnd(0.45, 0.75) * (T.life || 1), size: rnd(T.size[0], T.size[1]), grow: T.grow || 0, c, a: T.a ?? 1, add: T.add ?? 1, kind: T.kind, spin: T.spin ? rnd(-6, 6) : 0, scroll: 1 });
     });
   }
+  /** Rank kiyimi aurasi: tananing atrofidan (x, y — oyoq ostidagi nuqta) */
+  aura(kind, x, y, dt) {
+    const T = AURAS[kind]; if (!T) return;
+    this.every(`au-${kind}`, T.rate, dt, () => {
+      const a = rnd(0, 6.28), r = rnd(0.25, 0.45);
+      this.spawn({ x: x + cos(a) * r, y: y + rnd(0.2, 1.7), z: sin(a) * r * 0.6 + 0.1, vx: T.drift ? rnd(1, 2.5) * (random() < 0.5 ? -1 : 1) : rnd(-0.2, 0.2), vy: T.vy + rnd(-0.2, 0.3), vz: rnd(0.2, 0.8), g: T.g || 0, drag: 1.4, life: rnd(0.5, 0.9) * (T.life || 1), size: rnd(T.size[0], T.size[1]), grow: T.grow || 0, c: T.c[Math.floor(random() * T.c.length)], a: T.a ?? 1, add: T.add ?? 1, kind: T.kind, spin: T.spin ? rnd(-6, 6) : 0, scroll: 1 });
+    });
+  }
+  /** Premium effekt: sakrashda (land: false) yoki qo'nishda (land: true) */
+  fx(kind, x, y, land) {
+    const F = FX[kind]; if (!F) return;
+    if (kind === 'stars' && land) return;
+    if (kind !== 'stars' && !land) { for (let i = 0; i < this.count(6); i++) this.spawn({ x: x + rnd(-0.2, 0.2), y: y + 0.1, z: rnd(-0.1, 0.2), vx: rnd(-0.6, 0.6), vy: rnd(1, 2.5), vz: 0, drag: 2, life: rnd(0.3, 0.5), size: rnd(0.1, 0.18), c: F.c[i % F.c.length], add: 1, kind: SPARK, scroll: 1 }); return; }
+    const n = kind === 'stars' ? 16 : 20;
+    for (let i = 0; i < this.count(n); i++) { const a = i / n * 6.28 + rnd(-0.1, 0.1), q = rnd(2, 4.5); this.spawn({ x, y: y + (land ? 0.15 : 0.5), z: 0, vx: cos(a) * q, vy: land ? rnd(0.5, 2) : rnd(1.5, 4), vz: sin(a) * q * 0.6, g: land ? 2 : 6, drag: 1.5, life: rnd(0.4, 0.75), size: rnd(0.1, 0.2), c: F.c[i % F.c.length], add: 1, kind: kind === 'thunder' ? SPARK : STAR, spin: rnd(-8, 8), scroll: 1 }); }
+    if (F.ring) this.spawn({ x, y: y + 0.08, z: 0, life: 0.45, size: 0.6, grow: 8, c: F.ring, a: 0.85, kind: RING, scroll: 1 });
+  }
+  /** Premium qalqon dizayni (0 — asl naqsh) */
+  shieldStyle(n) { this.shieldU.uStyle.value = n | 0; }
   /** Kosmetika: har qadamda oyoq ostidan chiqadigan iz */
   step(kind, x, y) {
     const S = STEPS[kind]; if (!S) return;

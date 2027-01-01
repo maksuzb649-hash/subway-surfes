@@ -43,11 +43,13 @@
   <nav class="menu-side left">
     <button class="btn side-btn" id="btnMissions"><svg class="ic"><use href="#i-task"/></svg><span data-t="missions">MISSIYALAR</span></button>
     <button class="btn side-btn" id="btnRecords"><svg class="ic"><use href="#i-cup"/></svg><span data-t="records">REKORDLAR</span></button>
+    <button class="btn side-btn rank-btn" id="btnRanks"><span class="rb-ic"><svg class="ic"><use href="#i-rank"/></svg></span><span data-t="ranks">RANKLAR</span></button>
     <button class="btn side-btn" id="btnSettings"><svg class="ic"><use href="#i-gear"/></svg><span data-t="settings">SOZLAMALAR</span></button>
   </nav>
   <nav class="menu-side right">
     <button class="btn side-btn" id="btnHeroes"><svg class="ic"><use href="#i-hero"/></svg><span data-t="heroes">QAHRAMONLAR</span></button>
     <button class="btn side-btn" id="btnShop"><svg class="ic"><use href="#i-shop"/></svg><span data-t="shop">DO'KON</span></button>
+    <button class="btn side-btn" id="btnUpgrades"><svg class="ic"><use href="#i-up"/></svg><span data-t="upgrades">KUCHAYTIRISH</span></button>
     <button class="btn side-btn" id="btnInventory"><svg class="ic"><use href="#i-bag"/></svg><span data-t="inventory">INVENTAR</span></button>
   </nav>
   <div class="menu-play"><div class="menu-feed" id="menuFeed" hidden></div><button class="btn multi-btn" id="btnMulti"><i class="mb-sky" aria-hidden="true"></i><svg class="ic"><use href="#i-multi"/></svg><span data-t="multi">MULTIDUNYO</span></button><button class="btn play" id="btnPlay"><svg class="ic"><use href="#i-play"/></svg><span data-t="play">O'YNASH</span></button></div>
@@ -86,6 +88,7 @@
     <button role="tab" data-tab="items"><svg class="ic"><use href="#i-heart"/></svg><span data-t="tabItems">Maxsus</span></button>
     <button role="tab" data-tab="coins"><svg class="ic"><use href="#i-gem"/></svg><span data-t="tabCoins">Olmos</span></button>
     <button role="tab" data-tab="vip"><svg class="ic"><use href="#i-crown"/></svg><span data-t="tabVip">VIP</span></button>
+    <button role="tab" data-tab="premium" hidden><svg class="ic"><use href="#i-rank"/></svg><span data-t="tabPremium">Premium</span></button>
   </div>
   <div class="scroll" id="shopList"></div>
 </section>
@@ -136,6 +139,48 @@
     <div class="purse"><div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div><div class="plate gems" data-t-aria="gems" aria-label="OLMOS"><svg class="ic"><use href="#i-gem"/></svg><b data-gems>0</b></div></div>
   </header>
   <div class="scroll" id="inventoryList"></div>
+</section>
+
+<!-- Ranklar (25 ta rank kartochkasi) -->
+<section class="screen solid ranks-screen" id="ranks">
+  <header class="top">
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="ranks">RANKLAR</h2>
+    <div class="purse"><div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div><div class="plate gems" data-t-aria="gems" aria-label="OLMOS"><svg class="ic"><use href="#i-gem"/></svg><b data-gems>0</b></div></div>
+  </header>
+  <div class="scroll" id="rankList"></div>
+</section>
+
+<!-- UPGRADE CENTER: 10 qobiliyat × 10 bosqich -->
+<section class="screen solid up-screen" id="upgrades">
+  <header class="top">
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="upgrades">KUCHAYTIRISH</h2>
+    <div class="purse"><div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div><div class="plate gems" data-t-aria="gems" aria-label="OLMOS"><svg class="ic"><use href="#i-gem"/></svg><b data-gems>0</b></div></div>
+  </header>
+  <div class="scroll" id="upList"></div>
+</section>
+
+<!-- PREMIUM SHOP (admin ko'rish rejimi uchun alohida ekran; o'yinchiga do'konning "Premium" bo'limida) -->
+<section class="screen solid prem-screen" id="premium">
+  <header class="top">
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 data-t="premTitle">PREMIUM SHOP</h2>
+    <div class="purse"><div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div><div class="plate gems" data-t-aria="gems" aria-label="OLMOS"><svg class="ic"><use href="#i-gem"/></svg><b data-gems>0</b></div></div>
+  </header>
+  <div class="scroll" id="premList"></div>
+</section>
+
+<!-- Rank yoki premium mahsulot sahifasi: tepada 3D qahramon (kiyim, skin, effekt bilan), pastda ma'lumot va tugmalar -->
+<section class="screen look-screen" id="look">
+  <header class="top">
+    <button class="btn round" data-back aria-label="Orqaga" data-t-aria="back"><svg class="ic"><use href="#i-back"/></svg></button>
+    <h2 id="lookTitle"></h2>
+    <div class="purse"><div class="plate coins"><svg class="ic"><use href="#i-coin"/></svg><b data-coins>0</b></div><div class="plate gems" data-t-aria="gems" aria-label="OLMOS"><svg class="ic"><use href="#i-gem"/></svg><b data-gems>0</b></div></div>
+  </header>
+  <button class="btn round arrow prev" id="lookPrev" aria-label="Oldingi" data-t-aria="prevHero"><svg class="ic"><use href="#i-back"/></svg></button>
+  <button class="btn round arrow next" id="lookNext" aria-label="Keyingi" data-t-aria="nextHero"><svg class="ic flip"><use href="#i-back"/></svg></button>
+  <div class="look-sheet" id="lookSheet"></div>
 </section>
 
 <!-- O'yin paytida -->
@@ -275,6 +320,9 @@
   <symbol id="e-saturn" viewBox="0 0 48 48"><g fill="currentColor"><circle cx="24" cy="24" r="9"/><path d="M1.6 30c-.9-3.5 8.8-9.1 21.6-12.6S46.5 14.5 47.4 18c.6 2.2-3.2 5.2-9.6 8.2l-.6-2.6c4.2-2.2 6.5-4.1 6.2-5.3-.6-2.3-10.4-1.2-21.5 1.8S3.2 27.3 3.8 29.6c.3 1.3 3.2 1.6 7.9 1.1l-3 1.9C4.5 32.8 1.9 31.6 1.6 30z"/><path d="M1.5 35.5c-.6-2.5 4-5.9 11.2-9l.6 1.6C8 30.4 5 32.7 5.3 34c.4 1.6 8.4 1 18.4-1.6s17.9-6.3 17.4-7.9l2.5-.5c.6 2.6-7.8 6.8-19.2 9.9S2.2 38.1 1.5 35.5z" opacity=".7"/></g></symbol>
   <symbol id="e-portal" viewBox="0 0 48 48"><g fill="currentColor"><path d="M24 3a21 21 0 1 0 0 42 21 21 0 1 0 0-42zm0 4a17 17 0 1 1 0 34 17 17 0 1 1 0-34z"/><path d="M24 12c6.6 0 12 5.4 12 12h-4c0-4.4-3.6-8-8-8s-8 3.6-8 8 3.6 8 8 8v4c-6.6 0-12-5.4-12-12s5.4-12 12-12z" opacity=".85"/><circle cx="24" cy="24" r="3"/></g></symbol>
   <symbol id="e-sehrli" viewBox="0 0 48 48"><g fill="currentColor"><path d="M5 46V23l4.5-9 4.5 9v23zM34 46V23l4.5-9 4.5 9v23zM14 46V28h20v18h-7v-8a3 3 0 0 0-6 0v8z"/><path d="M19.5 28L24 12l4.5 16z"/><path d="M24 2l1 2.6 2.6 1L25 6.6 24 9.2l-1-2.6-2.6-1L23 4.6z" opacity=".9"/></g></symbol>
+  <symbol id="i-rank" viewBox="0 0 24 24"><path fill="url(#gGold)" stroke="#9c5300" stroke-width="1.2" stroke-linejoin="round" d="M12 1.8 20 5v6.4c0 5-3.4 9.1-8 10.8-4.6-1.7-8-5.8-8-10.8V5z"/><path fill="#7b2cff" d="M12 5.2l1.9 3.9 4.3.6-3.1 3 .7 4.3L12 15l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/><path fill="#fff6c4" opacity=".8" d="M12 5.2l1.9 3.9-1.9-.9z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path fill="url(#gGold)" stroke="#9c5300" stroke-width="1.2" stroke-linejoin="round" d="M12 2 21 11h-5v5H8v-5H3z"/><rect x="8" y="17.6" width="8" height="2.2" rx=".6" fill="#3fe0d6"/><rect x="8" y="20.8" width="8" height="1.8" rx=".6" fill="#3fe0d6" opacity=".6"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="1.6" fill="#b48cff" stroke="#5a2fa0" stroke-width="1.1"/><rect x="2" y="6.4" width="20" height="4" rx="1.2" fill="#d4b8ff" stroke="#5a2fa0" stroke-width="1.1"/><rect x="10.6" y="6.4" width="2.8" height="14.6" fill="#ffd84a"/><path d="M12 6.4C9 2 5.6 3.4 7 6.4zM12 6.4c3-4.4 6.4-3 5 0z" fill="#ffd84a" stroke="#9c5300" stroke-width=".9"/></symbol>
   <symbol id="i-multi" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="12" r="5.2"/><path d="M1.7 16.6c-.7-1.6 3.4-4.7 9.2-6.9s11-2.6 11.7-1c.4 1.1-1 2.8-3.7 4.6l-.2-1.5c1.6-1.2 2.4-2.2 2.1-2.8-.5-1.1-5.1-.6-10.3 1.4S2.3 14.9 2.8 16c.2.6 1.5.6 3.4.2l-1.4 1c-1.4.1-2.8 0-3.1-.6z"/><path d="M19.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6zM4 3l.5 1.1 1.1.5-1.1.5L4 6.2l-.5-1.1-1.1-.5 1.1-.5z"/></g></symbol>
   <symbol id="e-jizzax" viewBox="0 0 48 48"><g fill="currentColor"><path d="M1.5 42.5l14.5-25 8 12 6.5-8.5 16 21.5z"/><path d="M11.6 24.6l4.4-7.6 4.2 6.4-2.6-1.4-2 2.2-1.6-1.6z" fill="#fff" opacity=".85"/><path d="M37 43l-6-10h3l-4-7h3l-3-6.5 6.5 9.5h-3l4 7h-3l5 7z" opacity=".9"/></g></symbol>
   <symbol id="e-navoiy" viewBox="0 0 48 48"><g fill="currentColor"><circle cx="31" cy="17" r="8.5"/><path d="M1.5 40c8-8.5 16-8.5 22.5-2.2s14 6.3 22.5-2.3V46H1.5z"/><path d="M1.5 33.5c6-5.2 12-5.2 17.5-1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></g></symbol>

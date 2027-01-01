@@ -603,7 +603,7 @@ test('yutuqlar bir marta ochiladi, daraja oshadi, kosmetika daraja/yutuq/tanga b
   assert.equal(PR.equip(q, 'hatGold'), false, 'ochilmagan narsani kiyib bo\'lmaydi');
   for (let i = 0; i < 3; i++) PR.finishRun(q, sumOf({ doppi: 1 }), DAY0);
   assert.ok(q.cos.own.includes('hatGold'), 'yutuq bilan ochildi');
-  assert.equal(PR.ACHIEVEMENTS.length, 20); assert.equal(PR.COSMETICS.length, 12);
+  assert.equal(PR.ACHIEVEMENTS.length, 20); assert.equal(PR.COSMETICS.length, 15); assert.equal(PR.COSMETICS.filter((c) => c.prem).length, 3, 'premium izlar');
 });
 
 test('yutuqlar yugurish davomida: shu yugurishda ochilgani bir marta e\'lon qilinadi va yakunda albatta beriladi', () => {

@@ -5,6 +5,7 @@
 import { MORE } from './i18n2.js';
 import { ECON } from './i18n3.js';
 import { MULTI } from './i18n4.js';
+import { RANKTXT } from './i18n5.js';
 export const LANGS = { uz: "O'zbekcha", en: 'English', ru: 'Русский' };
 
 const UZ = {
@@ -172,7 +173,7 @@ const RU = {
   'h.sardor': 'Нападающий футбольной команды махалли', 'h.polvon': 'Мастер кураша: сильный, но лёгкий на ногу', 'h.zuhra': 'Космонавт, мечтающая о звёздах', 'h.temirjon': 'Робот, созданный мастерами изразцов',
 };
 
-Object.assign(UZ, MORE.uz, ECON.uz, MULTI.uz); Object.assign(EN, MORE.en, ECON.en, MULTI.en); Object.assign(RU, MORE.ru, ECON.ru, MULTI.ru);
+Object.assign(UZ, MORE.uz, ECON.uz, MULTI.uz, RANKTXT.uz); Object.assign(EN, MORE.en, ECON.en, MULTI.en, RANKTXT.en); Object.assign(RU, MORE.ru, ECON.ru, MULTI.ru, RANKTXT.ru);
 const DICT = { uz: UZ, en: EN, ru: RU };
 
 // Viloyatlar: nomi, qisqa tavsif; rus tilida "добро пожаловать в ..." uchun tushum kelishigi (acc)

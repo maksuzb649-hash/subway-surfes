@@ -15,7 +15,13 @@ export class CameraRig {
   update(dt, st, snap) {
     this.t += dt;
     const P = this.tp, L = this.tl; let fov = st.baseFov, rate = 7, lookRate = 9;
-    if (st.mode === 'menu' || st.mode === 'heroes') {
+    if (st.mode === 'look') {
+      // Rank/mahsulot sahifasi: bo'sh joy ekranning tepasida. Kamera yer ostiga tushmasligi uchun balandda turib, pastroqqa
+      // qaraydi — qahramon shu bo'sh joyning o'rtasida ko'rinadi
+      const f = st.frame, k = Math.tan(20 * Math.PI / 180), d = clamp(1.98 / (2 * k * f.h), 3.1, 9.5), x = -f.cx * k * st.aspect * d;
+      const yc = 1.35, ah = Math.atan((0.9 - yc) / d), av = ah - Math.atan(f.cy * k);
+      P.set(x, yc, d); L.set(x, yc + d * Math.tan(av), 0); fov = 40; rate = 3.6; lookRate = 4.4;
+    } else if (st.mode === 'menu' || st.mode === 'heroes') {
       // Qahramon ekrandagi bo'sh joyga (yozuv va tugmalar orasiga) aniq sig'adi
       const f = st.frame, k = Math.tan(20 * Math.PI / 180), d = clamp(1.98 / (2 * k * f.h), 3.1, 9.5);
       const a = st.mode === 'menu' ? Math.sin(this.t * 0.32) * 0.14 : 0, y = 0.88 - f.cy * k * d;

@@ -5,6 +5,9 @@
 // (server tekshiruvidan tashqari), noma'lum maydonlar e'tiborsiz qoldiriladi. Bo'lim yo'q bo'lsa — asl qiymat tiklanadi.
 import { HEROES, ITEMS, UPGRADE_COST, MAX_UPGRADE, POWER_TYPES, POWERS, PHYS } from '../config.js';
 import { MISSIONS, ACHIEVEMENTS, DAILY, COSMETICS, REWARD } from './progress.js';
+import { applyRanksConfig } from './ranks.js';
+import { applyAbilitiesConfig } from './abilities.js';
+import { applyPremiumConfig } from './premium.js';
 
 // ---------- Asl katalog ----------
 /** Obunalar (olmosga olinadi): tier — premium yoki vip, days — necha kun */
@@ -24,12 +27,12 @@ export const DIAMOND_PACKS = [{ id: 'dp1', diamonds: 50, price: 9000 }, { id: 'd
 export const ECONOMY = { coinMul: 1, gemDiamonds: 1, dailyDiamonds: 2, welcomeCoins: 0, welcomeDiamonds: 0 };
 export const SHOP_TABS = ['powers', 'heroes', 'style', 'items', 'coins', 'vip'];
 /** Boshlang'ich (bepul) qahramonlar — har doim ochiq, narxi o'zgartirilmaydi */
-export const FREE_HEROES = HEROES.filter((h) => h.cost === 0).map((h) => h.id);
+export const FREE_HEROES = HEROES.filter((h) => h.cost === 0 && !h.premium).map((h) => h.id);
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 /** Asl qiymatlar: admin panelida "asl narx" sifatida ko'rsatiladi va sozlama olib tashlansa shular tiklanadi */
 export const DEFAULTS = Object.freeze({
-  heroes: Object.fromEntries(HEROES.map((h) => [h.id, h.cost])),
+  heroes: Object.fromEntries(HEROES.filter((h) => !h.premium).map((h) => [h.id, h.cost])),
   upgrades: [...UPGRADE_COST],
   items: Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, { cost: v.cost, max: v.max }])),
   cosmetics: Object.fromEntries(COSMETICS.filter((c) => c.cost).map((c) => [c.id, c.cost])),
@@ -67,6 +70,7 @@ function price(base, o, currency, now) {
 /** Qahramon narxi: { base, cost, discount, currency: 'coins'|'diamonds', enabled } */
 export function heroPrice(h, now) {
   if (FREE_HEROES.includes(h.id)) return { base: 0, cost: 0, discount: 0, currency: 'coins', enabled: true };
+  if (h.premium) return { base: 0, cost: 0, discount: 0, currency: 'coins', enabled: false };      // faqat PREMIUM SHOP orqali
   const o = L.heroes[h.id] || {};
   return price(int(o.cost, 0, 1e6, h.cost), o, o.currency === 'diamonds' ? 'diamonds' : 'coins', now);
 }
@@ -121,9 +125,10 @@ export const subTier = (sub, now = Date.now()) => (sub && (sub.tier === 'premium
  * Yugurish yakunidagi qo'shimcha mukofot: tangalar ko'paytmasi (iqtisod × tadbir × obuna) va javohirlardan olmos.
  * Qaytaradi: { coins: qo'shimcha tanga (manfiy bo'lishi ham mumkin), diamonds, parts: [{ key, mul }] }
  */
-export function runBonus(coins, gems, sub, now = Date.now()) {
+export function runBonus(coins, gems, sub, now = Date.now(), boostPct = 0) {
   const ev = eventEffects(now), tier = subTier(sub, now), parts = [];
   if (ECONOMY.coinMul !== 1) parts.push({ key: 'economy', mul: ECONOMY.coinMul });
+  if (boostPct > 0) parts.push({ key: 'boost', mul: 1 + boostPct / 100 });      // qobiliyat (COIN BOOST) + rank bonusi
   if (ev.coin > 1) parts.push({ key: 'event', mul: ev.coin });
   if (tier && PERKS[tier].coinMul > 1) parts.push({ key: tier, mul: PERKS[tier].coinMul });
   const mul = parts.reduce((m, p) => m * p.mul, 1);
@@ -138,7 +143,7 @@ function applyPrices(p) {
     for (const [k, v] of Object.entries(src)) if (ok(k) && isObj(v)) out[k] = { cost: int(v.cost, 0, max, undefined), enabled: v.enabled === false ? false : undefined, discount: disc(v.discount), currency: v.currency === 'diamonds' ? 'diamonds' : undefined, max: int(v.max, 1, 99, undefined), costs: Array.isArray(v.costs) ? v.costs : undefined };
     return out;
   };
-  L.heroes = pick(p.heroes, (k) => HEROES.some((h) => h.id === k) && !FREE_HEROES.includes(k), 1e6);
+  L.heroes = pick(p.heroes, (k) => HEROES.some((h) => h.id === k && !h.premium) && !FREE_HEROES.includes(k), 1e6);
   L.upgrades = pick(p.upgrades, (k) => POWER_TYPES.includes(k), 1e6);
   L.items = pick(p.items, (k) => k in ITEMS, 1e6);
   L.cosmetics = pick(p.cosmetics, (k) => COSMETICS.some((c) => c.id === k && c.cost), 1e6);
@@ -217,6 +222,8 @@ function cleanAds(list) {
 export function applyConfig(cfg, { game = true, now = Date.now() } = {}) {
   const S = isObj(cfg?.sections) ? cfg.sections : {};
   applyPrices(S.prices); applyEconomy(S.economy); applyMissions(S.missions); applyShop(S.shop); applyNotice(S.notice, now);
+  // ranklar, UPGRADE CENTER qobiliyatlari (eski prices.upgrades ham hisobga olinadi), premium mahsulotlar
+  applyRanksConfig(S.ranks); applyAbilitiesConfig(S.abilities, isObj(S.prices) ? S.prices.upgrades : null); applyPremiumConfig(S.premium);
   L.events = cleanEvents(cfg?.events); L.ads = cleanAds(cfg?.ads); L.payments = cfg?.payments === true; L.version = int(cfg?.version, 0, 1e12, 0);
   L.game = { speed: S.speed, powers: S.powers };
   if (game) applyGame();

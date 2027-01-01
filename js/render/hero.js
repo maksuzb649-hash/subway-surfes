@@ -4,6 +4,8 @@ import { Builder } from './builder.js';
 import { jetpackShape, MODELS } from './models.js';
 import { HATS } from './pickups.js';
 import { BolaRig } from './bola.js';
+import { Wardrobe, OUTFITS } from './outfits.js';
+import { magnetGeometry } from './premiumGear.js';
 import { clamp, lerp, smooth } from '../config.js';
 
 const PIVOT = 0.85, TAU = Math.PI * 2, N = 20;
@@ -225,6 +227,7 @@ export class Hero {
   /** Yuklangan Bola modelini qo'shadi (bir marta) */
   addBola(asset) {
     this.bola = new BolaRig(asset); this.bola.group.visible = false; this.group.add(this.bola.group);
+    this.wardrobe = new Wardrobe(this.bola, this.gear); this.wardrobe.wear(this.outfitId || ''); this.bola.style = this.runStyle(); this.bola.setSkin(this.skinId || 0);
     this.id = '';
   }
 
@@ -243,10 +246,26 @@ export class Hero {
   wear(id) {
     this.hatId = id || ''; if (!this.bola) return;
     let m = null;
-    if (id && HATS[id]) { m = this.hats[id]; if (!m) { const b = new Builder(); HATS[id](b); m = this.hats[id] = new THREE.Mesh(b.build(), this.gear); m.castShadow = true; } }
+    // rank kiyimining bosh qismi (toj, dubulg'a, shox) bo'lsa — bosh kiyim yechiladi
+    if (id && HATS[id] && !this.wardrobe?.hasHead()) { m = this.hats[id]; if (!m) { const b = new Builder(); HATS[id](b); m = this.hats[id] = new THREE.Mesh(b.build(), this.gear); m.castShadow = true; } }
     this.bola.wear(m);
   }
-  update(dt, st) { this.rig.update(dt, st); }
+  /** Rank kiyimi (id — rank id, '' — yechish) va premium yugurish uslubi (style — '' bo'lsa kiyimning o'z uslubi) */
+  wearOutfit(id, style = this.styleId || '') {
+    this.outfitId = OUTFITS[id] ? id : ''; this.styleId = style || '';
+    if (!this.bola) return;
+    this.wardrobe.wear(this.outfitId); this.bola.style = this.runStyle(); this.wear(this.hatId);
+  }
+  runStyle() { return this.styleId || OUTFITS[this.outfitId]?.style || ''; }
+  /** Premium kosmik skin (Bola) va magnit dizayni (qo'ldagi magnit) */
+  setSkin(n) { this.skinId = n | 0; this.bola?.setSkin(this.skinId); }
+  setMagnet(key) { if ((key || '') === (this.magnetKey || '')) return; this.magnetKey = key || ''; this.magnet.geometry = magnetGeometry(this.magnetKey); }
+  /** Kiyim effekti (aura) nomi */
+  get aura() { return this.rig === this.bola ? OUTFITS[this.outfitId]?.aura || '' : ''; }
+  update(dt, st) {
+    this.rig.update(dt, st);
+    if (this.rig === this.bola) this.wardrobe?.update(dt, st.k || 0, { back: this.jet.visible, handL: this.magnet.visible });
+  }
   onJump(air, flip) { this.rig.onJump(air, flip); }
   onBump(dir) { this.rig.onBump(dir); }
   onDouble() { this.rig.onDouble?.(); }

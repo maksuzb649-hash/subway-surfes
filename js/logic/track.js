@@ -2,6 +2,7 @@ import {
   PHYS as P, KINDS, SKINS, LANE_X, CAR_LEN, ROOF_Y, RAMP_LEN, LIGHTNING,
   GEN_AHEAD, KEEP_BEHIND, LANE_W, speedAt, diffAt, lerp, clamp, powerTime, REGION_SKINS,
 } from '../config.js';
+import { luckList } from './boosts.js';
 import { CLASSIC_ZONES } from './zones.js';
 import { tune, PATTERNS, stageAt } from './difficulty.js';
 import { pickList } from './powers.js';
@@ -18,12 +19,12 @@ const HAS_CAT = new Set(Object.values(CATALOG).filter((c) => !c.k).map((c) => c.
  * ulgurishi uchun tezlikka mos masofa saqlanadi.
  */
 export class Track {
-  constructor(rng, { tutorial = false, jetLevel = 0, regions = null, zones = CLASSIC_ZONES, multi = null } = {}) {
+  constructor(rng, { tutorial = false, jetLevel = 0, jetTime = 0, luck = 0, regions = null, zones = CLASSIC_ZONES, multi = null } = {}) {
     this.regions = regions;
     // MULTIDUNYO: o'z zonalar jadvali, dunyo ko'rinishlari va portal oldidagi bo'sh joy (asosiy o'yinda multi = null)
     this.zones = zones; this.multi = multi;
     this.rng = rng;
-    this.jetLevel = jetLevel;
+    this.jetLevel = jetLevel; this.jetTime = jetTime; this.luck = luck;      // jetpak vaqti (metro oldidan hisob uchun), omad (noyob bonuslar)
     this.obs = [];
     this.coins = [];
     this.picks = [];
@@ -582,7 +583,7 @@ export class Track {
 
   // ---------- Kuchaytirgichlar ----------
 
-  jetReach(s, time = powerTime('jetpack', this.jetLevel)) {
+  jetReach(s, time = this.jetTime || powerTime('jetpack', this.jetLevel)) {
     return speedAt(s + 300) * P.flyBoost * (time + 1.5) + 60;
   }
 
@@ -591,7 +592,7 @@ export class Track {
     const r = this.rng;
     const at = s - this.gap(s) * 0.45;
     const world = this.multi ? this.region(at) : null;
-    const list = world ? this.multi.powers(pickList(stageAt(s)), world) : pickList(stageAt(s));
+    const base = luckList(pickList(stageAt(s)), this.luck), list = world ? this.multi.powers(base, world) : base;
     let type = r.weighted(list);
     // Jetpak metroga uchib kirib ketmasin
     if (type === 'jetpack' && this.zones.nextMetro(at) - at < this.jetReach(at)) type = r.pick(['magnet', 'shield', 'double']);

@@ -1,11 +1,14 @@
 import { MAX_UPGRADE, POWER_TYPES, ITEMS, HEROES } from '../config.js';
 import { freshProgress, cleanProgress } from '../logic/progress.js';
 import { freshMulti, cleanMulti } from '../multi/stats.js';
-import { heroPrice, upgradeCost, itemPrice, subPlans, coinPacks, subTier, PERKS } from '../logic/economy.js';
+import { heroPrice, upgradeCost, itemPrice, subPlans, coinPacks, subTier, PERKS, eventEffects } from '../logic/economy.js';
+import { freshRank, cleanRank, checkRanks, rankDaily, rankById } from '../logic/ranks.js';
+import { freshAbil, cleanAbil, abilityCost, LEGACY, MAX_ABIL } from '../logic/abilities.js';
+import { freshPrem, cleanPrem, buyProduct, equipProduct, grantProduct, outfitsOwned, PREMIUM_TRAILS } from '../logic/premium.js';
 
 const KEY = 'toshkent-runner-v1';
 const SAVE_V = 2;                                   // 2: Bola qo'shildi
-const FREE = HEROES.filter((h) => h.cost === 0).map((h) => h.id);
+const FREE = HEROES.filter((h) => h.cost === 0 && !h.premium).map((h) => h.id);
 const fresh = () => ({
   v: SAVE_V, coins: 0, diamonds: 0, best: 0, bestScore: 0, hero: 'bola', heroes: [...FREE],
   sub: { tier: '', until: 0 }, subDay: '', granted: [],                // obuna, obunaning kunlik sovg'asi, olingan server mukofotlari
@@ -15,6 +18,9 @@ const fresh = () => ({
   settings: { sound: 0.8, music: 0.6, soundOn: true, musicOn: true, lang: guessLang(), vibrate: true, quality: 'auto', swipe: 1, fps: false, weather: true, voices: true },
   tutorial: false, prog: freshProgress(),
   multi: freshMulti(),                                                   // MULTIDUNYO natijalari
+  abil: freshAbil(),                                                     // UPGRADE CENTER: 10 qobiliyat bosqichlari (0..10)
+  rank: freshRank(),                                                     // ranklar, nishon, kiyilgan rank kiyimi
+  prem: freshPrem(),                                                     // premium mahsulotlar va tanlanganlari
 });
 const num = (v, d, lo = 0, hi = 1e9) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 export const LANG_IDS = ['uz', 'en', 'ru'];
@@ -51,6 +57,11 @@ export class Save {
     f.settings.weather = s.weather !== false; f.settings.voices = s.voices !== false;
     f.prog = cleanProgress(o.prog);
     f.multi = cleanMulti(o.multi);
+    // eski kuchaytirgichlar (0..5) yangi qobiliyatlarga bir marta ko'chiriladi (×2: davomiyligi aynan bir xil qoladi)
+    f.abil = cleanAbil(o.abil, o.abil ? null : o.upgrades);
+    for (const [k, id] of Object.entries(LEGACY)) f.upgrades[k] = Math.min(MAX_UPGRADE, Math.ceil(f.abil[id] / 2));
+    f.rank = cleanRank(o.rank); f.prem = cleanPrem(o.prem);
+    if (f.rank.outfit && !outfitsOwned(f).includes(f.rank.outfit)) f.rank.outfit = '';
     return f;
   }
   write() { try { this.store.setItem(KEY, JSON.stringify(this.data)); this.ok = true; } catch { this.ok = false; } }
@@ -65,6 +76,26 @@ export class Save {
   }
   selectHero(id) { if (!this.data.heroes.includes(id)) return false; this.data.hero = id; this.write(); return true; }
   buyUpgrade(k) { const l = this.data.upgrades[k], p = upgradeCost(k, l); if (!p || !(l < MAX_UPGRADE) || !this.spend(p.cost)) return false; this.data.upgrades[k]++; this.write(); return true; }
+  /** UPGRADE CENTER: qobiliyatni bir bosqich oshirish (narx admin sozlamasi va tadbir chegirmasi bilan) */
+  buyAbility(id, now = Date.now()) {
+    const d = this.data, l = d.abil[id]; if (!(l >= 0 && l < MAX_ABIL)) return false;
+    const p = abilityCost(id, l, eventEffects(now).discount); if (!p || !this.spend(p.cost)) return false;
+    d.abil[id] = l + 1;
+    const old = Object.entries(LEGACY).find(([, a]) => a === id)?.[0]; if (old) d.upgrades[old] = Math.min(MAX_UPGRADE, Math.ceil(d.abil[id] / 2));
+    this.write(); return true;
+  }
+  /** Ochilgan ranklarni tekshiradi (mukofot shu yerda qo'shiladi): [{ id, coins, diamonds }] */
+  checkRanks() { const got = checkRanks(this.data); if (got.length) this.write(); return got; }
+  rankDaily(day, now = Date.now()) { const g = rankDaily(this.data, day, now); if (g) this.write(); return g; }
+  setBadge(id) { const R0 = this.data.rank; if (!R0.own.includes(id)) return false; R0.badge = R0.badge === id ? '' : id; this.write(); return true; }
+  /** Rank kiyimini kiyish (bir xil bo'lsa — yechish) */
+  wearOutfit(id) { const R0 = this.data.rank; if (id && !outfitsOwned(this.data).includes(id)) return false; R0.outfit = R0.outfit === id ? '' : id; this.write(); return true; }
+  seeRanks() { const R0 = this.data.rank, n = R0.seen.length; for (const id of R0.own) if (!R0.seen.includes(id)) R0.seen.push(id); if (R0.seen.length !== n) this.write(); }
+  /** Premium: olmos/tangaga sotib olish, tanlash, admin/server bergan mahsulot */
+  buyProduct(id, now = Date.now()) { const g = buyProduct(this.data, id, eventEffects(now).discount); if (g) this.write(); return g; }
+  equipProduct(id) { const ok = equipProduct(this.data, id); if (ok) this.write(); return ok; }
+  grantProduct(id) { const g = grantProduct(this.data, id); if (g) this.write(); return g; }
+  hasRank(id) { return !!rankById(id) && this.data.rank.own.includes(id); }
   buyItem(k) { const p = itemPrice(k); if (!p || !p.enabled || this.data.items[k] >= p.max || !this.spend(p.cost)) return false; this.data.items[k]++; this.write(); return true; }
   /** Obuna (olmosga): bir xil tur faol bo'lsa — muddati uzayadi, boshqa tur — bugundan boshlanadi */
   buySub(planId, now = Date.now()) {
@@ -103,7 +134,16 @@ export class Save {
     this.write(); return { best: isBest, bestScore: isBestScore };
   }
   // olingan server mukofotlari ro'yxati saqlanib qoladi: o'chirib qayta boshlash ularni ikkinchi marta bermaydi
-  reset() { const s = this.data.settings, g = this.data.granted; this.data = fresh(); this.data.settings = s; this.data.granted = g; this.write(); }
+  // Premium (pulga olingan yoki admin bergan) ranklar va mahsulotlar ham saqlanib qoladi: ular akkauntga biriktirilgan
+  reset() {
+    const old = this.data, s = old.settings, g = old.granted;
+    this.data = fresh(); this.data.settings = s; this.data.granted = g;
+    this.data.rank.own = old.rank.own.filter((id) => rankById(id)?.tier === 'premium'); this.data.rank.rewarded = [...this.data.rank.own]; this.data.rank.seen = [...this.data.rank.own];
+    this.data.prem.own = [...old.prem.own];
+    this.data.heroes = [...new Set([...this.data.heroes, ...old.heroes.filter((h) => HEROES.find((x) => x.id === h)?.premium)])];
+    this.data.prog.cos.own = old.prog.cos.own.filter((id) => PREMIUM_TRAILS.includes(id));
+    this.write();
+  }
 }
 
 /** localStorage yopiq bo'lgan joylar uchun vaqtinchalik xotira */
