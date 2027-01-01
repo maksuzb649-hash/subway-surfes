@@ -3,6 +3,8 @@
 // Internet bo'lmasa o'yin odatdagidek ishlayveradi: tugagan yugurishlar navbatda turadi, sozlamalar oxirgi nusxadan olinadi.
 import { rpc, RpcError, transient } from './net.js';
 import { applyConfig, live as econ, subTier } from '../logic/economy.js';
+import { topRank } from '../logic/ranks.js';
+import { productById, owns } from '../logic/premium.js';
 import { fixMissionSlots } from '../logic/progress.js';
 import { VERSION } from '../config.js';
 
@@ -127,11 +129,14 @@ export class Live {
 
   async sync() {
     const d = this.save.data, tier = subTier(d.sub);
-    const r = await rpc('tr_sync', { ...this.auth(), p_state: { coins: d.coins, diamonds: d.diamonds, sub: tier, subUntil: tier ? d.sub.until : 0, platform: platform(), version: VERSION, lang: d.settings.lang } });
+    // rank holati (admin "o'yinchi rankini tekshirish" uchun): ranklar, nishon, kiyim, qobiliyatlar, premium buyumlar
+    const rank = { top: topRank(d)?.id || null, own: d.rank.own, badge: d.rank.badge || null, outfit: d.rank.outfit || null, abil: d.abil, prem: d.prem.own };
+    const r = await rpc('tr_sync', { ...this.auth(), p_state: { coins: d.coins, diamonds: d.diamonds, sub: tier, subUntil: tier ? d.sub.until : 0, platform: platform(), version: VERSION, lang: d.settings.lang, rank } });
     if (!r || typeof r !== 'object') throw new RpcError('server');
     if (typeof r.code === 'string' && r.code !== this.me.code && /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(r.code)) { this.me.code = r.code; writeId(this.store, this.me); this.view?.playerCode?.(r.code); }
     this.wantVersion = Number(r.config_version) || 0;
     if (this.wantVersion > econ().version) await this.loadConfig(true);
+    this.items(Array.isArray(r.items) ? r.items : []);
     const ids = [...new Set([...this.claims, ...(Array.isArray(r.grants) ? r.grants : []).map((g) => g.id).filter(Number.isInteger)])];
     for (const id of ids) await this.claim(id);
     this.receive(Array.isArray(r.messages) ? r.messages : []);
@@ -149,14 +154,31 @@ export class Live {
       this.claims = this.claims.filter((x) => x !== id); writeJSON(this.store, CLAIM_KEY, this.claims); return null;      // muddati o'tgan yoki topilmadi
     }
     const d = this.save.data, coins = Math.max(0, Math.floor(+res?.coins || 0)), diamonds = Math.max(0, Math.floor(+res?.diamonds || 0));
-    let added = false;
+    const items = (Array.isArray(res?.items) ? res.items : []).filter((x) => typeof x === 'string' && productById(x)).slice(0, 20);
+    let added = false, got = [];
     if (!d.granted.includes(id)) {
       d.granted.push(id); if (d.granted.length > 300) d.granted.splice(0, d.granted.length - 300);
-      this.save.reward(coins, diamonds); this.save.write(); added = true;
+      this.save.reward(coins, diamonds);
+      // rank / premium mahsulot: doimiylari bir marta qo'shiladi, bonus paketi — shu sovg'a uchun bir marta
+      for (const x of items) { const p = productById(x); if (p.type === 'bundle' || !owns(d, p)) { const g = this.save.grantProduct(x); if (g) got.push(x); } }
+      this.save.write(); added = true;
     }
     this.claims = this.claims.filter((x) => x !== id); writeJSON(this.store, CLAIM_KEY, this.claims);
-    if (added) this.view?.gift?.({ coins, diamonds, note: typeof res.note === 'string' ? res.note : '' });
+    if (added) this.view?.gift?.({ coins, diamonds, items: got, note: typeof res.note === 'string' ? res.note : '' });
+    if (got.length) this.game?.wear?.();
     return added;
+  }
+
+  /** Akkauntdagi doimiy mahsulotlar (admin bergan yoki sotib olingan): qurilmada yo'q bo'lsa qo'shiladi (hech qachon olib tashlanmaydi) */
+  items(list) {
+    const d = this.save.data, got = [];
+    for (const x of list.slice(0, 200)) {
+      const p = typeof x === 'string' ? productById(x) : null;
+      if (!p || p.type === 'bundle' || owns(d, p)) continue;
+      if (this.save.grantProduct(x)) got.push(x);
+    }
+    if (got.length) { this.view?.gift?.({ coins: 0, diamonds: 0, items: got, note: '' }); this.game?.wear?.(); }
+    return got;
   }
 
   /** Egadan kelgan xabarlar: menyuda bittadan ko'rsatiladi */

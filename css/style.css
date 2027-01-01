@@ -827,7 +827,7 @@ ul.perks li::before { content: "◆ "; color: var(--gold); font-size: .8em; }
 .rcard .rdesc { margin: 0; font-size: 11.5px; line-height: 1.25; color: #d7defa; min-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .rcard .rst { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 24px; font-size: 12.5px; font-weight: 900; }
 .rcard .rst .rbar { flex: 1; max-width: 90px; } .rcard .rst .pc { min-width: 34px; text-align: left; }
-.rcard .rst.ok { color: #7dffb5; } .rcard .rst.lock { color: #9aa6c8; } .rst .ic { width: 16px; height: 16px; }
+.rcard .rst.ok { color: #7dffb5; } .rcard .rst.locked { color: #9aa6c8; } .rst .ic { width: 16px; height: 16px; }
 .rcard .soon, .rst .pr { font-size: 12px; padding: 2px 9px; border-radius: var(--pill); background: rgba(0, 0, 0, .35); border: 1px solid color-mix(in srgb, var(--c) 70%, #fff); }
 .pr { display: inline-flex; align-items: center; gap: 4px; font-weight: 900; } .pr .ic { width: 16px; height: 16px; } .pr .old { opacity: .6; font-size: .85em; margin-left: 3px; }
 .rcard.own { border-color: color-mix(in srgb, var(--c) 40%, #fff); }
@@ -835,7 +835,9 @@ ul.perks li::before { content: "◆ "; color: var(--gold); font-size: .8em; }
 /* ramkalar: ochiladiganlar — metall chiziq, OMNIPOTENT — aylanuvchi kosmik halqa, premium — ikki qavat va yorug'lik yugurishi */
 .rcard.tier-free .rframe { border-radius: inherit; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 30%, transparent), transparent 40%, transparent 70%, color-mix(in srgb, var(--c2) 25%, transparent)); }
 .rcard.tier-omni { border-width: 3px; border-color: #ffd166; box-shadow: 0 0 0 2px #7b2cff, 0 6px 0 #3a1475, 0 0 26px rgba(255, 209, 102, .45); }
-.rcard.tier-omni .rframe { inset: -40%; background: conic-gradient(from 0deg, transparent 0 30%, rgba(255, 209, 102, .55) 38%, transparent 46% 80%, rgba(123, 44, 255, .6) 88%, transparent 96%); animation: spin 5s linear infinite; }
+@property --ra { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.rcard.tier-omni .rframe { inset: 0; border-radius: inherit; background: conic-gradient(from var(--ra), transparent 0 30%, rgba(255, 209, 102, .55) 38%, transparent 46% 80%, rgba(123, 44, 255, .6) 88%, transparent 96%); animation: raSpin 5s linear infinite; }
+@keyframes raSpin { to { --ra: 360deg; } }
 .rcard.tier-omni::after { content: ""; position: absolute; inset: 3px; border-radius: 15px; background: radial-gradient(130% 90% at 50% 0%, rgba(123, 44, 255, .5), #0c0b22 75%); z-index: -1; }
 .rcard.tier-premium { border-width: 2px; outline: 2px solid color-mix(in srgb, var(--c2) calc(var(--lv) * 100%), transparent); outline-offset: -7px; }
 .rcard.tier-premium .rframe { background: linear-gradient(115deg, transparent 0 40%, color-mix(in srgb, #fff calc(18% + var(--lv) * 30%), transparent) 50%, transparent 60% 100%) 0 0 / 250% 100%; animation: sweep calc(5.5s - var(--lv) * 3s) linear infinite; }

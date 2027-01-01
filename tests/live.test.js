@@ -29,7 +29,7 @@ function fakeServer() {
     switch (fn) {
       case 'tr_register': { const id = crypto.randomUUID(), secret = 'ab'.repeat(32); S.players.set(id, { secret, code: 'K7QF-39XM', ref: a.p_ref }); r = { id, secret, code: 'K7QF-39XM' }; break; }
       case 'tr_config': r = { version: S.version, ...S.cfg, payments: false, events: [], ads: [] }; break;
-      case 'tr_sync': p.state = a.p_state; r = { code: p.code, config_version: S.version, server_time: new Date().toISOString(),
+      case 'tr_sync': p.state = a.p_state; r = { code: p.code, config_version: S.version, server_time: new Date().toISOString(), items: S.items || [],
         grants: S.grants.filter((g) => !S.claims.has(g.id)), messages: S.messages.filter((m) => !m.read) }; break;
       case 'tr_claim': { const g = S.grants.find((x) => x.id === a.p_grant); if (!g) return json(400, { code: 'P0001', message: 'not_found' });
         const already = S.claims.has(g.id); S.claims.set(g.id, true); r = { ...g, already }; break; }
@@ -80,6 +80,26 @@ test('o‘yinchi: ro‘yxat, sozlama, sovg‘a bir marta, yo‘qolgan javobdan k
   await live.tick();
   assert.equal(save.data.coins, 600); assert.deepEqual(live.claims, []);
   await live.tick(); assert.equal(save.data.coins, 600);
+  E.resetConfig();
+});
+
+test('o‘yinchi: berilgan rank va premium mahsulotlar akkauntdan keladi, paket bir marta, rank holati serverga boradi', async () => {
+  E.resetConfig();
+  const S = fakeServer(), save = new Save(mem()), seen = [];
+  const live = new Live({ save, store: mem(), view: { gift: (g) => seen.push(g), playerCode: () => {}, configChanged: () => {}, messages: () => {} } });
+  await live.tick();
+  S.items = ['rank:overlord', 'skin:galaxy', 'hero:nurbek', 'nope:x'];
+  await live.tick();
+  const d = save.data;
+  assert.ok(d.rank.own.includes('overlord') && d.prem.own.includes('skin:galaxy') && d.heroes.includes('nurbek'), 'akkauntdagi mahsulotlar qo‘shildi');
+  assert.equal(d.coins, 30000, 'rank mukofoti bir marta'); assert.deepEqual(seen.at(-1).items, ['rank:overlord', 'skin:galaxy', 'hero:nurbek']);
+  await live.tick(); assert.equal(d.coins, 30000, 'qayta aloqada takrorlanmaydi');
+  S.grants.push({ id: 21, coins: 0, diamonds: 0, items: ['bundle:starter', 'style:ninja'], note: '' });
+  await live.tick();
+  assert.equal(d.coins, 45000); assert.equal(d.items.heart, 4); assert.ok(d.prem.own.includes('style:ninja'));
+  await live.tick(); assert.equal(d.coins, 45000, 'paket bir marta');
+  const st = S.players.get(live.me.id).state.rank;
+  assert.equal(st.top, 'overlord'); assert.deepEqual(st.own, ['overlord']); assert.ok(st.prem.includes('skin:galaxy') && st.abil.shield === 0);
   E.resetConfig();
 });
 
@@ -140,7 +160,7 @@ const client = files(join(ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) 
 const sql = readdirSync(join(ROOT, 'supabase/migrations')).sort().map((f) => readFileSync(join(ROOT, 'supabase/migrations', f), 'utf8')).join('\n');
 
 test('mijoz chaqiradigan har bir tr_* funksiyasi va p_* parametri serverda bor', () => {
-  const server = new Map([...sql.matchAll(/create function public\.(tr_[a-z_]+)\(([^)]*)\)/g)].map((m) => [m[1], [...m[2].matchAll(/\b(p_[a-z_]+)\b/g)].map((x) => x[1])]));
+  const server = new Map([...sql.matchAll(/create (?:or replace )?function public\.(tr_[a-z_]+)\(([^)]*)\)/g)].map((m) => [m[1], [...m[2].matchAll(/\b(p_[a-z_]+)\b/g)].map((x) => x[1])]));
   const called = new Set(client.flatMap(([, s]) => [...s.matchAll(/(?:rpc|call)\('(tr_[a-z_]+)'/g)].map((m) => m[1])));
   assert.ok(called.size >= 35, `chaqiriladigan funksiyalar: ${called.size}`);
   for (const fn of called) assert.ok(server.has(fn), `serverda yo'q: ${fn}`);

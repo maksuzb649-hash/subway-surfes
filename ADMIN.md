@@ -1,4 +1,4 @@
-# TOSHKENT RUNNER — server va MAXFIY ADMIN PANEL (2.1.0)
+# TOSHKENT RUNNER — server va MAXFIY ADMIN PANEL (2.1.0, ranklar va premium — 2.2.0)
 
 2.0 dagi chat, profil, do'stlar, ovozli qo'ng'iroq va Google bilan kiriladigan eski ega paneli butunlay olib tashlangan.
 Server (Supabase) endi faqat o'yin uchun: o'yinchi ID, statistika, o'yin sozlamalari, sovg'alar, xabarlar va reklama.
@@ -111,3 +111,14 @@ js/admin/views.js     Statistika, Narxlar, Tarqatish, Reklama, O'yin, Xabarlar, 
 js/admin/kit.js       umumiy elementlar, format, xato matnlari, tasdiq oynasi
 css/admin.css         panel ko'rinishi
 ```
+
+
+## Ranklar, qobiliyatlar va premium (2.2.0)
+
+Qo'shimcha migratsiya: `supabase/migrations/20270102000001_ranks_premium.sql` (eski jadval va ma'lumotlar saqlanadi).
+
+- **Ranklar** bo'limi: 25 rankning har biri uchun ochilish shartlari (1–10), bonuslar (chegaradan oshirib bo'lmaydi: tangalar 30%, ochko 20%, tajriba 20%, bonuslar vaqti 25%, omad 30%, yuraksiz tiklanish 10%, boshlang'ich qalqon 8 s, qo'shimcha jon 2, kunlik 1000 tanga / 5 olmos, har dunyo uchun 150 tanga), bir martalik mukofot; premium ranklar (11–25) narxi so'mda (yoki olmosda), chegirma, sotuvda. **Vaqtinchalik rank tadbiri** — belgilangan vaqtda hamma o'yinchi tanlangan rankning bonuslarini oladi. **Foydalanuvchiga rank berish** — bitta o'yinchi (ID bo'yicha), tanlanganlar yoki guruh.
+- **Qobiliyatlar** bo'limi: 10 qobiliyatning 10 bosqich narxi, chegirma, sotuvda, foiz qadami (chegarada).
+- **Premium** bo'limi: har mahsulot narxi (so'm), valyuta (so'm / olmos / tanga), chegirma, sotuvda, nomi; rank kiyimlarini yoqish/o'chirish; yangi bonus paketlari (tanga, olmos, yurak, tezlashtirgich va mavjud mahsulotlardan); **ko'rish rejimi** (o'yinchi ko'radigan premium do'kon, har mahsulot sahifasi 3D ko'rinishi bilan) va "O'ZIMGA BERISH".
+- **O'yinchilar** bo'limida o'yinchining eng yuqori ranki, ranklari, nishoni, kiyimi, qobiliyatlari, premium buyumlari (qurilma xabar bergan holat) va akkauntdagi doimiy mahsulotlar (`player_items`) ko'rinadi.
+- To'lov tizimi ulanmagan: `tr_config` da `payments = false`; so'mdagi mahsulotlar o'yinchiga ko'rsatilmaydi va sotilmaydi. Berilgan doimiy mahsulotlar `player_items` ga yoziladi va o'yin har aloqada ularni o'zidagisi bilan birlashtiradi.

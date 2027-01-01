@@ -3,6 +3,8 @@
 // Reklama va xabarlar faqat menyuda ochiladi: yugurish paytida hech narsa chiqmaydi (o'yinga xalaqit bermaydi).
 import { adsFor, activeEvents, live as econ, safeUrl, subTier } from '../logic/economy.js';
 import { dayKey } from '../logic/progress.js';
+import { productById } from '../logic/premium.js';
+import { productName } from '../ui/rankUI.js';
 import { t } from '../ui/i18n.js';
 import { fmt } from '../ui/text.js';
 import { fitIcon } from '../ui/iconfit.js';
@@ -55,7 +57,8 @@ export class LiveView {
   flushGifts() {
     if (!this.gifts.length) return;
     const all = this.gifts.splice(0), coins = all.reduce((s, g) => s + g.coins, 0), diamonds = all.reduce((s, g) => s + g.diamonds, 0);
-    const what = [coins ? t('giftCoins', { n: fmt(coins) }) : '', diamonds ? t('giftGems', { n: fmt(diamonds) }) : ''].filter(Boolean).join(', ');
+    const items = [...new Set(all.flatMap((g) => g.items || []))].map((id) => productById(id)).filter(Boolean).map(productName);
+    const what = [coins ? t('giftCoins', { n: fmt(coins) }) : '', diamonds ? t('giftGems', { n: fmt(diamonds) }) : '', ...items].filter(Boolean).join(', ');
     this.ui.coins(); if (what) { this.ui.toast(t('giftT', { what }), true); this.audio?.play?.('achieve'); }
   }
   messages() { if (this.inMenu && !this.modal) this.menuModals(); }

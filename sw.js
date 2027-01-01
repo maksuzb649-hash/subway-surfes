@@ -1,8 +1,10 @@
 // Oflayn ishlash: internet bo'lsa yangisini oladi, bo'lmasa saqlab qo'yilganini ochadi.
-const CACHE = 'toshkent-runner-2.1.0';
+const CACHE = 'toshkent-runner-2.2.0';
 // Viloyatlar o'yin davomida navbat bilan yuklanadi. Oflayn ham o'ynash uchun ular oldindan saqlab qo'yiladi (~110 KB).
+// MULTIDUNYO ning 10 ta dunyosi ham (dunyo tanlanganda yuklanadi) oflayn uchun saqlab qo'yiladi.
 const REGIONS = ['samarqand', 'buxoro', 'xorazm', 'fargona', 'andijon', 'namangan', 'toshkent', 'jizzax', 'navoiy', 'qashqadaryo', 'surxondaryo', 'sirdaryo']
-  .map((k) => `./js/render/regions/${k}.js`);
+  .map((k) => `./js/render/regions/${k}.js`)
+  .concat(['galaktika', 'osmon', 'lava', 'muz', 'kelajak', 'suvosti', 'begona', 'saturn', 'portal', 'sehrli'].map((k) => `./js/multi/render/worlds/${k}.js`));
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

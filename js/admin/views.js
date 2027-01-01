@@ -6,6 +6,7 @@ import { COSMETICS, MISSIONS, missionGoal } from '../logic/progress.js';
 import { STAGES } from '../logic/difficulty.js';
 import { DEFAULTS, SUB_PLANS, COIN_PACKS, DIAMOND_PACKS, FREE_HEROES, SHOP_TABS, applyDiscount, safeUrl } from '../logic/economy.js';
 import { tuz, heroNameUz } from '../ui/i18n.js';
+import { RANKS } from '../logic/ranks.js';
 
 const card = (title, icon, ...kids) => h('section.adm-card', title ? h('header.adm-card-h', icon ? ic(icon) : null, h('h3', title)) : null, ...kids);
 const row = (...kids) => h('div.adm-row', ...kids);
@@ -181,7 +182,7 @@ export function pricesView(ctx) {
 // =====================================================================================================================
 // Kimga (tarqatish va xabarlar uchun umumiy)
 // =====================================================================================================================
-function audiencePicker(ctx, opts = {}) {
+export function audiencePicker(ctx, opts = {}) {
   const S = ctx.S; let player = null;
   const info = h('div.adm-target');
   const code = textIn({ value: opts.code || '', max: 12, placeholder: 'Masalan: K7QF-39XM' }); code.autocapitalize = 'characters'; code.classList.add('code'); code.name = 'code';
@@ -249,7 +250,7 @@ export function grantsView(ctx, opts = {}) {
   }));
   const item = (g) => h('div.adm-li',
     h('div.adm-li-ic', ic(g.diamonds ? 'i-gem' : 'i-coin')),
-    h('div.adm-li-m', h('b', [g.coins ? `${num(g.coins)} tanga` : '', g.diamonds ? `${num(g.diamonds)} olmos` : ''].filter(Boolean).join(' + ')),
+    h('div.adm-li-m', h('b', [g.coins ? `${num(g.coins)} tanga` : '', g.diamonds ? `${num(g.diamonds)} olmos` : '', ...(g.items || [])].filter(Boolean).join(' + ')),
       h('small', `${AUD[g.audience] || g.audience}${g.player ? ` · ${g.player}` : ''} · ${when(g.at)}${g.note ? ` · ${g.note}` : ''}`)),
     h('div.adm-li-r', h('b', `${num(g.claimed)} / ${num(g.targets)}`), h('small', 'oldi')));
   async function loadHist(more) {
@@ -560,6 +561,18 @@ export function messagesView(ctx, opts = {}) {
 // =====================================================================================================================
 // 7) O'YINCHILAR
 // =====================================================================================================================
+/** O'yinchi ranki: qurilmasi xabar bergan holat (ranklar, nishon, kiyim, qobiliyatlar) va akkauntdagi doimiy mahsulotlar */
+function rankCard(p) {
+  const rs = p.rank_state || {}, R = (id) => RANKS.find((r) => r.id === id), own = (rs.own || []).map(R).filter(Boolean);
+  const kv = (k, v) => [h('span', k), h('b', v)];
+  const abil = Object.entries(rs.abil || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v}/10`).join(' · ');
+  return card('Rank va premium', 'i-rank',
+    h('div.adm-kv', kv('Eng yuqori rank', p.rank_top ? `${R(p.rank_top)?.n}. ${R(p.rank_top)?.name}` : '—'), kv('Ranklari', own.length ? own.map((r) => r.name).join(', ') : 'yo‘q'),
+      kv('Profil nishoni', rs.badge ? R(rs.badge)?.name : '—'), kv('Kiyimi', rs.outfit ? `${R(rs.outfit)?.name} kiyimi` : '—'), kv('Qobiliyatlar', abil || '—'),
+      kv('Premium buyumlari', (rs.prem || []).length ? rs.prem.join(', ') : '—'), kv('Akkauntda (serverda)', (p.items || []).length ? p.items.map((i) => i.item).join(', ') : '—')),
+    h('p.adm-sub', rs.at ? `Qurilma holati: ${when(rs.at)} (faqat ko‘rsatish uchun). “Akkauntda” — admin bergan yoki sotib olingan, qurilmadan o‘chsa ham qaytadi.` : 'Qurilma hali rank holatini yubormagan (eski versiya yoki aloqa bo‘lmagan).'));
+}
+
 export function playersView(ctx) {
   const el = h('div.adm-view'), S = ctx.S; let off = 0, sort = 'recent', q = '', detail = null, timer = 0;
   const list = h('div.adm-list'), total = h('span.adm-sub');
@@ -573,7 +586,7 @@ export function playersView(ctx) {
     chk.addEventListener('click', (e) => { e.stopPropagation(); if (ctx.sel.has(p.code)) ctx.sel.delete(p.code); else ctx.sel.set(p.code, p.id); chk.setAttribute('aria-checked', String(ctx.sel.has(p.code))); paintSel(); });
     return h('div.adm-player', { tabindex: 0, role: 'button', onclick: () => openDetail(p.id), onkeydown: (e) => { if (e.key === 'Enter') openDetail(p.id); } },
       chk, h('i.adm-dot', { class: p.online ? 'on' : '' }),
-      h('div.adm-player-m', h('b.code', p.code, p.sub ? chip(p.sub === 'vip' ? 'VIP' : 'Premium', 'gold') : null), h('small', `${p.platform || '?'} · ${p.version || '?'} · ${ago(p.last_seen_at)}`)),
+      h('div.adm-player-m', h('b.code', p.code, p.sub ? chip(p.sub === 'vip' ? 'VIP' : 'Premium', 'gold') : null, p.rank_top ? chip(RANKS.find((r) => r.id === p.rank_top)?.name || p.rank_top, 'rank') : null), h('small', `${p.platform || '?'} · ${p.version || '?'} · ${ago(p.last_seen_at)}`)),
       h('div.adm-player-n', h('span', ic('i-play'), num(p.runs)), h('span', ic('i-flag'), `${num(p.best_distance)} m`), h('span', ic('i-coin'), num(p.coins)), h('span', ic('i-gem'), num(p.diamonds))));
   };
   async function load(more) {
@@ -594,7 +607,8 @@ export function playersView(ctx) {
     const kv = (k, v) => [h('span', k), h('b', v)];
     box.replaceChildren(
       h('div.adm-head', h('div', h('h2.code', p.code, ' ', h('i.adm-dot', { class: p.online ? 'on' : '' })), h('p', `Birinchi ochilish: ${when(p.created_at)} · so‘nggi faollik: ${ago(p.last_seen_at)}`)), btn('Orqaga', close, 'ghost', 'i-back')),
-      h('div.adm-actions', btn('Sovg‘a yuborish', () => ctx.nav('grants', { audience: 'one', code: p.code }), 'gold', 'i-gem'), btn('Xabar yuborish', () => ctx.nav('messages', { audience: 'one', code: p.code }), 'ghost', 'o-mail')),
+      h('div.adm-actions', btn('Sovg‘a yuborish', () => ctx.nav('grants', { audience: 'one', code: p.code }), 'gold', 'i-gem'), btn('Xabar yuborish', () => ctx.nav('messages', { audience: 'one', code: p.code }), 'ghost', 'o-mail'), btn('Rank berish', () => ctx.nav('ranks', { audience: 'one', code: p.code }), 'ghost', 'i-rank')),
+      rankCard(p),
       h('div.adm-grid2',
         card('Ko‘rsatkichlar', 'o-chart', h('div.adm-kv', kv('O‘yinlar', num(p.runs)), kv('O‘ynagan kunlari', num(p.days)), kv('Eng uzoq masofa', `${num(p.best_distance)} m`), kv('Eng ko‘p ochko', num(p.best_score)), kv('Jami masofa', `${num(p.total_distance)} m`), kv('Jami vaqt', `${num(p.total_seconds / 60)} daq`), kv('Yig‘ilgan tangalar', num(p.coins_earned)), kv('Topilgan olmoslar', num(p.diamonds_earned)))),
         card('Hozirgi holat', 'o-user', h('div.adm-kv', kv('Tangalar (o‘yinda)', num(p.coins)), kv('Olmoslar (o‘yinda)', num(p.diamonds)), kv('Obuna', p.sub ? `${p.sub === 'vip' ? 'VIP' : 'Premium'} · ${when(p.sub_until)} gacha` : 'yo‘q'), kv('Qurilma', `${p.platform || '?'} · ${p.version || '?'} · ${p.lang || '?'}`), kv('Manba', p.referrer || '—')), h('p.adm-sub', 'Balanslar o‘yinchining qurilmasidan so‘nggi aloqada kelgan qiymat.'))),

@@ -178,6 +178,8 @@ input[type=datetime-local].adm-in { color-scheme: dark; }
 .adm-chip.soon { color: #3a2500; background: var(--adm-warn); border-color: transparent; }
 .adm-chip.bad, .adm-chip.sale { color: #fff; background: linear-gradient(#ff8a92, var(--red-2)); border-color: transparent; }
 .adm-chip.gold { color: var(--gold-ink); background: linear-gradient(#ffec7a, var(--gold-2)); border-color: transparent; }
+.adm-chip.rank { color: #fff; background: linear-gradient(120deg, #7b2cff, #ff2e4d); border-color: transparent; }
+.adm-rank-stats { display: grid; gap: 8px; }
 .adm-chip.sel { color: #fff; background: rgba(33, 102, 221, .7); padding-right: 3px; }
 .adm-chip.sel button { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; } .adm-chip.sel .ic { width: 14px; height: 14px; }
 .adm-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

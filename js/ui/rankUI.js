@@ -142,7 +142,7 @@ export class RankUI {
     const st = el('div', 'rst');
     if (s.own) { st.classList.add('ok'); st.append(icon('check'), t('rankOwned')); }
     else if (prem) { const x = rankPrice(r); if (x && sellable({ type: 'rank', rank: r.id }, econ().payments, eventEffects().discount)) st.append(priceNode(x)); else st.append(el('span', 'soon', t('rankPremium'))); }
-    else if (!s.open) { st.classList.add('lock'); st.append(icon('lock'), `${Math.floor(s.k * 100)}%`); }
+    else if (!s.open) { st.classList.add('locked'); st.append(icon('lock'), `${Math.floor(s.k * 100)}%`); }
     else { const bar = el('div', 'rbar'), i = el('i'); i.style.width = `${Math.round(s.k * 100)}%`; bar.append(i); st.append(bar, el('span', 'pc', `${Math.floor(s.k * 100)}%`)); }
     c.append(fr, el('span', 'rn', t('rankN', { n: r.n })), em, el('b', 'rname', r.name), el('p', 'rdesc', t(`rd.${r.id}`)), st);
     c.setAttribute('aria-label', `${r.name}. ${t(`rd.${r.id}`)}`);
@@ -178,11 +178,12 @@ export class RankUI {
     }
   }
   fillLook() {
-    const L = this.lk; if (!L) { this.game.back(); return; }
+    const L = this.lk, item = L && (L.kind === 'rank' ? rankById(L.id) : productById(L.id));
+    if (!item) { this.lk = null; this.game.back(); return; }                              // noma'lum id (masalan, admin o'chirgan paket) — sahifa ochilmaydi
     this.ui.coins(); this.game.look?.(this.spec());
     $('lookPrev').hidden = $('lookNext').hidden = L.list.length < 2;
     const sheet = $('lookSheet');
-    sheet.replaceChildren(...(L.kind === 'rank' ? this.rankSheet(rankById(L.id)) : this.productSheet(productById(L.id))));
+    sheet.replaceChildren(...(L.kind === 'rank' ? this.rankSheet(item) : this.productSheet(item)));
     sheet.scrollTop = 0; this.game.layout?.();
   }
   rankSheet(r) {

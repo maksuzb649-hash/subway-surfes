@@ -5,10 +5,14 @@
 import { rpc, RpcError } from '../live/net.js';
 import { h, ic, num, when, ago, errText, field, textIn, seg, chip, loading, empty, failBox, btn, busy, toast, confirmBox, closeDialog } from './kit.js';
 import { statsView, pricesView, grantsView, adsView, gameView, messagesView, playersView } from './views.js';
+import { ranksView, abilitiesView, premiumView, grantSelf } from './views2.js';
 
 const TABS = [
   ['stats', 'Statistika', 'o-chart', statsView],
   ['prices', 'Narxlar', 'i-coin', pricesView],
+  ['ranks', 'Ranklar', 'i-rank', ranksView],
+  ['abilities', 'Qobiliyatlar', 'i-up', abilitiesView],
+  ['premium', 'Premium', 'o-crown', premiumView],
   ['grants', 'Tarqatish', 'i-gem', grantsView],
   ['ads', 'Reklama', 'o-mega', adsView],
   ['game', 'O‘yin', 'i-gear', gameView],
@@ -139,6 +143,7 @@ function openPanel(ctx, auth) {
   ctx.game.adminUI = {
     back: () => { if (closeDialog()) return true; if (cur?.back?.()) return true; exit(true); return true; },
     hide: () => { P.destroy(); },
+    grantSelf: (id) => grantSelf(vctx, id),          // premium ko'rish rejimidagi "O'ZIMGA BERISH"
   };
   inputMode(true);
   ctx.game.open('admin');
@@ -149,8 +154,8 @@ function openPanel(ctx, auth) {
 // Xavfsizlik: sessiyalar, parol, kirish va o'zgarishlar tarixi, zaxira, xatolar
 // =====================================================================================================================
 const LOGIN_R = { ok: ['Kirdi', 'live'], bad_password: ['Noto‘g‘ri parol', 'bad'], locked: ['Qulflangan', 'bad'], expired: ['Sessiya tugadi', 'soon'], logout: ['Chiqdi', 'off'], unlock: ['Qulf ochildi', 'soon'], not_configured: ['Parol o‘rnatilmagan', 'bad'] };
-const ACTION = { config: 'Sozlama o‘zgardi', grant: 'Sovg‘a yuborildi', message: 'Xabar yuborildi', ad_save: 'Reklama saqlandi', ad_delete: 'Reklama o‘chirildi', event_save: 'Tadbir saqlandi', event_delete: 'Tadbir o‘chirildi', password: 'Parol almashtirildi', session_revoke: 'Sessiya yopildi', backup: 'Zaxira olindi', backup_export: 'Zaxira yuklab olindi' };
-const SECTION = { prices: 'Narxlar', economy: 'Iqtisod', missions: 'Missiyalar', speed: 'Tezlik', powers: 'Bonuslar', shop: 'Do‘kon', notice: 'Bildirishnoma' };
+const ACTION = { config: 'Sozlama o‘zgardi', grant: 'Sovg‘a yuborildi', grant_items: 'Rank/mahsulot berildi', message: 'Xabar yuborildi', ad_save: 'Reklama saqlandi', ad_delete: 'Reklama o‘chirildi', event_save: 'Tadbir saqlandi', event_delete: 'Tadbir o‘chirildi', password: 'Parol almashtirildi', session_revoke: 'Sessiya yopildi', backup: 'Zaxira olindi', backup_export: 'Zaxira yuklab olindi' };
+const SECTION = { prices: 'Narxlar', economy: 'Iqtisod', missions: 'Missiyalar', speed: 'Tezlik', powers: 'Bonuslar', shop: 'Do‘kon', notice: 'Bildirishnoma', ranks: 'Ranklar', abilities: 'Qobiliyatlar', premium: 'Premium do‘kon' };
 const ua = (s) => { if (!s) return 'noma’lum qurilma'; const m = /Android [\d.]+/.exec(s) || /iPhone|iPad|Windows NT [\d.]+|Mac OS X|Linux/.exec(s); const app = /ToshkentRunnerApp/.test(s) ? 'ilova' : /Chrome\/\d+/.exec(s)?.[0] || ''; return [m?.[0], app].filter(Boolean).join(' · ') || s.slice(0, 40); };
 const card = (title, icon, ...kids) => h('section.adm-card', h('header.adm-card-h', ic(icon), h('h3', title)), ...kids);
 

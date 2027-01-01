@@ -262,12 +262,65 @@ T = one("select public.tr_admin_login('Yangi_parol_2028')", ip='10.4.0.5')['toke
 ok('kirishlar tarixi', len(one("select public.tr_admin_history(%s, 'logins', 0)", (T,))) >= 10)
 ok('o\'zgarishlar tarixi', {'grant', 'config', 'message', 'ad_save', 'ad_delete', 'password', 'event_save'} <= {x['action'] for x in one("select public.tr_admin_history(%s, 'changes', 0)", (T,))})
 
+# ---------------------------------------------------------------- ranklar, qobiliyatlar, premium (2.2.0)
+ok('yangi bo\'limlar sozlamaga yoziladi', db("select pg_get_constraintdef(oid) like '%%premium%%' from pg_constraint where conname = 'config_section_check'"))
+RK = {'ranks': {'diamond': {'cond': {'level': 2, 'meters': 100}, 'perks': {'coin': 5}, 'reward': {'coins': 700}},
+                'absolute': {'price': 20000, 'discount': 10, 'enabled': True, 'perks': {'coin': 20, 'hit': 1}},
+                'godlike': {'currency': 'diamonds', 'cost': 900}},
+      'events': [{'id': 'e1', 'rank': 'supreme', 'title': 'Hafta', 'from': '2027-01-10T00:00:00Z', 'to': '2027-01-12T00:00:00Z'}]}
+ok('ranklar sozlamasi saqlanadi', one("select public.tr_admin_config_set(%s, 'ranks', %s)", (T, json.dumps(RK)))['ok'])
+for bad, why in [({'ranks': {'diamond': {'perks': {'coin': 31}}}}, 'bonus chegaradan oshmaydi'), ({'ranks': {'diamond': {'price': 5000}}}, 'ochiladigan rank sotilmaydi'),
+                 ({'ranks': {'xyz': {}}}, 'noma\'lum rank'), ({'ranks': {'mythic': {'cond': {'level': 0}}}}, 'shart 1 dan kichik emas'),
+                 ({'ranks': {'mythic': {'cond': {'hack': 5}}}}, 'noma\'lum shart'), ({'events': [{'rank': 'supreme', 'title': 'x', 'from': '2027-01-12T00:00:00Z', 'to': '2027-01-11T00:00:00Z'}]}, 'tadbir oxiri boshidan keyin'),
+                 ({'ranks': {'absolute': {'currency': 'usd'}}}, 'valyuta faqat so\'m yoki olmos')]:
+    ok('ranklar: ' + why, 'bad_value' in (err("select public.tr_admin_config_set(%s, 'ranks', %s)", (T, json.dumps(bad))) or ''))
+AB = {'coin': {'costs': [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 'discount': 20, 'step': 3}, 'luck': {'enabled': False}, 'shield': {'costs': [1] * 10}}
+ok('qobiliyatlar sozlamasi saqlanadi', one("select public.tr_admin_config_set(%s, 'abilities', %s)", (T, json.dumps(AB)))['ok'])
+for bad, why in [({'coin': {'step': 5}}, 'foiz qadami chegarada'), ({'shield': {'step': 1}}, 'davomiylik qobiliyatida foiz qadami yo\'q'),
+                 ({'coin': {'costs': [1, 2, 3]}}, '10 ta narx'), ({'fly': {}}, 'noma\'lum qobiliyat'), ({'coin': {'costs': [1.5] * 10}}, 'narx butun son')]:
+    ok('qobiliyatlar: ' + why, 'bad_value' in (err("select public.tr_admin_config_set(%s, 'abilities', %s)", (T, json.dumps(bad))) or ''))
+PR = {'products': {'skin:galaxy': {'currency': 'diamonds', 'cost': 40, 'discount': 50}, 'fx:nova': {'price': 15000, 'name': 'Nova', 'enabled': False}},
+      'outfits': {'supreme': {'enabled': False}},
+      'bundles': [{'id': 'c1', 'name': 'Bayram', 'price': 5000, 'coins': 7000, 'heart': 2, 'items': ['magnet:gold']}]}
+ok('premium sozlamasi saqlanadi', one("select public.tr_admin_config_set(%s, 'premium', %s)", (T, json.dumps(PR)))['ok'])
+for bad, why in [({'products': {'rank:absolute': {'price': 9000}}}, 'rank narxi ranklar bo\'limida'), ({'products': {'skin:galaxy': {'currency': 'diamonds', 'cost': 200000}}}, 'olmos narxi chegarada'),
+                 ({'bundles': [{'id': 'x1', 'price': 5000}]}, 'paket ID si c1..c99'), ({'bundles': [{'id': 'c2', 'items': ['rank:overlord']}]}, 'paketga rank qo\'shilmaydi'),
+                 ({'outfits': {'nobody': {'enabled': False}}}, 'kiyim — faqat 25 rankdan'), ({'products': {'skin:galaxy': {'name': 'x' * 41}}}, 'nom 40 belgigacha')]:
+    ok('premium: ' + why, 'bad_value' in (err("select public.tr_admin_config_set(%s, 'premium', %s)", (T, json.dumps(bad))) or ''))
+CF = one("select public.tr_config()")
+ok('o\'yin sozlamasida yangi bo\'limlar, to\'lov o\'chiq', {'ranks', 'abilities', 'premium'} <= set(CF['sections']) and CF['payments'] is False)
+ok('eski bo\'limlar eski tekshiruvdan o\'tadi', 'bad_value' in (err("select public.tr_admin_config_set(%s, 'speed', '{\"start\": 99}')", (T,)) or ''))
+# rank va mahsulot berish
+ok('mahsulot nomi tekshiriladi', 'bad_value' in (err("select public.tr_admin_grant_items(%s, 'one', %s::uuid[], %s, '')", (T, [P['id']], ['rank:nobody'])) or ''))
+ok('bo\'sh ro\'yxat rad', 'bad_value' in (err("select public.tr_admin_grant_items(%s, 'one', %s::uuid[], %s, '')", (T, [P['id']], [])) or ''))
+ok('admin sessiyasisiz berib bo\'lmaydi', den("select public.tr_admin_grant_items(%s, 'all', null, %s, '')", ('x' * 64, ['rank:overlord'])) == 'admin_required')
+GI = one("select public.tr_admin_grant_items(%s, 'one', %s::uuid[], %s, 'Sinov')", (T, [P['id']], ['rank:overlord', 'skin:galaxy', 'bundle:starter', 'rank:overlord']))
+ok('rank va mahsulot berildi (takrorlar birlashadi)', GI['targets'] == 1 and db("select items = array['bundle:starter','rank:overlord','skin:galaxy'] from public.grants where id = %s", (GI['id'],)))
+ok('doimiy mahsulotlar akkauntga yozildi, bonus paketi — yo\'q', db("select array_agg(item order by item) = array['rank:overlord','skin:galaxy'] from public.player_items where player_id = %s", (P['id'],)))
+SY = one("select public.tr_sync(%s, %s, %s)", (P['id'], P['secret'], json.dumps({'rank': {'top': 'overlord', 'own': ['diamond', 'overlord', 'fake'], 'badge': 'overlord', 'outfit': 'nope', 'abil': {'coin': 12, 'luck': 3, 'bad': 5, 'xp': '1e9'}, 'prem': ['skin:galaxy', 'x:y']}})))
+ok('aloqada doimiy mahsulotlar va sovg\'adagi mahsulotlar', sorted(SY['items']) == ['rank:overlord', 'skin:galaxy'] and any(g['id'] == GI['id'] and 'bundle:starter' in g['items'] for g in SY['grants']), SY)
+rs = db("select rank_state from public.players where id = %s", (P['id'],))
+ok('rank holati tozalanib yozildi (noma\'lum qiymatlarsiz)', rs['own'] == ['diamond', 'overlord'] and rs['badge'] == 'overlord' and rs['outfit'] is None and rs['abil'] == {'coin': 10, 'luck': 3} and rs['prem'] == ['skin:galaxy'], rs)
+CL = one("select public.tr_claim(%s, %s, %s)", (P['id'], P['secret'], GI['id']))
+ok('sovg\'ani olishda mahsulotlar ro\'yxati', CL['items'] == ['bundle:starter', 'rank:overlord', 'skin:galaxy'] and CL['already'] is False)
+ok('qayta olinsa "already"', one("select public.tr_claim(%s, %s, %s)", (P['id'], P['secret'], GI['id']))['already'] is True)
+one("select public.tr_admin_grant_items(%s, 'selected', %s::uuid[], %s, '')", (T, [P['id'], P2['id']], ['rank:overlord', 'style:ninja']))
+ok('takror berilsa akkauntda bitta qoladi', db("select count(*) from public.player_items where player_id = %s and item = 'rank:overlord'", (P['id'],)) == 1 and db("select count(*) from public.player_items where player_id = %s", (P2['id'],)) == 2)
+PD = one("select public.tr_admin_player(%s, %s)", (T, P['id']))
+ok('admin: o\'yinchining rank holati va mahsulotlari', PD['rank_top'] == 'overlord' and PD['rank_state']['own'] == ['diamond', 'overlord'] and {i['item'] for i in PD['items']} == {'rank:overlord', 'skin:galaxy', 'style:ninja'} and PD['grants'][0]['items'])
+ok('admin: o\'yinchilar ro\'yxatida rank', any(x.get('rank_top') == 'overlord' for x in one("select public.tr_admin_players(%s, null, 'recent', 0)", (T,))['items']))
+RS = one("select public.tr_admin_rank_stats(%s)", (T,))
+ok('admin: ranklar statistikasi', RS['ranks'].get('overlord') == 1 and RS['items'].get('rank:overlord') == 2 and RS['players'] >= 3, RS)
+ok('tarixda mahsulot berish yozilgan', 'grant_items' in {x['action'] for x in one("select public.tr_admin_history(%s, 'changes', 0)", (T,))})
+ok('anon player_items ni o\'qiy olmaydi', 'permission denied' in (err("select * from public.player_items") or ''))
+
 # ---------------------------------------------------------------- xatolar, zaxira, texnik xizmat
 one("select public.tr_log_error('TypeError: x is undefined', 'at a.js:1', '2.1.0', 'web', %s)", (P['id'],))
 ok('xatolar jurnali', one("select public.tr_admin_errors(%s)", (T,))[0]['message'].startswith('TypeError'))
 B = one("select public.tr_admin_backup_create(%s)", (T,))
 X = one("select public.tr_admin_backup_export(%s, %s)", (T, B['id']))
 ok('zaxira: o\'yinchilar maxfiy kalit izisiz', X['counts']['players'] == 24 and 'secret_hash' not in json.dumps(X['data']['players']) and 'prices' in X['data']['config'])
+ok('zaxirada doimiy mahsulotlar ham bor', X['counts']['player_items'] == 5 and len(X['data']['player_items']) == 5)
 ok('zaxiralar ro\'yxati', one("select public.tr_admin_backups(%s)", (T,))[0]['id'] == B['id'])
 db("select private.maintenance()")
 ok('texnik xizmat ishlaydi (jurnal yozuvlari saqlanadi)', db("select count(*) from public.admin_logins") > 0)
