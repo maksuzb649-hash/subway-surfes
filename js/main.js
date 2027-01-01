@@ -22,6 +22,7 @@ import { REGIONS } from './logic/regions.js';
 import { Live, bootConfig } from './live/live.js';
 import { LiveView } from './live/liveUI.js';
 import { attachGate } from './admin/gate.js';
+import { MultiFX } from './multi/render/fx.js';
 
 const canvas = document.getElementById('game');
 const store = safeStore(), save = new Save(store);
@@ -77,11 +78,12 @@ async function boot() {
   const scenery = new Scenery(stage.scene, first.pbr ? worldStd : world, people, ambient, stage);
   await scenery.prepare(async (p) => { load.work = 0.3 + p * 0.45; paint(); await breathe(); }, game.startRegion);
   const track = new TrackView(stage.scene, world, shiny); await track.prepare(async (p) => { load.work = 0.75 + p * 0.1; paint(); await breathe(); });
+  const multiFx = new MultiFX(stage, track, first.pbr ? worldStd : world); scenery.fx = multiFx;   // MULTIDUNYO: fon, jonli obyektlar, portal
   const hero = new Hero(material, shiny), effects = new Effects(stage.scene); stage.scene.add(hero.group);
   const bola = await bolaP;
   if (bola) { hero.addBola(bola); sharpen(bola.model, stage.aniso(QUALITY.high)); } else ui.hasBola = false;
   const input = new Input(canvas, (a) => game.action(a), (e) => game.key(e)); input.sens = save.data.settings.swipe;
-  Object.assign(game, { scenery, track, hero, effects, input, people, ambient, weather, portraits: new Portraits(stage, hero), pedestal: new Pedestal(stage.scene) });
+  Object.assign(game, { scenery, track, hero, effects, input, people, ambient, weather, multiFx, portraits: new Portraits(stage, hero), pedestal: new Pedestal(stage.scene) });
   game.applyQuality(); game.wear();
   rig.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   game.freshRun();
@@ -115,6 +117,8 @@ async function boot() {
 
   game.menu(true);
   if (debug) { window.__game = game; window.__live = live; }
+  // sinov uchun: ?debug&multi=3 — to'g'ridan-to'g'ri 4-dunyoda, &auto — AVTOSAYOHAT
+  if (debug && q.has('multi')) game.enterMulti({ world: +q.get('multi') || 0, auto: q.has('auto'), sec: +q.get('sec') || 0 }, async () => { await pause(); }).catch((e) => console.error(e));
   // birinchi aloqa o'yin yuklangach, bo'sh paytda (birinchi kadrlar uzilmasin)
   (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => live.start(), { timeout: 2500 });
   let prev = 0;

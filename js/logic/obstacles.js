@@ -8,6 +8,7 @@
 //  2) "o'yinchi tomon keladigan" (k > 0: bochka, shina, platforma, forklift, katok, tezyurar poyezd) —
 //     poyezdlar kabi uchrashuv nuqtasi oldindan hisoblanadi.
 
+import { WORLD_CATALOG } from '../multi/catalog.js';
 export const START = 2.7, SETTLE = 1.05;     // harakat boshlanadi / tugaydi: o'yinchigacha shuncha soniyalik masofa
 
 // id: kind (to'qnashuv), beh (harakat), stage (qaysi bosqichdan), w (vazn), metro (tunnelda ham chiqadi),
@@ -76,7 +77,7 @@ export function candidates(kind, stage, region, metro, dyn) {
   }
   return out;
 }
-export const catalog = (kind, skin) => CATALOG[`${kind}:${skin}`];
+export const catalog = (kind, skin) => CATALOG[`${kind}:${skin}`] || WORLD_CATALOG[`${kind}:${skin}`];
 
 /**
  * Ko'rinishi o'zgaradigan to'siqning harakat ulushi 0..1 (0 — boshlang'ich holat, 1 — joyiga tushgan).

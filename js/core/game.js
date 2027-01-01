@@ -9,6 +9,8 @@ import { missionText, ACH_ICON } from '../ui/progressUI.js';
 import { Voices } from './voices.js';
 import { runBonus, ECONOMY, applyGame } from '../logic/economy.js';
 import { welcomeFile } from '../logic/voices.js';
+import { CLASSIC_SRC } from '../render/world.js';
+import { MULTI_SRC } from '../multi/render/fx.js';
 
 
 const TOUCH = () => matchMedia('(pointer: coarse)').matches;
@@ -33,13 +35,37 @@ export class Game {
 
   // ---------- Holatlar ----------
 
-  freshRun() { const d = this.save.data; this.run = new Run({ upgrades: { ...d.upgrades }, tutorial: !d.tutorial, best: d.best, region: this.startRegion || 0 }); this.snap = true; this.revives = 0; this.heroY = 0; this.hintI = 0; this.dead = 0; this.weather?.reset(); syncDaily(d.prog, Date.now()); this.seenM = new Set(); this.liveT = 0; }
+  freshRun() { const d = this.save.data; this.run = new Run({ upgrades: { ...d.upgrades }, tutorial: !d.tutorial, best: d.best, region: this.startRegion || 0, multi: this.multi || null }); this.snap = true; this.revives = 0; this.heroY = 0; this.hintI = 0; this.dead = 0; this.weather?.reset(); syncDaily(d.prog, Date.now()); this.seenM = new Set(); this.liveT = 0; }
 
   menu(snap) {
+    if (this.multi) { this.leaveMulti().then(() => this.menu(snap)); return; }
     this.voices.pause(); this.applyPending(); this.freshRun(); this.state = 'menu'; this.input.enabled = false; this.yaw = Math.PI; this.act = null; this.greetT = 1.6;
     this.hero.setHero(this.save.data.hero);
     this.ui.show('menu'); this.audio.setMode('menu'); this.wake(false);
     this.layout(); if (snap) this.camera(0, true); else this.rig.gy = 0;
+  }
+
+  // ---------- MULTIDUNYO ----------
+
+  /**
+   * MULTIDUNYO ga kirish: tanlangan dunyo (yoki AVTOSAYOHAT — 1-dunyodan) yuklanish ekrani ortida to'liq yasaladi,
+   * shaderlari oldindan tayyorlanadi, keyin o'yin boshlanadi. step(p) — yuklanish foizi (0..1).
+   */
+  async enterMulti(cfg, step) {
+    this.multi = { world: cfg.world | 0, auto: !!cfg.auto, ...(cfg.sec ? { sec: cfg.sec } : {}) };
+    this.scenery.setSource(MULTI_SRC);
+    await this.scenery.load(this.multi.world, step);
+    this.freshRun();
+    this.multiFx?.warm(true); this.stage.renderer.compile(this.stage.scene, this.stage.camera); this.multiFx?.warm(false);
+    this.yaw = 0; this.snap = true; this.begin(); this.camera(0, true);
+  }
+  /** Asosiy o'yinga qaytish: dunyolar xotiradan chiqariladi, boshlang'ich viloyat tayyorlanadi */
+  async leaveMulti(step) {
+    this.multi = null; this.multiFx?.hide();
+    this.scenery.setSource(CLASSIC_SRC);
+    const show = this.ui.busy?.(true);
+    await this.scenery.load(this.startRegion || 0, step || (async () => { await new Promise((r) => setTimeout(r)); }));
+    if (show) this.ui.busy(false);
   }
 
   /** O'YNASH: menyudagi sahna to'g'ridan-to'g'ri o'yinga ulanadi */
@@ -55,8 +81,9 @@ export class Game {
     this.audio.unlock(); this.goFull(); this.wake(true);
     this.hero.setHero(s.data.hero); this.state = 'play'; this.input.enabled = true; this.input.last = null; this.ease = 0.35;
     this.ui.hudReset(); this.ui.show('hud'); this.ui.hud(this.run); this.audio.setMode('play'); this.audio.play('go');
-    this.ui.notifier.layout(); this.ui.region(this.run.regions.key(this.run.region), 'welcome', this.run.region);
-    this.voices.reset(); this.voices.welcome(this.run.regions.key(this.run.region), this.run.region, 0.9);
+    this.ui.notifier.layout();
+    if (this.multi) this.ui.world?.(this.run.regions.key(this.run.region), 'welcome', this.run.region); else this.ui.region(this.run.regions.key(this.run.region), 'welcome', this.run.region);
+    this.voices.reset(); if (!this.multi) this.voices.welcome(this.run.regions.key(this.run.region), this.run.region, 0.9);
     if (s.data.tutorial && s.useItem('boost')) { this.run.startJet(BOOST_TIME); this.ui.notify('fast', { text: t('fastStart'), icon: 'jetpack', color: '#6ff0d8' }); this.audio.play('power'); }
     this.mark();
   }
@@ -127,7 +154,7 @@ export class Game {
   applyQuality(level) {
     const want = this.save.data.settings.quality, lv = level || (want === 'auto' ? this.level : want); this.pending = null;
     this.stage.setQuality(lv); const q = this.stage.quality; document.body.dataset.q = lv;
-    this.scenery.setMaterial(q.pbr ? this.worldStd : this.world); this.scenery.setShadows(q.envShadow); this.scenery.detail = q.detail;
+    this.scenery.setMaterial(q.pbr ? this.worldStd : this.world); this.scenery.setShadows(q.envShadow); this.scenery.detail = q.detail; this.multiFx?.setMaterial(q.pbr ? this.worldStd : this.world);
     this.effects.amount = q.particles; this.people.setQuality(q); this.ambient.amount = q.particles; if (this.weather) this.weather.q = q.particles;
     this.track.setShiny(this.stage.quality.shiny ? this.shiny : this.world); this.perf = { list: [], good: 0, prev: 0, lock: false };
   }
@@ -229,7 +256,7 @@ export class Game {
       if (run.over && this.state === 'play') { this.state = 'dying'; this.timer = 0; this.input.enabled = false; this.ui.hint(null); this.voices.pause(); }
     }
     this.ui.notifyTick(dt, this.state === 'play' && !this.ui.hintNow);
-    if (this.state === 'play' && !this.ui.hintNow) this.voices.update(dt, run.regions.key(run.region), this.people?.near);
+    if (this.state === 'play' && !this.ui.hintNow && !this.multi) this.voices.update(dt, run.regions.key(run.region), this.people?.near);
     if (this.people) this.people.talking = this.voices.who;        // gapirayotgan odam og'zini ochib gapiradi (Talk)
     if (this.state === 'dying') { this.timer += dt; if (this.timer > 1.25) { const n = this.save.data.items.heart; if (n > 0 && this.revives < MAX_REVIVES && run.s > 60) { this.state = 'revive'; this.timer = 0; this.ui.revive(n); this.audio.setMode('pause'); } else this.finish(); } }
     else if (this.state === 'revive') { this.timer += dt; const k = 1 - this.timer / 6; this.ui.reviveTime(Math.max(0, k)); if (k <= 0) this.finish(); }
@@ -275,8 +302,8 @@ export class Game {
         case 'life': { const it = this.save.data.items; it.heart = Math.min(9, it.heart + 1); this.save.write(); break; }
         case 'stage': A.play('record'); this.ui.stage(e.stage); break;
         // viloyat almashdi: har safar (shu jumladan ilgari bo'lingan viloyatga qaytganda ham) kelish xabari
-        case 'region': A.play('region'); this.ui.region(e.key, 'welcome', e.k); this.voices.welcome(e.key, e.k); break;
-        case 'regionNext': this.ui.region(e.key, 'next', e.k); this.voices.preload(welcomeFile(e.key)); break;
+        case 'region': A.play('region'); if (run.mode === 'multi') { this.ui.world?.(e.key, 'welcome', e.k); break; } this.ui.region(e.key, 'welcome', e.k); this.voices.welcome(e.key, e.k); break;
+        case 'regionNext': if (run.mode === 'multi') { this.ui.world?.(e.key, 'next', e.k); break; } this.ui.region(e.key, 'next', e.k); this.voices.preload(welcomeFile(e.key)); break;
         case 'milestone': this.ui.notify('milestone', { key: 'milestone', text: `${t('meters', { n: fmt(e.m) })}!`, icon: 'flag', color: '#ffd84a' }); A.play('mile'); break;
         case 'record': this.ui.notify('record', { key: 'record', once: true, text: t('newRecord'), icon: 'crown', gold: true }); A.play('record'); E.confetti(p.x, p.y + 0.6, -3, 60); break;
         case 'revive': E.shock(p.x, 0, 0); break;
@@ -340,7 +367,8 @@ export class Game {
     // ob-havo: hodisa paytida (yomg'ir, qor, tuman, tun, qum bo'roni, momaqaldiroq) va kun davomida quyosh botishi
     const W = this.weather, wx = play && !run.over && this.state !== 'over';
     W.on = this.save.data.settings.weather !== false;
-    W.set(W.on && wx && run.ev ? weatherFor(run.ev.id, run.regions.key(run.region)) : null);
+    W.set(W.on && wx && run.ev && run.mode !== 'multi' ? weatherFor(run.ev.id, run.regions.key(run.region)) : null);
+    this.multiFx?.update(dt, run, bl, st.camera);
     W.update(dt, { move, x: p.x, tunnel: bl.tw || 0, time: play ? run.time : 0, onThunder: () => this.audio.play('thunder') });
     if (bl.A) { st.setAtmo(bl.A.pre, bl.B?.pre, bl.w, bl.T, bl.tw, this.snap, W, run.speed); st.setSkyline(bl.A.sky, bl.B?.sky, bl.w); st.setEnv(M.env); this.snap = false; }
     this.ambient.update(dt, run.s, move, 1 - bl.tw); this.ambient.mesh.visible &&= bl.tw < 0.5; for (const f of this.ambient.active) f.mesh.visible &&= bl.tw < 0.5;

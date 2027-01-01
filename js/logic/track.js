@@ -2,7 +2,7 @@ import {
   PHYS as P, KINDS, SKINS, LANE_X, CAR_LEN, ROOF_Y, RAMP_LEN, LIGHTNING,
   GEN_AHEAD, KEEP_BEHIND, LANE_W, speedAt, diffAt, lerp, clamp, powerTime, REGION_SKINS,
 } from '../config.js';
-import { zoneAt, nextMetroStart } from './zones.js';
+import { CLASSIC_ZONES } from './zones.js';
 import { tune, PATTERNS, stageAt } from './difficulty.js';
 import { pickList } from './powers.js';
 import { EVENTS, eventList } from './events.js';
@@ -18,8 +18,10 @@ const HAS_CAT = new Set(Object.values(CATALOG).filter((c) => !c.k).map((c) => c.
  * ulgurishi uchun tezlikka mos masofa saqlanadi.
  */
 export class Track {
-  constructor(rng, { tutorial = false, jetLevel = 0, regions = null } = {}) {
+  constructor(rng, { tutorial = false, jetLevel = 0, regions = null, zones = CLASSIC_ZONES, multi = null } = {}) {
     this.regions = regions;
+    // MULTIDUNYO: o'z zonalar jadvali, dunyo ko'rinishlari va portal oldidagi bo'sh joy (asosiy o'yinda multi = null)
+    this.zones = zones; this.multi = multi;
     this.rng = rng;
     this.jetLevel = jetLevel;
     this.obs = [];
@@ -50,9 +52,10 @@ export class Track {
    * Tasodifiy son har doim bittadan olinadi: viloyat qaysi bo'lishidan qat'i nazar yo'l bir xil chiqadi.
    */
   skin(kind, s, onlyDyn = false) {
+    if (this.multi) return this.multi.skin(this, kind, s, onlyDyn, tune(s));
     const set = SKINS[kind];
     if (!set && !HAS_CAT.has(kind)) return kind;
-    const biome = zoneAt(s).biome, metro = biome === 'metro', region = this.region(s);
+    const biome = this.zones.at(s).biome, metro = biome === 'metro', region = this.region(s);
     const reg = this.regions && !metro ? REGION_SKINS[region] : null;
     const t = tune(s);
     let list = candidates(kind, t.stage, region, metro, onlyDyn ? 1 : t.dyn);
@@ -72,6 +75,7 @@ export class Track {
       dead: 0, horn: false, v: speedAt(s), ...extra,
     };
     delete o.dyn;
+    if (this.multi) o.skin = this.multi.remap(this.region(s), kind, o.skin);
     // Harakat turi (tushish, ko'tarilish, surilish...) va boshlanish tomoni: tint dan, qo'shimcha tasodifiy son olinmaydi
     const c = catalog(kind, o.skin); if (c?.beh) { o.beh = c.beh; o.side = o.tint < 0.5 ? -1 : 1; }
     this.obs.push(o);
@@ -155,6 +159,9 @@ export class Track {
   /** Navbatdagi bo'lak: naqsh bosqichga qarab tanlanadi, oxirgi uchtasi kamroq chiqadi (bir xil ketma-ketlik bo'lmasin) */
   section() {
     const s = this.cursor, t = tune(s);
+    // MULTIDUNYO: portal atrofi to'siqsiz — o'rtadagi yo'lakda tangalar qatori
+    const gate = this.portals?.portalAt(s);
+    if (gate) { this.portalRun(gate); return; }
     this.power(s);
     if (s >= this.nextEvent && this.event(s)) return;
     const list = [];
@@ -169,6 +176,27 @@ export class Track {
     this.hist.unshift(kind); this.hist.length = Math.min(3, this.hist.length);
     this.last = kind;
     this[kind]();
+    if (this.portals) this.clearPortals(s);
+  }
+
+  /** Portal zonasi: to'siqsiz, faqat tangalar (o'tish animatsiyasi paytida o'yinchi xotirjam yuguradi) */
+  portalRun(z) {
+    this.coinLine(1, Math.max(this.cursor, z.a + 8), z.b - 10);
+    for (let i = 0; i < 3; i++) this.free[i] = Math.max(this.free[i], z.b);
+    this.cursor = Math.max(this.cursor + 1, z.b);
+  }
+
+  /** Naqsh portal zonasiga kirib qolgan bo'lsa — o'sha qismidagi to'siq va bonuslar olib tashlanadi (yo'l faqat osonlashadi) */
+  clearPortals(from) {
+    const zs = this.portals.portalsIn(from - 80, this.cursor + 80);
+    if (!zs.length) return;
+    const hit = (a, b) => zs.some((z) => b > z.a && a < z.b);
+    let n = 0;
+    for (const o of this.obs) if (!hit(o.s0, o.s1 + (o.k ? o.k * (o.act || 0) : 0))) this.obs[n++] = o;   // keluvchilar oldinroqdan boshlaydi
+    this.obs.length = n;
+    n = 0;
+    for (const p of this.picks) if (!hit(p.s - 2, p.s + 2)) this.picks[n++] = p;
+    this.picks.length = n;
   }
 
   // 1) To'siqlar qatorlari
@@ -514,7 +542,7 @@ export class Track {
 
   /** Hodisani joylashtiradi. true — bo'lakni o'zi to'ldirdi, false — oddiy naqsh davom etadi (faqat qoidasi o'zgaradi) */
   event(s) {
-    const r = this.rng, t = tune(s), metro = zoneAt(s).biome === 'metro';
+    const r = this.rng, t = tune(s), metro = this.zones.at(s).biome === 'metro';
     this.nextEvent = s + t.eventGap * r.range(0.8, 1.25);
     if (this.freeLanes(s).length < 3) return false;
     const id = r.weighted(eventList(t.stage, metro)), E = EVENTS[id], rec = { id, a: s, b: s + E.len };
@@ -562,15 +590,18 @@ export class Track {
     if (s < this.nextPower) return;
     const r = this.rng;
     const at = s - this.gap(s) * 0.45;
-    const list = pickList(stageAt(s));
+    const world = this.multi ? this.region(at) : null;
+    const list = world ? this.multi.powers(pickList(stageAt(s)), world) : pickList(stageAt(s));
     let type = r.weighted(list);
     // Jetpak metroga uchib kirib ketmasin
-    if (type === 'jetpack' && nextMetroStart(at) - at < this.jetReach(at)) type = r.pick(['magnet', 'shield', 'double']);
+    if (type === 'jetpack' && this.zones.nextMetro(at) - at < this.jetReach(at)) type = r.pick(['magnet', 'shield', 'double']);
     // Chaqmoq masofasi shu yerda bir marta tanlanadi: qaysi chaqmoq olinsa, aynan o'shancha masofa beradi
     const dist = type === 'lightning' ? LIGHTNING.dist[r.chance(LIGHTNING.bigChance) ? 1 : 0] : 0;
     const lanes = [0, 1, 2].filter((i) => this.free[i] < at - 1);
     if (!lanes.length) return;
-    this.picks.push({ s: at, x: LANE_X[r.pick(lanes)], y: 1.15, type, dist, taken: false });
+    const pick = { s: at, x: LANE_X[r.pick(lanes)], y: 1.15, type, dist, taken: false };
+    if (world && type === this.multi.bonus(world)) pick.w = world;      // dunyoning o'z bonusi: o'z modeli va nomi bilan
+    this.picks.push(pick);
     const sp = tune(s).power; this.nextPower = s + r.range(sp[0], sp[1]);
   }
 

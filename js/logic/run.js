@@ -4,8 +4,9 @@ import {
 import { makeRng } from './rng.js';
 import { Track } from './track.js';
 import { Player, shiftOf } from './player.js';
-import { zoneAt } from './zones.js';
+import { CLASSIC_ZONES } from './zones.js';
 import { RegionClock } from './regions.js';
+import { WorldClock, MULTI_ZONES, MULTI } from '../multi/worlds.js';
 import { START } from './obstacles.js';
 import { POWER_DEFS, TIMED, pickList, SLOWMO } from './powers.js';
 import { Bot } from './bot.js';
@@ -21,13 +22,19 @@ import { stageAt } from './difficulty.js';
  * Tashqariga faqat holat va `events` ro'yxatini beradi — grafika va ovoz shundan foydalanadi.
  */
 export class Run {
-  constructor({ seed = (Math.random() * 2 ** 32) >>> 0, upgrades = {}, tutorial = false, boost = false, best = 0, region = 0 } = {}) {
+  constructor({ seed = (Math.random() * 2 ** 32) >>> 0, upgrades = {}, tutorial = false, boost = false, best = 0, region = 0, multi = null } = {}) {
     this.seed = seed;
     this.upgrades = upgrades;
-    // Viloyatlar: har 180 soniyada almashadi (faqat ko'rinish — yo'l va to'siqlar bunga bog'liq emas)
-    this.regions = new RegionClock(region); this.regions.plan(GEN_AHEAD + 60);
+    // Rejim: asosiy o'yin (viloyatlar) yoki MULTIDUNYO (multi: { world: tartib raqami, auto: AVTOSAYOHAT })
+    this.mode = multi ? 'multi' : 'classic'; this.multi = multi;
+    this.zones = multi ? MULTI_ZONES : CLASSIC_ZONES;
+    // Viloyatlar: har 180 soniyada almashadi; MULTIDUNYO da dunyolar har 120 soniyada (faqat ko'rinish va to'siq turi)
+    this.regions = multi ? new WorldClock(multi.world || 0, !!multi.auto, multi.sec) : new RegionClock(region);
+    this.horizon = multi ? this.regions.horizon : GEN_AHEAD + 60;
+    this.regions.plan(this.horizon);
     this.region = 0; this.nextShown = 0; this.visited = new Set([this.regions.key(0)]); this.cleanFrom = 0;
-    this.track = new Track(makeRng(seed), { tutorial, jetLevel: upgrades.jetpack || 0, regions: this.regions });
+    this.track = new Track(makeRng(seed), { tutorial: tutorial && !multi, jetLevel: upgrades.jetpack || 0, regions: this.regions, zones: this.zones, multi: multi ? MULTI : null });
+    if (multi) { this.track.portals = this.regions; this.track.nextEvent = Infinity; }   // dunyolarda viloyat hodisalari yo'q
     this.player = new Player();
     this.s = 0;
     this.time = 0;
@@ -52,7 +59,7 @@ export class Run {
     this.combo = 0;                  // ketma-ket toza o'tilgan to'siqlar
     this.ev = null;                  // hozirgi maxsus hodisa
     this.onRoof = false;
-    this.zone = zoneAt(0);
+    this.zone = this.zones.at(0);
     this.nextMile = 500;
     this.recordShown = best <= 0;
     this.events = [];
@@ -131,7 +138,7 @@ export class Run {
     this.timers(real);
     if (this.power.coinTrail > 0) this.trail();
     this.collect(from, dt);
-    this.regions.sync(this.time, this.s); this.regions.plan(this.s + GEN_AHEAD + 60);
+    this.regions.sync(this.time, this.s); this.regions.plan(this.s + this.horizon);
     this.track.ensure(this.s);
     this.track.prune(this.s);
     this.progress();
@@ -399,7 +406,7 @@ export class Run {
 
   progress() {
     this.events2();
-    const z = zoneAt(this.s);
+    const z = this.zones.at(this.s);
     if (z !== this.zone) { this.zone = z; this.emit('zone', { biome: z.biome, mood: z.mood }); }
     const R = this.regions, k = R.at(this.s), nb = R.start(k + 1);
     if (k !== this.region) { this.region = k; this.visited.add(R.key(k)); this.emit('region', { k, key: R.key(k) }); }

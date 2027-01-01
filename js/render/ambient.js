@@ -84,6 +84,16 @@ const MOTES = {
   cotton: { cols: [[1, 1, 1], [0.96, 0.97, 1]], size: 0.11, fall: 0.12, sway: 0.7, n: 55, stretch: 1 },
   leaves: { cols: [[0.55, 0.75, 0.3], [0.85, 0.7, 0.25], [0.7, 0.8, 0.35]], size: 0.14, fall: 0.5, sway: 1.1, n: 40, stretch: 1.7 },
   pollen: { cols: [[1, 1, 0.92]], size: 0.05, fall: 0.02, sway: 0.35, n: 60, stretch: 1, add: 1 },
+  // MULTIDUNYO
+  stardust: { cols: [[0.75, 0.8, 1], [1, 0.75, 0.95], [0.6, 0.95, 1]], size: 0.07, fall: -0.02, sway: 0.2, n: 70, stretch: 1, add: 1 },
+  embers:   { cols: [[1, 0.55, 0.15], [1, 0.8, 0.3], [1, 0.35, 0.1]], size: 0.08, fall: -0.45, sway: 0.6, n: 75, stretch: 1.3, add: 1 },
+  snow:     { cols: [[1, 1, 1], [0.9, 0.96, 1]], size: 0.1, fall: 0.9, sway: 0.8, n: 80, stretch: 1 },
+  bubbles:  { cols: [[0.7, 0.95, 1], [0.85, 1, 1]], size: 0.09, fall: -0.55, sway: 0.5, n: 60, stretch: 1, add: 1 },
+  spores:   { cols: [[0.7, 1, 0.35], [0.85, 0.5, 1], [0.5, 1, 0.8]], size: 0.08, fall: -0.08, sway: 0.7, n: 70, stretch: 1, add: 1 },
+  neon:     { cols: [[1, 0.3, 0.85], [0.3, 0.95, 1]], size: 0.05, fall: 0.05, sway: 0.3, n: 60, stretch: 2.2, add: 1 },
+  sparkle:  { cols: [[1, 0.9, 0.5], [1, 0.6, 0.9], [0.7, 0.9, 1]], size: 0.07, fall: -0.05, sway: 0.5, n: 70, stretch: 1, add: 1 },
+  ice:      { cols: [[0.85, 0.95, 1], [1, 1, 1]], size: 0.05, fall: 0.15, sway: 0.4, n: 60, stretch: 1, add: 1 },
+  mist:     { cols: [[1, 1, 1]], size: 0.16, fall: 0.03, sway: 0.5, n: 35, stretch: 1.8 },
 };
 
 export class Ambient {
